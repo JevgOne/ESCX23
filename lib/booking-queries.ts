@@ -85,7 +85,7 @@ export async function getCalendarGirls(date: string): Promise<CalendarGirl[]> {
       ) gs ON gs.girl_id = g.id AND gs.rn = 1
       LEFT JOIN locations l ON l.id = gs.location_id
       LEFT JOIN schedule_exceptions se ON se.girl_id = g.id AND se.date = ?
-      WHERE g.status IN ('active', 'inactive')
+      WHERE g.status = 'active'
       ORDER BY
         CASE WHEN gs.start_time IS NOT NULL AND (se.exception_type IS NULL OR se.exception_type != 'unavailable') THEN 0 ELSE 1 END,
         g.name
