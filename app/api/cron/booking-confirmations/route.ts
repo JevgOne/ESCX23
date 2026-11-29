@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { sendMessage } from '@/lib/telegram';
 import { safeEncrypt } from '@/lib/crypto';
 import { type Lang, t } from '@/lib/telegram-i18n';
+import { createBookingNotification } from '@/lib/booking-notifications';
 
 /**
  * Cron: every 15 minutes.
@@ -298,12 +299,96 @@ export async function GET(request: Request) {
     console.error('[cron] antispam reminders error:', e);
   }
 
+  // ── Step 6: Notify manager about unconfirmed client arrivals ──────
+  let arrivalAlerts = 0;
+  try {
+    const TEN_MIN_AGO = new Date(now.getTime() - 10 * 60 * 1000);
+    const tenMinTimeStr = `${String(TEN_MIN_AGO.getHours()).padStart(2, '0')}:${String(TEN_MIN_AGO.getMinutes()).padStart(2, '0')}`;
+
+    const TWENTY_MIN_AGO = new Date(now.getTime() - 20 * 60 * 1000);
+    const twentyMinTimeStr = `${String(TWENTY_MIN_AGO.getHours()).padStart(2, '0')}:${String(TWENTY_MIN_AGO.getMinutes()).padStart(2, '0')}`;
+
+    // Find bookings where start_time was 10+ min ago but still 'confirmed' (not in_progress)
+    const unconfirmedArrivals = await db.execute({
+      sql: `SELECT b.id, b.booking_code, b.girl_id, b.date, b.start_time, b.end_time,
+                   b.duration_minutes, b.arrival_reminder_sent,
+                   g.name AS girl_name,
+                   bc.nickname AS client_nickname
+            FROM bookings_v2 b
+            JOIN girls g ON g.id = b.girl_id
+            LEFT JOIN booking_clients bc ON bc.id = b.client_id
+            WHERE b.status = 'confirmed'
+              AND b.date = ?
+              AND b.start_time <= ?
+              AND b.arrival_reminder_sent < 2`,
+      args: [todayStr, tenMinTimeStr],
+    });
+
+    for (const row of unconfirmedArrivals.rows) {
+      const bookingId = Number(row.id);
+      const reminderLevel = Number(row.arrival_reminder_sent);
+      const startTime = String(row.start_time).substring(0, 5);
+      const girlName = String(row.girl_name);
+      const clientNickname = row.client_nickname ? String(row.client_nickname) : 'Neznamy';
+      const bookingCode = row.booking_code ? String(row.booking_code) : `#${bookingId}`;
+
+      // Level 0 → first reminder (10 min), Level 1 → second reminder (20 min)
+      if (reminderLevel === 0 || (reminderLevel === 1 && startTime <= twentyMinTimeStr)) {
+        const isEscalation = reminderLevel === 1;
+        const msg = [
+          isEscalation
+            ? `\u26A0\uFE0F <b>ESKALACE: Klient stale nepotvrzen!</b>`
+            : `\u23F0 <b>Nepotvrzeny prichod klienta</b>`,
+          '',
+          `\u{1F4CB} ${bookingCode}`,
+          `\u{1F469} ${girlName}`,
+          `\u{1F464} ${clientNickname}`,
+          `\u23F0 ${startTime} (${isEscalation ? '20' : '10'}+ min po zacatku)`,
+          '',
+          isEscalation
+            ? `Divka nepotvrdila "Klient dorazil". Kontaktujte ji.`
+            : `Divka zatim nepotvrdila prichod klienta ve StudioFlow.`,
+        ].join('\n');
+
+        // Send to managers + admins with Telegram
+        const staff = await db.execute({
+          sql: `SELECT telegram_chat_id FROM users
+                WHERE role IN ('manager', 'admin') AND is_active = 1 AND telegram_chat_id IS NOT NULL`,
+          args: [],
+        });
+        for (const op of staff.rows) {
+          sendMessage(String(op.telegram_chat_id), msg).catch(() => {});
+        }
+
+        // In-app notification
+        await createBookingNotification({
+          type: 'arrival_unconfirmed',
+          title: isEscalation ? `ESKALACE: ${girlName} nepotvrdila` : `Nepotvrzeno: ${girlName}`,
+          message: `${clientNickname} mel prijit v ${startTime}, divka nepotvrdila.`,
+          bookingId,
+          link: `/booking/calendar?date=${todayStr}`,
+        }).catch(() => {});
+
+        // Update reminder level
+        await db.execute({
+          sql: `UPDATE bookings_v2 SET arrival_reminder_sent = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+          args: [reminderLevel + 1, bookingId],
+        });
+
+        arrivalAlerts++;
+      }
+    }
+  } catch (e) {
+    console.error('[cron] arrival escalation error:', e);
+  }
+
   return NextResponse.json({
     success: true,
     remindersSent,
     bookingsCancelled,
     interestNotified,
     antispamSent,
+    arrivalAlerts,
   });
 }
 

@@ -662,6 +662,9 @@ async function runMigrations(client: Client) {
   try {
     await client.execute('CREATE INDEX IF NOT EXISTS idx_bv2_confirmation ON bookings_v2(needs_confirmation, confirmation_due_at) WHERE needs_confirmation = 1');
   } catch { /* OK */ }
+  try {
+    await client.execute('ALTER TABLE bookings_v2 ADD COLUMN arrival_reminder_sent INTEGER NOT NULL DEFAULT 0');
+  } catch { /* OK — column already exists */ }
 
   // Booking drafts (real-time bot → calendar sync)
   try {
