@@ -634,7 +634,8 @@ export async function handleConfirm(
   // Create booking
   const bookingCode = generateBookingCode(draft.date);
 
-  // Compute confirmation_due_at = booking start - 2h (for pending bookings / cron reminders)
+  // Compute confirmation_due_at = MAX(booking start - 1h, NOW + 10min)
+  // Ensures client always has at least 10 minutes to confirm, even for last-minute bookings.
   // Cron compares against new Date().toISOString() (UTC), so we store UTC ISO string.
   // Use Intl to resolve Prague offset correctly (handles CET +01:00 / CEST +02:00).
   const needsConfirmation = isNewClient ? 1 : 0;
@@ -648,9 +649,11 @@ export async function handleConfirm(
     // Booking start in UTC = Prague local time - offset
     const bookingStartUtc = new Date(`${draft.date}T${String(bh).padStart(2, '0')}:${String(bm).padStart(2, '0')}:00Z`);
     bookingStartUtc.setTime(bookingStartUtc.getTime() - offsetMs);
-    // Subtract 2 hours for confirmation deadline
-    bookingStartUtc.setTime(bookingStartUtc.getTime() - 2 * 60 * 60 * 1000);
-    return bookingStartUtc.toISOString();
+    // Deadline = start - 1h, but at least NOW + 10 minutes
+    const oneHourBefore = new Date(bookingStartUtc.getTime() - 1 * 60 * 60 * 1000);
+    const minDeadline = new Date(Date.now() + 10 * 60 * 1000);
+    const deadline = oneHourBefore.getTime() > minDeadline.getTime() ? oneHourBefore : minDeadline;
+    return deadline.toISOString();
   })();
 
   const bookingResult = await db.execute({
@@ -729,8 +732,14 @@ export async function handleConfirm(
     (location ? `, ${location}` : '') +
     ` — ${priceText}`;
 
+  // Format confirmation deadline as Prague local time (HH:MM)
+  const deadlineDisplay = (() => {
+    const d = new Date(confirmationDueAt);
+    return d.toLocaleString('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', hour12: false });
+  })();
+
   const msg = bookingStatus === 'pending'
-    ? t(lang, 'flow.booking_pending', { code: bookingCode, summary })
+    ? t(lang, 'flow.booking_pending', { code: bookingCode, summary, deadline: deadlineDisplay })
     : t(lang, 'flow.booking_confirmed', { code: bookingCode, summary });
 
   if (bookingStatus === 'pending') {
