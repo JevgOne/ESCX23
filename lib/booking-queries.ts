@@ -6,6 +6,11 @@
 import { db } from './db';
 import { safeDecrypt } from './crypto';
 
+function getPragueToday(): string {
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' }));
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -154,9 +159,10 @@ export async function getCalendarBookings(
       LEFT JOIN locations l ON l.id = b.location_id
       WHERE b.date >= ? AND b.date <= ?
         AND b.status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')
+        AND NOT (b.date < ? AND b.status IN ('pending', 'confirmed'))
       ORDER BY b.date, b.start_time
     `,
-    args: [dateFrom, dateTo],
+    args: [dateFrom, dateTo, getPragueToday()],
   });
 
   const bookings: CalendarBooking[] = bookingsResult.rows.map((r) => ({

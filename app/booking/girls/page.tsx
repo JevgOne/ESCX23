@@ -19,7 +19,8 @@ export default async function GirlsPage() {
   const result = await db.execute(
     `SELECT g.id, g.name, g.age, g.status, g.rating, g.reviews_count, g.nationality,
             (SELECT COUNT(*) FROM girl_schedules WHERE girl_id = g.id AND is_active = 1) AS schedule_count,
-            (SELECT COUNT(*) FROM bookings_v2 WHERE girl_id = g.id AND status = 'confirmed' AND date >= date('now')) AS upcoming_bookings
+            (SELECT COUNT(*) FROM bookings_v2 WHERE girl_id = g.id AND status = 'confirmed' AND date >= date('now')) AS upcoming_bookings,
+            (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_primary = 1 LIMIT 1) AS photo_url
      FROM girls g
      ORDER BY CASE g.status WHEN 'active' THEN 1 WHEN 'inactive' THEN 2 ELSE 3 END, g.name`
   );
@@ -34,6 +35,7 @@ export default async function GirlsPage() {
     nationality: r.nationality ? String(r.nationality) : null,
     scheduleCount: Number(r.schedule_count),
     upcomingBookings: Number(r.upcoming_bookings),
+    photoUrl: r.photo_url ? String(r.photo_url) : null,
   }));
 
   return (
@@ -52,7 +54,11 @@ export default async function GirlsPage() {
 
           return (
             <div key={g.id} className="gp-row">
-              <div className="gp-avatar">{initial}</div>
+              <div className="gp-avatar">
+                {g.photoUrl
+                  ? <img src={g.photoUrl} alt={g.name} className="gp-avatar-img" />
+                  : initial}
+              </div>
               <div className="gp-main">
                 <div className="gp-name">{g.name}</div>
                 <div className="gp-meta">
@@ -96,6 +102,10 @@ const STYLES = `
   background: var(--bg-elev); border: 2px solid var(--coral);
   display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 14px; color: var(--coral); flex-shrink: 0;
+  overflow: hidden;
+}
+.gp-avatar-img {
+  width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
 }
 .gp-main { flex: 1; min-width: 0; }
 .gp-name { font-weight: 600; font-size: 14px; }
