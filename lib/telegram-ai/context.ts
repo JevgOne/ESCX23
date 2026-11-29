@@ -20,6 +20,7 @@ export async function buildClientContext(
     trustLevel: 'new',
     isBanned: false,
     favoriteGirls: [],
+    lang: 'cs',
   };
 
   try {
@@ -27,7 +28,7 @@ export async function buildClientContext(
     const clientResult = await db.execute({
       sql: `
         SELECT bc.id, bc.nickname, bc.client_number, bc.total_visits,
-               bc.trust_level, bc.is_banned
+               bc.trust_level, bc.is_banned, bc.language
         FROM booking_clients bc
         WHERE bc.telegram_id = ?
         LIMIT 1
@@ -77,6 +78,7 @@ export async function buildClientContext(
       trustLevel: String(c.trust_level ?? 'new'),
       isBanned: Boolean(c.is_banned),
       favoriteGirls: favResult.rows.map((r) => String(r.name)),
+      lang: (c.language === 'en' || c.language === 'uk') ? c.language : 'cs',
     };
   } catch (error) {
     console.error('[telegram-ai] Failed to build client context:', error);

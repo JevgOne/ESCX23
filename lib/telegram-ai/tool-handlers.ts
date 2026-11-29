@@ -571,7 +571,7 @@ async function handleRegisterNewClient(
     sql: `INSERT OR IGNORE INTO client_contacts
             (client_id, channel, value_encrypted, telegram_username, is_primary, verified)
           VALUES (?, 'telegram', ?, ?, 1, 1)`,
-    args: [clientId, ctx.chatId, ctx.telegramUsername],
+    args: [clientId, safeEncrypt(ctx.chatId), ctx.telegramUsername],
   });
 
   // Audit
@@ -650,7 +650,7 @@ async function handleStartBookingFlow(
   const date = String(input.date);
 
   try {
-    const result = await startBookingFlow(ctx.chatId, ctx, girlId, date);
+    const result = await startBookingFlow(ctx.chatId, ctx, girlId, date, ctx.lang);
     return JSON.stringify({
       success: true,
       sessionId: result.sessionId,

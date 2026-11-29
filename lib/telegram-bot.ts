@@ -49,12 +49,11 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
     const text = update.message.text;
     const langCode = from?.language_code;
 
-    // Resolve client language: DB > Telegram language_code > text heuristics
-    let lang: Lang = await getClientLang(chatId);
-    const detected = detectLanguage(langCode, text);
-    if (detected !== lang) {
-      // Language changed — update to detected language
-      lang = detected;
+    // Resolve client language: DB preference wins; detection only for new clients
+    const dbLang = await getClientLang(chatId);
+    let lang: Lang = dbLang ?? detectLanguage(langCode, text);
+    if (!dbLang && lang !== 'cs') {
+      // New client without DB preference — persist detected language
       updateClientLang(chatId, lang).catch(() => {});
     }
 
@@ -140,7 +139,7 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
 
     if (chatId && data) {
       // Resolve language for callback
-      const cbLang: Lang = await getClientLang(chatId);
+      const cbLang: Lang = await getClientLang(chatId) ?? 'cs';
 
       // Booking flow callbacks (bk_*) — handle directly, no Claude API
       if (data.startsWith('bk_')) {

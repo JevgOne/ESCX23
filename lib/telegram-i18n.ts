@@ -47,9 +47,9 @@ export function detectLanguage(telegramLangCode?: string, text?: string): Lang {
 }
 
 /**
- * Resolve language for a client: DB preference > Telegram language_code > default cs
+ * Resolve language for a client: returns stored DB preference or null if none.
  */
-export async function getClientLang(chatId: string): Promise<Lang> {
+export async function getClientLang(chatId: string): Promise<Lang | null> {
   try {
     const result = await db.execute({
       sql: 'SELECT language FROM booking_clients WHERE telegram_id = ? LIMIT 1',
@@ -58,7 +58,7 @@ export async function getClientLang(chatId: string): Promise<Lang> {
     const lang = result.rows[0]?.language ? String(result.rows[0].language) : null;
     if (lang === 'cs' || lang === 'en' || lang === 'uk') return lang;
   } catch { /* no client record yet */ }
-  return 'cs';
+  return null;
 }
 
 /**
@@ -106,6 +106,10 @@ const translations: Record<Lang, Record<string, string>> = {
     'flow.slot_offer_at': 've',
     'flow.slot_offer_want': 'Chces?',
     'flow.no_girls_today': 'Dnes bohužel nikdo nemá volný termín \u{1F614} Nový rozvrh v pondělí.',
+    'flow.week_overview': 'Tento týden',
+    'shift.morning': 'Dopoledne',
+    'shift.afternoon': 'Odpoledne',
+    'error.no_slots_day': 'Na {date} bohužel nikdo nemá volný termín.',
     'flow.who_choose': 'Koho si vybereš?',
     'flow.choose_girl': 'Vyber si slečnu',
     'flow.girl_not_found_short': 'Dívka nenalezena.',
@@ -220,6 +224,10 @@ const translations: Record<Lang, Record<string, string>> = {
     'flow.slot_offer_at': 'at',
     'flow.slot_offer_want': 'Want it?',
     'flow.no_girls_today': 'Unfortunately no one is available today \u{1F614} New schedule on Monday.',
+    'flow.week_overview': 'This week',
+    'shift.morning': 'Morning',
+    'shift.afternoon': 'Afternoon',
+    'error.no_slots_day': 'No available slots on {date}.',
     'flow.who_choose': 'Who do you choose?',
     'flow.choose_girl': 'Choose a girl',
     'flow.girl_not_found_short': 'Girl not found.',
@@ -334,6 +342,10 @@ const translations: Record<Lang, Record<string, string>> = {
     'flow.slot_offer_at': 'о',
     'flow.slot_offer_want': 'Хочеш?',
     'flow.no_girls_today': 'На жаль, сьогодні ніхто не доступний \u{1F614} Новий розклад у понеділок.',
+    'flow.week_overview': 'Цього тижня',
+    'shift.morning': 'Ранок',
+    'shift.afternoon': 'Після обіду',
+    'error.no_slots_day': 'На {date} немає вільних слотів.',
     'flow.who_choose': 'Кого оберете?',
     'flow.choose_girl': 'Обери дівчину',
     'flow.girl_not_found_short': 'Дівчину не знайдено.',

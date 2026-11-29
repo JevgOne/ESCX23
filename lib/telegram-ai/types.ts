@@ -9,6 +9,7 @@ export interface ClientContext {
   trustLevel: string;
   isBanned: boolean;
   favoriteGirls: string[];
+  lang: 'cs' | 'en' | 'uk';
 }
 
 export interface ConversationMessage {

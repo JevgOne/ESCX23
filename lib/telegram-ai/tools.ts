@@ -37,7 +37,7 @@ export const TOOLS: Anthropic.Tool[] = [
       type: 'object' as const,
       properties: {
         hairColor: { type: 'string', description: 'Barva vlasu: blond, bruneta, zrzka, cernovlaska' },
-        language: { type: 'string', description: 'Jazyk: cs, en, de, uk, ru' },
+        language: { type: 'string', description: 'Jazyk: cs, en, uk' },
         ageMin: { type: 'integer', description: 'Minimalni vek' },
         ageMax: { type: 'integer', description: 'Maximalni vek' },
         services: {

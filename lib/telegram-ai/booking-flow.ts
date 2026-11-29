@@ -16,13 +16,12 @@
  */
 
 import { db } from '../db';
-import { sendMessage, sendPhoto, sendPhotoBuffer } from '../telegram';
-import { generateGirlsComposite } from './girls-composite';
+import { sendMessage } from '../telegram';
 import { buildClientContext } from './context';
 import { logAudit } from '../audit';
 import { createBookingNotification } from '../booking-notifications';
 import { getCalendarGirls } from '../booking-queries';
-import { safeEncrypt } from '../crypto';
+import { safeEncrypt, hashForSearch } from '../crypto';
 import { type Lang, t } from '../telegram-i18n';
 import type { ClientContext } from './types';
 
@@ -1122,100 +1121,115 @@ export function buildGirlCaption(opts: {
 export async function showAvailableGirlsMenu(chatId: string, lang: Lang = 'cs'): Promise<void> {
   const today = getPragueToday();
   const todayDate = new Date(today + 'T12:00:00');
+  const todayDow = todayDate.getDay(); // 0=Sun
+  const daysUntilSunday = todayDow === 0 ? 0 : 7 - todayDow;
 
-  // Scan next 7 days — collect which girls actually work this week
-  const girlShifts = new Map<number, {
-    name: string;
-    photoUrl: string | null;
-    girlType: string;
-    locationName: string | null;
-    shifts: { date: string; label: string; start: string; end: string }[];
-  }>();
+  // Collect girl data per day (today → Sunday)
+  type DayInfo = { date: string; label: string; girls: { id: number; name: string; shiftStart: string }[] };
+  const days: DayInfo[] = [];
 
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i <= daysUntilSunday; i++) {
     const d = new Date(todayDate.getTime() + i * 86400000);
     const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
     const calGirls = await getCalendarGirls(dateStr);
-    for (const girl of calGirls) {
-      if (!girl.isWorking || !girl.shiftStart || !girl.shiftEnd) continue;
+    const working = calGirls.filter(g => g.isWorking && g.shiftStart && g.shiftEnd);
 
-      if (!girlShifts.has(girl.id)) {
-        girlShifts.set(girl.id, {
-          name: girl.name,
-          photoUrl: girl.photoUrl,
-          girlType: girl.girlType,
-          locationName: girl.locationName,
-          shifts: [],
-        });
-      }
+    // Filter out fully booked girls
+    const withSlots: typeof working = [];
+    for (const g of working) {
+      const slots = await getAvailableSlots(g.id, dateStr);
+      if (slots.length > 0) withSlots.push(g);
+    }
 
-      girlShifts.get(girl.id)!.shifts.push({
+    if (withSlots.length > 0) {
+      days.push({
         date: dateStr,
         label: formatDate(dateStr, lang),
-        start: girl.shiftStart,
-        end: girl.shiftEnd,
+        girls: withSlots.map(g => ({ id: g.id, name: g.name, shiftStart: g.shiftStart! })),
       });
     }
   }
 
-  if (girlShifts.size === 0) {
+  if (days.length === 0) {
     await sendMessage(chatId, t(lang, 'flow.no_girls_today'));
     return;
   }
 
-  // Get age + height + weight + rating for each girl
-  const extraInfo = new Map<number, { age: number; height: number | null; weight: number | null; rating: number | null; reviewsCount: number }>();
-  for (const gid of girlShifts.keys()) {
-    const res = await db.execute({
-      sql: 'SELECT age, height, weight, rating, reviews_count FROM girls WHERE id = ? LIMIT 1',
-      args: [gid],
-    });
-    if (res.rows.length > 0) {
-      extraInfo.set(gid, {
-        age: Number(res.rows[0].age),
-        height: res.rows[0].height ? Number(res.rows[0].height) : null,
-        weight: res.rows[0].weight ? Number(res.rows[0].weight) : null,
-        rating: res.rows[0].rating ? Number(res.rows[0].rating) : null,
-        reviewsCount: Number(res.rows[0].reviews_count ?? 0),
-      });
-    }
+  // Build summary message — one line per day with girl names
+  let text = `<b>\u2728 ${t(lang, 'flow.week_overview')}</b>\n`;
+  for (const day of days) {
+    const names = day.girls.map(g => g.name).join(', ');
+    text += `\n\u{1F4C5} <b>${day.label}</b> \u2014 ${names}`;
   }
 
-  // Build girl list for composite image
-  const girlList: Array<{ girlId: number; name: string; photoUrl: string }> = [];
+  // Inline keyboard: one button per day
+  const keyboard: Array<Array<{ text: string; callback_data: string }>> = days.map(d => [{
+    text: `\u{1F4C5} ${d.label} (${d.girls.length})`,
+    callback_data: `bk_day:${d.date}`,
+  }]);
+  keyboard.push([{ text: `\u{1F4CB} ${t(lang, 'btn.my_bookings')}`, callback_data: 'bk_my_bookings' }]);
 
-  for (const [girlId, info] of girlShifts) {
-    if (!info.photoUrl) continue;
-    girlList.push({ girlId, name: info.name, photoUrl: info.photoUrl });
+  await sendMessage(chatId, text, {
+    replyMarkup: { inline_keyboard: keyboard },
+  });
+}
+
+async function handleDayDetailCallback(
+  chatId: string,
+  date: string,
+  lang: Lang = 'cs',
+): Promise<void> {
+  const calGirls = await getCalendarGirls(date);
+  const working = calGirls.filter(g => g.isWorking && g.shiftStart && g.shiftEnd);
+
+  // Filter fully booked
+  const withSlots: typeof working = [];
+  for (const g of working) {
+    const slots = await getAvailableSlots(g.id, date);
+    if (slots.length > 0) withSlots.push(g);
   }
 
-  if (girlList.length === 0) {
-    await sendMessage(chatId, t(lang, 'flow.no_girls_today'));
+  if (withSlots.length === 0) {
+    await sendMessage(chatId, t(lang, 'error.no_slots_day', { date: formatDate(date, lang) }));
     return;
   }
 
-  // Generate composite image with circular photos + names
-  const composite = await generateGirlsComposite(
-    girlList.map(g => ({ name: g.name, photoUrl: g.photoUrl })),
-  );
+  // Split into morning (shift start < 14:00) and afternoon (>= 14:00)
+  const morning = withSlots.filter(g => {
+    const h = parseInt(g.shiftStart!.split(':')[0], 10);
+    return h < 14;
+  });
+  const afternoon = withSlots.filter(g => {
+    const h = parseInt(g.shiftStart!.split(':')[0], 10);
+    return h >= 14;
+  });
 
-  // Build inline keyboard — 2 girls per row
+  let text = `\u{1F4C5} <b>${formatDate(date, lang)}</b>\n`;
+  if (morning.length > 0) {
+    text += `\n\u{1F305} <b>${t(lang, 'shift.morning')}:</b>\n`;
+    text += morning.map(g => `  \u{1F48B} ${g.name} (${g.shiftStart}\u2013${g.shiftEnd})`).join('\n');
+  }
+  if (afternoon.length > 0) {
+    text += `\n\u{1F307} <b>${t(lang, 'shift.afternoon')}:</b>\n`;
+    text += afternoon.map(g => `  \u{1F48B} ${g.name} (${g.shiftStart}\u2013${g.shiftEnd})`).join('\n');
+  }
+
+  // Buttons: girl name, 2 per row. Callback includes date to skip date selection.
+  const allGirls = [...morning, ...afternoon];
   const buttons: Array<Array<{ text: string; callback_data: string }>> = [];
-  for (let i = 0; i < girlList.length; i += 2) {
-    const row: Array<{ text: string; callback_data: string }> = [];
-    row.push({ text: `💋 ${girlList[i].name}`, callback_data: `bk_girl:${girlList[i].girlId}` });
-    if (i + 1 < girlList.length) {
-      row.push({ text: `💋 ${girlList[i + 1].name}`, callback_data: `bk_girl:${girlList[i + 1].girlId}` });
+  for (let i = 0; i < allGirls.length; i += 2) {
+    const row: Array<{ text: string; callback_data: string }> = [
+      { text: `\u{1F48B} ${allGirls[i].name}`, callback_data: `bk_girl_date:${allGirls[i].id}:${date}` },
+    ];
+    if (i + 1 < allGirls.length) {
+      row.push({ text: `\u{1F48B} ${allGirls[i + 1].name}`, callback_data: `bk_girl_date:${allGirls[i + 1].id}:${date}` });
     }
     buttons.push(row);
   }
+  buttons.push([{ text: t(lang, 'btn.back'), callback_data: 'bk_week_menu' }]);
 
-  // "My bookings" button at the bottom
-  buttons.push([{ text: `📋 ${t(lang, 'btn.my_bookings')}`, callback_data: 'bk_my_bookings' }]);
-
-  await sendPhotoBuffer(chatId, composite, {
-    caption: `<b>✨ ${t(lang, 'flow.choose_girl')}</b>`,
+  await sendMessage(chatId, text, {
     replyMarkup: { inline_keyboard: buttons },
   });
 }
@@ -1362,11 +1376,35 @@ export async function handlePendingRegistration(
   const { randomBytes } = await import('crypto');
   const deepLinkToken = randomBytes(8).toString('hex');
 
-  await db.execute({
+  const result = await db.execute({
     sql: `INSERT INTO booking_clients
-            (client_number, nickname, telegram_id, source, trust_level, total_visits, language, deep_link_token, created_at, updated_at)
-          VALUES (?, ?, ?, 'telegram', 'new', 0, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-    args: [clientNumber, nickname, chatId, lang, deepLinkToken],
+            (client_number, nickname, telegram_id, telegram_id_encrypted, telegram_id_hmac,
+             source, trust_level, total_visits, language, deep_link_token, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, 'telegram', 'new', 0, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+    args: [clientNumber, nickname, chatId, safeEncrypt(chatId), hashForSearch(chatId), lang, deepLinkToken],
+  });
+
+  const clientId = Number(result.lastInsertRowid);
+
+  // Create telegram_users record (plaintext + encrypted + HMAC)
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO telegram_users
+            (telegram_user_id, client_id, chat_id, is_active, activated_at,
+             telegram_user_id_encrypted, telegram_user_id_hmac, chat_id_encrypted, chat_id_hmac)
+          VALUES (?, ?, ?, 1, CURRENT_TIMESTAMP, ?, ?, ?, ?)`,
+    args: [
+      chatId, clientId, chatId,
+      safeEncrypt(chatId), hashForSearch(chatId),
+      safeEncrypt(chatId), hashForSearch(chatId),
+    ],
+  });
+
+  // Create client_contacts record for telegram channel
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO client_contacts
+            (client_id, channel, value_encrypted, is_primary, verified)
+          VALUES (?, 'telegram', ?, 1, 1)`,
+    args: [clientId, safeEncrypt(chatId)],
   });
 
   // Expire the awaiting_name draft
@@ -1400,6 +1438,30 @@ export async function handleBookingCallback(
   callbackData: string,
   lang: Lang = 'cs',
 ): Promise<boolean> {
+  // bk_day:{YYYY-MM-DD} — day selected from week overview
+  if (callbackData.startsWith('bk_day:')) {
+    const date = callbackData.slice(7);
+    await handleDayDetailCallback(chatId, date, lang);
+    return true;
+  }
+
+  // bk_girl_date:{girlId}:{YYYY-MM-DD} — girl+date selected, skip date selection
+  if (callbackData.startsWith('bk_girl_date:')) {
+    const parts = callbackData.split(':');
+    if (parts.length >= 3) {
+      const girlId = parseInt(parts[1], 10);
+      const date = parts[2];
+      await handleDateSelectedCallback(chatId, girlId, date, lang);
+      return true;
+    }
+  }
+
+  // bk_week_menu — back to week overview
+  if (callbackData === 'bk_week_menu') {
+    await showAvailableGirlsMenu(chatId, lang);
+    return true;
+  }
+
   // bk_girl:{girlId} — girl selected from menu
   if (callbackData.startsWith('bk_girl:')) {
     const girlId = parseInt(callbackData.slice(8), 10);
