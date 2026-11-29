@@ -634,26 +634,20 @@ export async function handleConfirm(
   // Create booking
   const bookingCode = generateBookingCode(draft.date);
 
-  // Compute confirmation_due_at = MAX(booking start - 1h, NOW + 10min)
-  // Ensures client always has at least 10 minutes to confirm, even for last-minute bookings.
+  // Compute confirmation_due_at = booking start - 1h
   // Cron compares against new Date().toISOString() (UTC), so we store UTC ISO string.
   // Use Intl to resolve Prague offset correctly (handles CET +01:00 / CEST +02:00).
   const needsConfirmation = isNewClient ? 1 : 0;
   const confirmationDueAt = (() => {
     const [bh, bm] = draft.startTime!.split(':').map(Number);
-    // Get current Prague offset by comparing UTC and Prague representations of the booking date
     const refDate = new Date(`${draft.date}T12:00:00Z`);
     const pragueStr = refDate.toLocaleString('en-US', { timeZone: 'Europe/Prague' });
     const pragueDate = new Date(pragueStr);
     const offsetMs = pragueDate.getTime() - refDate.getTime();
-    // Booking start in UTC = Prague local time - offset
     const bookingStartUtc = new Date(`${draft.date}T${String(bh).padStart(2, '0')}:${String(bm).padStart(2, '0')}:00Z`);
     bookingStartUtc.setTime(bookingStartUtc.getTime() - offsetMs);
-    // Deadline = start - 1h, but at least NOW + 10 minutes
     const oneHourBefore = new Date(bookingStartUtc.getTime() - 1 * 60 * 60 * 1000);
-    const minDeadline = new Date(Date.now() + 10 * 60 * 1000);
-    const deadline = oneHourBefore.getTime() > minDeadline.getTime() ? oneHourBefore : minDeadline;
-    return deadline.toISOString();
+    return oneHourBefore.toISOString();
   })();
 
   const bookingResult = await db.execute({
