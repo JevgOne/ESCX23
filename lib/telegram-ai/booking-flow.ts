@@ -24,6 +24,7 @@ import { getCalendarGirls } from '../booking-queries';
 import { safeEncrypt, hashForSearch } from '../crypto';
 import { type Lang, t } from '../telegram-i18n';
 import type { ClientContext } from './types';
+import { getPragueNow, getPragueToday } from '../date-utils';
 
 const BREAK_MINUTES = 15; // 15-min break between bookings (global default)
 
@@ -58,17 +59,8 @@ async function getGirlBookingConfig(girlId: number): Promise<GirlBookingConfig> 
 }
 
 // ---------------------------------------------------------------------------
-// Prague timezone helpers (duplicated from tool-handlers to avoid circular deps)
+// Time helpers
 // ---------------------------------------------------------------------------
-
-function getPragueNow(): Date {
-  return new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' }));
-}
-
-function getPragueToday(): string {
-  const d = getPragueNow();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 function addMinutes(time: string, mins: number): string {
   const [h, m] = time.split(':').map(Number);

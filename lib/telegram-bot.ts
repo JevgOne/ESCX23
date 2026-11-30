@@ -4,7 +4,7 @@
  */
 
 import { answerCallbackQuery, editMessageReplyMarkup, sendMessage, verifyLinkToken, verifyUserLinkToken } from './telegram';
-import { handleAIMessage, handleAICallback } from './telegram-ai/handler';
+import { handleAICallback } from './telegram-ai/handler';
 import { handleBookingCallback, handlePromoCodeInput, showAvailableGirlsMenu, handlePendingRegistration } from './telegram-ai/booking-flow';
 import { db } from './db';
 import { safeEncrypt, hashForSearch } from './crypto';

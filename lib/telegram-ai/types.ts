@@ -11,10 +11,3 @@ export interface ClientContext {
   favoriteGirls: string[];
   lang: 'cs' | 'en' | 'uk';
 }
-
-export interface ConversationMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  toolName?: string;
-  toolUseId?: string;
-}

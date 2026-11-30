@@ -4,6 +4,7 @@ import { sendMessage } from '@/lib/telegram';
 import { safeEncrypt } from '@/lib/crypto';
 import { type Lang, t } from '@/lib/telegram-i18n';
 import { createBookingNotification } from '@/lib/booking-notifications';
+import { getPragueNow } from '@/lib/date-utils';
 
 /**
  * Cron: every 15 minutes.
@@ -393,10 +394,6 @@ export async function GET(request: Request) {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────
-
-function getPragueNow(): Date {
-  return new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' }));
-}
 
 function formatDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

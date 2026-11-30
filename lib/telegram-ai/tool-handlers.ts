@@ -6,19 +6,11 @@ import { startBookingFlow, getAvailableSlots, buildGirlCaption } from './booking
 import { getCalendarGirls } from '../booking-queries';
 import { fuzzyMatchGirls, resolveGirlId } from './fuzzy-match';
 import type { ClientContext } from './types';
+import { getPragueNow, getPragueToday } from '../date-utils';
 
 // ---------------------------------------------------------------------------
 // Prague timezone helpers
 // ---------------------------------------------------------------------------
-
-function getPragueNow(): Date {
-  return new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' }));
-}
-
-function getPragueToday(): string {
-  const d = getPragueNow();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 function getWeekMonday(): string {
   const d = getPragueNow();
