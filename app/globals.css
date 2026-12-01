@@ -1350,9 +1350,13 @@ footer::before {
   display: flex;
   align-items: center;
   gap: 22px;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, opacity 0.3s ease;
   position: relative;
   overflow: hidden;
+  opacity: 0;
+}
+.featured-card--visible {
+  opacity: 1;
 }
 .featured-card:hover {
   border-color: var(--color-coral);
@@ -1434,6 +1438,25 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
 }
 .featured-link:hover {
   color: var(--color-coral-hover);
+}
+.featured-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.featured-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: none;
+  background: var(--color-line-mid);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.2s;
+}
+.featured-dot.active {
+  background: var(--color-coral);
 }
 
 /* ===== ACTIVITY FEED ===== */

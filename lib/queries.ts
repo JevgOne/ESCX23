@@ -2533,8 +2533,8 @@ export interface NewGirl {
   primaryPhoto: string | null;
 }
 
-/** Get the first active girl with is_new=1 (or newest within 30 days). No schedule filter. */
-export async function getNewGirl(): Promise<NewGirl | null> {
+/** Get ALL active girls with is_new=1 (or badge_type='new') within 14 days. */
+export async function getNewGirls(): Promise<NewGirl[]> {
   const res = await db.execute(
     `SELECT g.slug, g.name, g.age, g.height, g.weight, g.bust, g.is_new, g.badge_type, g.ethnicity, g.created_at,
             (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS primary_photo
@@ -2543,9 +2543,10 @@ export async function getNewGirl(): Promise<NewGirl | null> {
      ORDER BY g.is_new DESC, g.badge_type = 'new' DESC, g.created_at DESC
      LIMIT 10`
   );
+  const girls: NewGirl[] = [];
   for (const r of res.rows) {
     if (computeIsNew(r.is_new, r.created_at, r.badge_type)) {
-      return {
+      girls.push({
         slug: String(r.slug),
         name: String(r.name),
         age: Number(r.age),
@@ -2553,10 +2554,10 @@ export async function getNewGirl(): Promise<NewGirl | null> {
         weight: r.weight != null ? Number(r.weight) : null,
         bust: r.bust != null ? Number(r.bust) : null,
         primaryPhoto: r.primary_photo ? String(r.primary_photo) : null,
-      };
+      });
     }
   }
-  return null;
+  return girls;
 }
 
 export async function getFeaturedGirlForHero(): Promise<FeaturedGirlForHero | null> {

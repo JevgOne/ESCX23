@@ -1,7 +1,6 @@
 import { getTranslations } from 'next-intl/server';
-import { Link } from '@/i18n/navigation';
-import { getNewGirl } from '@/lib/queries';
-import { photoUrl } from '@/lib/photoUrl';
+import { getNewGirls } from '@/lib/queries';
+import FeaturedNewCarousel from './FeaturedNewCarousel';
 
 interface FeaturedNewProps {
   locale: string;
@@ -16,41 +15,16 @@ const META: Record<string, { yo: string; bust: string }> = {
 
 export default async function FeaturedNew({ locale }: FeaturedNewProps) {
   const t = await getTranslations({ locale, namespace: 'homepage.featuredNew' });
-  const girl = await getNewGirl();
+  const girls = await getNewGirls();
   const M = META[locale] ?? META.en;
 
-  if (!girl) return null;
+  if (girls.length === 0) return null;
 
   return (
-    <div className="featured-new">
-      <Link
-        href={{ pathname: '/profil/[slug]', params: { slug: girl.slug } }}
-        className="featured-card"
-      >
-        <div className="featured-photo-wrap">
-          <img
-            src={photoUrl(girl.primaryPhoto, 120)}
-            className="featured-photo"
-            alt={girl.name}
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-            sizes="(max-width: 768px) 50vw, 280px"
-          />
-          <span className="featured-new-badge">{t('badge')}</span>
-        </div>
-        <div className="featured-info">
-          <div className="featured-name">{girl.name}</div>
-          <div className="featured-meta">
-            {girl.age} {M.yo}
-            {girl.height ? <><span className="sep">•</span>{girl.height} cm</> : null}
-            {girl.weight ? <><span className="sep">•</span>{girl.weight} kg</> : null}
-            {girl.bust ? <><span className="sep">•</span>{M.bust} {girl.bust}</> : null}
-          </div>
-          <div className="featured-desc">{t('sub')}</div>
-          <span className="featured-link">{t('link_text')} →</span>
-        </div>
-      </Link>
-    </div>
+    <FeaturedNewCarousel
+      girls={girls}
+      labels={{ badge: t('badge'), sub: t('sub'), linkText: t('link_text'), yo: M.yo, bust: M.bust }}
+      locale={locale}
+    />
   );
 }
