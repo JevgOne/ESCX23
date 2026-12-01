@@ -91,6 +91,11 @@ async function runMigrations(client: Client) {
     // Escort-only girls: apartment / escort_only / both
     "ALTER TABLE girls ADD COLUMN girl_type TEXT DEFAULT 'apartment'",
     "ALTER TABLE girl_applications ADD COLUMN girl_type TEXT DEFAULT 'apartment'",
+    // Trust score (anti-fraud, default 100, range 0-200)
+    'ALTER TABLE booking_clients ADD COLUMN trust_score INTEGER DEFAULT 100',
+    // Cancellation reason from client (separate from operator cancel_reason)
+    'ALTER TABLE bookings_v2 ADD COLUMN cancellation_reason_by_client TEXT',
+    'ALTER TABLE bookings_v2 ADD COLUMN cancellation_reason_encrypted_by_client TEXT',
   ];
 
   // Migrate shift_requests CHECK constraint to include 'activated' status
@@ -1389,6 +1394,39 @@ async function runMigrations(client: Client) {
     await client.execute(
       "INSERT OR IGNORE INTO site_settings (key, value) VALUES ('seasonal_theme', 'auto')"
     );
+  } catch { /* OK */ }
+
+  // Client girl notes (per-girl, private to that girl + admin)
+  try {
+    await client.execute(`CREATE TABLE IF NOT EXISTS client_girl_notes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      client_id INTEGER NOT NULL,
+      girl_id INTEGER NOT NULL,
+      note TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(client_id, girl_id)
+    )`);
+    await client.execute('CREATE INDEX IF NOT EXISTS idx_cgn_client ON client_girl_notes(client_id)');
+    await client.execute('CREATE INDEX IF NOT EXISTS idx_cgn_girl ON client_girl_notes(client_id, girl_id)');
+  } catch { /* OK */ }
+
+  // Telegram state (pending states like awaiting_cancel_reason)
+  try {
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS telegram_state (
+        chat_id TEXT PRIMARY KEY,
+        state TEXT NOT NULL,
+        state_data TEXT,
+        expires_at TEXT,
+        created_at TEXT DEFAULT (datetime('now'))
+      )
+    `);
+  } catch { /* OK */ }
+
+  // Trust score index for blacklist check
+  try {
+    await client.execute('CREATE INDEX IF NOT EXISTS idx_bc_trust_score ON booking_clients(trust_score)');
   } catch { /* OK */ }
 
   // One-time encryption migration: encrypt existing plaintext PII

@@ -7,6 +7,8 @@ import {
   getGirlName,
 } from '@/lib/studio-queries';
 import StudioBookingActions from '@/components/studio/StudioBookingActions';
+import GirlNoteEditor from '@/components/booking/GirlNoteEditor';
+import { getGirlNoteForClient } from '@/lib/girl-notes-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -213,6 +215,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
   if (detailBooking) {
     const minutesUntil = getMinutesUntil(detailBooking.startTime, now);
     const countdown = detailBooking.state === 'in_progress' ? 'Probiha' : formatCountdown(minutesUntil);
+    const myClientNote = await getGirlNoteForClient(detailBooking.clientId, user.girl_id!).catch(() => null);
 
     return (
       <>
@@ -261,6 +264,9 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
           {detailBooking.girlNotes && (
             <div className="nd-note-box">{detailBooking.girlNotes}</div>
           )}
+
+          {/* Girl's private note for this client */}
+          <GirlNoteEditor clientId={detailBooking.clientId} initialNote={myClientNote} />
 
           {(detailBooking.state === 'next' || detailBooking.state === 'in_progress') && (
             <StudioBookingActions

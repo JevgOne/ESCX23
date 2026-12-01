@@ -304,6 +304,78 @@ export async function GET(request: Request) {
       t(lang, 'cron.expired', { name: girlName, date: formatDisplayDate(date), time: startTime })
     );
 
+    // Trust score: -30 for unconfirmed
+    try {
+      const clientIdRes = await db.execute({
+        sql: 'SELECT client_id FROM bookings_v2 WHERE id = ?',
+        args: [bookingId],
+      });
+      if (clientIdRes.rows[0]) {
+        const { updateTrustScore } = await import('@/lib/trust-score');
+        await updateTrustScore(Number(clientIdRes.rows[0].client_id), 'unconfirmed_cancel', undefined, bookingId);
+      }
+    } catch (e) {
+      console.error('[cron] trust score update error:', e);
+    }
+
+    // ── CASCADE CANCEL: If new client, cancel ALL future bookings ──
+    try {
+      const clientIdRes2 = await db.execute({
+        sql: 'SELECT client_id FROM bookings_v2 WHERE id = ?',
+        args: [bookingId],
+      });
+      const clientId = Number(clientIdRes2.rows[0]?.client_id);
+      if (clientId) {
+        const clientCheck = await db.execute({
+          sql: 'SELECT trust_level, total_visits FROM booking_clients WHERE id = ?',
+          args: [clientId],
+        });
+        const cl = clientCheck.rows[0];
+        const isNew = cl && (String(cl.trust_level) === 'new' || Number(cl.total_visits) === 0);
+
+        if (isNew) {
+          const cascadeResult = await db.execute({
+            sql: `UPDATE bookings_v2
+                  SET status = 'cancelled_client',
+                      cancel_reason = 'Automaticky zruseno — klient nepotvrdil predchozi rezervaci',
+                      cancel_reason_encrypted = ?,
+                      cancelled_at = CURRENT_TIMESTAMP,
+                      updated_at = CURRENT_TIMESTAMP
+                  WHERE client_id = ? AND status IN ('pending', 'confirmed') AND date >= ?`,
+            args: [
+              safeEncrypt('Automaticky zruseno — klient nepotvrdil predchozi rezervaci'),
+              clientId,
+              todayStr,
+            ],
+          });
+
+          if (cascadeResult.rowsAffected > 0) {
+            // Clean up slot locks
+            await db.execute({
+              sql: `DELETE FROM slot_locks
+                    WHERE locked_by IN (
+                      SELECT 'booking:' || id FROM bookings_v2
+                      WHERE client_id = ? AND status = 'cancelled_client'
+                        AND cancel_reason LIKE '%nepotvrdil predchozi%'
+                    )`,
+              args: [clientId],
+            }).catch(() => {});
+
+            // Notify client about cascade cancel
+            if (chatId) {
+              sendMessage(chatId,
+                t(lang, 'cron.cascade_cancel', { count: String(cascadeResult.rowsAffected) })
+              ).catch(() => {});
+            }
+
+            bookingsCancelled += cascadeResult.rowsAffected;
+          }
+        }
+      }
+    } catch (e) {
+      console.error('[cron] cascade cancel error:', e);
+    }
+
     // Notify interested clients about freed slot
     const interested = await db.execute({
       sql: `SELECT DISTINCT bi.telegram_chat_id, bc.language
@@ -506,6 +578,40 @@ export async function GET(request: Request) {
     console.error('[cron] arrival escalation error:', e);
   }
 
+  // ── Step 7: Process expired cancellation reason requests ──
+  let expiredReasons = 0;
+  try {
+    const expiredStates = await db.execute({
+      sql: `SELECT chat_id, state_data FROM telegram_state
+            WHERE state = 'awaiting_cancel_reason' AND expires_at <= datetime('now')`,
+      args: [],
+    });
+
+    for (const row of expiredStates.rows) {
+      const data = JSON.parse(String(row.state_data || '{}'));
+      const bookingId = data.bookingId;
+      if (bookingId) {
+        const clientResult = await db.execute({
+          sql: 'SELECT client_id FROM bookings_v2 WHERE id = ?',
+          args: [bookingId],
+        });
+        if (clientResult.rows[0]) {
+          const { updateTrustScore } = await import('@/lib/trust-score');
+          await updateTrustScore(Number(clientResult.rows[0].client_id), 'cancel_no_reason', undefined, bookingId);
+          expiredReasons++;
+        }
+      }
+    }
+
+    // Cleanup all expired states
+    await db.execute({
+      sql: `DELETE FROM telegram_state WHERE expires_at <= datetime('now')`,
+      args: [],
+    }).catch(() => {});
+  } catch (e) {
+    console.error('[cron] expired cancel reasons error:', e);
+  }
+
   return NextResponse.json({
     success: true,
     remindersSent,
@@ -514,6 +620,7 @@ export async function GET(request: Request) {
     interestNotified,
     antispamSent,
     arrivalAlerts,
+    expiredReasons,
   });
 }
 

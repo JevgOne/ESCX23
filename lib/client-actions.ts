@@ -65,8 +65,10 @@ export async function toggleClientBan(
   }
 
   await db.execute({
-    sql: 'UPDATE booking_clients SET is_banned = ?, ban_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-    args: [ban ? 1 : 0, ban ? (reason ?? null) : null, clientId],
+    sql: `UPDATE booking_clients
+          SET is_banned = ?, ban_reason = ?, trust_score = ?, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?`,
+    args: [ban ? 1 : 0, ban ? (reason ?? null) : null, ban ? 0 : 40, clientId],
   });
 
   return { ok: true };

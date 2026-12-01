@@ -156,6 +156,8 @@ export default async function ClientListPage({ searchParams }: Props) {
               )}
               {isBanned ? (
                 <span className="cl-badge cl-badge-banned">Banovany</span>
+              ) : client.trustScore < 40 ? (
+                <span className="cl-badge cl-badge-banned">BLOCK</span>
               ) : (
                 <span className={`cl-badge ${badge.cls}`}>{badge.label}</span>
               )}

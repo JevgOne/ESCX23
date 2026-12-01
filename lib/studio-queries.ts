@@ -12,6 +12,7 @@ import { db } from './db';
 
 export interface StudioBooking {
   id: number;
+  clientId: number;
   clientNickname: string;
   clientTrustLevel: string;
   clientVisits: number;
@@ -51,7 +52,7 @@ export async function getGirlDayBookings(
   const result = await db.execute({
     sql: `
       SELECT
-        b.id, b.date, b.start_time, b.end_time, b.duration_minutes,
+        b.id, b.client_id, b.date, b.start_time, b.end_time, b.duration_minutes,
         b.status, b.girl_notes,
         bc.nickname AS client_nickname,
         bc.trust_level AS client_trust,
@@ -67,6 +68,7 @@ export async function getGirlDayBookings(
 
   return result.rows.map((r) => ({
     id: Number(r.id),
+    clientId: Number(r.client_id),
     clientNickname: r.client_nickname ? String(r.client_nickname) : 'Klient',
     clientTrustLevel: r.client_trust ? String(r.client_trust) : 'new',
     clientVisits: r.client_visits ? Number(r.client_visits) : 0,

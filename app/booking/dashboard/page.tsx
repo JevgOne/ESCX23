@@ -182,7 +182,7 @@ export default async function BookingDashboardPage() {
   const totalCompleted = Number(totalCompletedResult.rows[0]?.cnt ?? 0);
   const noShowRate = totalCompleted > 0 ? ((noShowCount / totalCompleted) * 100).toFixed(1) : '0.0';
   const topGirls = topGirlsResult.rows;
-  const girlsWorking = workingGirls.filter(g => g.isWorking);
+  const girlsWorking = workingGirls.filter(g => g.isWorking).sort((a, b) => (a.shiftStart ?? '').localeCompare(b.shiftStart ?? ''));
   const recentBookings = recentBookingsResult.rows;
   const todayAllBookings = todayAllResult.rows;
 

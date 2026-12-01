@@ -18,6 +18,7 @@ import ClientTrustActions from '@/components/booking/ClientTrustActions';
 import ContactSection from '@/components/booking/ContactSection';
 import ClientDuplicates from '@/components/booking/ClientDuplicates';
 import { visitsUntilNextDiscount } from '@/lib/booking-loyalty';
+import { getAllGirlNotesForClient } from '@/lib/girl-notes-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -138,11 +139,12 @@ export default async function ClientDetailPage({ params }: Props) {
   const clientId = parseInt(id, 10);
   if (isNaN(clientId)) notFound();
 
-  const [client, history, girlStats, contacts] = await Promise.all([
+  const [client, history, girlStats, contacts, girlNotes] = await Promise.all([
     getClientDetail(clientId),
     getClientBookingHistory(clientId),
     getClientGirlStats(clientId),
     getClientContacts(clientId),
+    getAllGirlNotesForClient(clientId).catch(() => []),
   ]);
 
   if (!client) notFound();
@@ -169,7 +171,8 @@ export default async function ClientDetailPage({ params }: Props) {
 
   // Reliability score (visits vs no-shows)
   const totalAttempts = client.totalVisits + client.noShowCount;
-  const reliabilityPct = totalAttempts > 0 ? Math.round((client.totalVisits / totalAttempts) * 100) : 100;
+  const noHistory = totalAttempts === 0;
+  const reliabilityPct = client.isBanned ? 0 : noHistory ? 100 : Math.round((client.totalVisits / totalAttempts) * 100);
 
   // Loyalty discount info
   const untilDiscount = visitsUntilNextDiscount(client.totalVisits);
@@ -274,17 +277,61 @@ export default async function ClientDetailPage({ params }: Props) {
         <div className="mc-meter-card">
           <div className="mc-meter-header">
             <span className="mc-meter-title">Spolehlivost</span>
-            <span className="mc-meter-value" style={{ color: reliabilityPct >= 80 ? '#4ade80' : reliabilityPct >= 50 ? '#fbbf24' : '#ef4444' }}>{reliabilityPct}%</span>
+            <span className="mc-meter-value" style={{
+              color: client.isBanned ? '#ef4444' : noHistory ? 'var(--text-muted)' : reliabilityPct >= 80 ? '#4ade80' : reliabilityPct >= 50 ? '#fbbf24' : '#ef4444'
+            }}>
+              {client.isBanned ? 'BANOVANY' : noHistory ? 'Bez historie' : `${reliabilityPct}%`}
+            </span>
           </div>
           <div className="mc-meter-track">
             <div className="mc-meter-fill" style={{
-              width: `${reliabilityPct}%`,
+              width: `${client.isBanned ? 0 : noHistory ? 0 : reliabilityPct}%`,
               background: reliabilityPct >= 80 ? 'linear-gradient(90deg, #4ade80, #22c55e)' : reliabilityPct >= 50 ? 'linear-gradient(90deg, #fbbf24, #f59e0b)' : 'linear-gradient(90deg, #ef4444, #dc2626)',
             }} />
           </div>
           <div className="mc-meter-sub">
-            {client.totalVisits} navstev / {client.noShowCount} no-show
-            {client.firstVisitDate && <> · Od {fmtDate(client.firstVisitDate)}</>}
+            {client.isBanned
+              ? 'Klient je zablokovany'
+              : noHistory
+              ? 'Zatim zadne navstevy'
+              : <>{client.totalVisits} navstev / {client.noShowCount} no-show{client.firstVisitDate && <> · Od {fmtDate(client.firstVisitDate)}</>}</>
+            }
+          </div>
+        </div>
+
+        <div className="mc-meter-card">
+          <div className="mc-meter-header">
+            <span className="mc-meter-title">Trust Score</span>
+            <span className="mc-meter-value" style={{
+              color: client.trustScore >= 80 ? '#4ade80'
+                : client.trustScore >= 40 ? '#fbbf24'
+                : '#ef4444'
+            }}>
+              {client.trustScore}/200
+            </span>
+          </div>
+          <div className="mc-meter-track" style={{ position: 'relative' }}>
+            <div className="mc-meter-fill" style={{
+              width: `${Math.min(100, (client.trustScore / 200) * 100)}%`,
+              background: client.trustScore >= 80
+                ? 'linear-gradient(90deg, #4ade80, #22c55e)'
+                : client.trustScore >= 40
+                ? 'linear-gradient(90deg, #fbbf24, #f59e0b)'
+                : 'linear-gradient(90deg, #ef4444, #dc2626)',
+            }} />
+            {/* Block threshold marker at 20% (40/200) */}
+            <div style={{
+              position: 'absolute', left: '20%', top: 0, bottom: 0,
+              width: '2px', background: '#ef4444', opacity: 0.6,
+            }} />
+          </div>
+          <div className="mc-meter-sub">
+            {client.trustScore < 40
+              ? 'BLOKOVAN — nemuze rezervovat'
+              : client.trustScore < 80
+              ? 'Nizka duveryhodnost'
+              : 'Duveryhodny klient'
+            }
           </div>
         </div>
       </div>
@@ -443,6 +490,29 @@ export default async function ClientDetailPage({ params }: Props) {
           {/* Notes */}
           <ClientNotes clientId={client.id} initialNotes={client.notes ?? ''} />
 
+          {/* Girl Notes (admin/manager/operator only) */}
+          {girlNotes.length > 0 && (
+            <div className="mc-card">
+              <div className="mc-card-header">
+                <span className="mc-card-title">Poznamky od divek</span>
+                <span className="mc-badge" style={{ background: 'rgba(167,139,250,0.15)', color: '#a78bfa' }}>{girlNotes.length}</span>
+              </div>
+              {girlNotes.map(gn => (
+                <div key={gn.girlId} style={{
+                  padding: '10px 14px',
+                  borderBottom: '1px solid var(--line)',
+                  display: 'flex', flexDirection: 'column', gap: '4px',
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ color: '#a78bfa', fontWeight: 600, fontSize: '13px' }}>{gn.girlName}</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>{fmtDate(gn.updatedAt)}</span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{gn.note}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Trust / Ban actions */}
           <ClientTrustActions
             clientId={client.id}
@@ -517,6 +587,14 @@ export default async function ClientDetailPage({ params }: Props) {
                             <span className="mc-status-pill" style={{ color: st.color, background: st.bg }}>
                               <span className="mc-status-icon">{st.icon}</span> {st.label}
                             </span>
+                            {h.status === 'no_show' && (
+                              <span style={{ display: 'inline-block', marginLeft: '4px', padding: '1px 5px', fontSize: '10px', fontWeight: 700, background: 'rgba(239,68,68,0.15)', color: '#ef4444', borderRadius: '4px' }}>!</span>
+                            )}
+                            {(h.status === 'cancelled_client' || h.status === 'cancelled_girl') && h.clientCancelReason && (
+                              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px', fontStyle: 'italic' }}>
+                                &ldquo;{h.clientCancelReason}&rdquo;
+                              </div>
+                            )}
                           </td>
                           <td className="mc-table-points">{h.pointsEarned > 0 ? h.pointsEarned.toLocaleString('cs-CZ') : '--'}</td>
                         </tr>
@@ -542,8 +620,16 @@ export default async function ClientDetailPage({ params }: Props) {
                           <div className="mc-timeline-body">
                             <span className="mc-timeline-girl">{h.girlName}</span>
                             <span className="mc-timeline-dur">{h.durationMinutes}m</span>
+                            {h.status === 'no_show' && (
+                              <span style={{ padding: '1px 5px', fontSize: '10px', fontWeight: 700, background: 'rgba(239,68,68,0.15)', color: '#ef4444', borderRadius: '4px' }}>NO-SHOW</span>
+                            )}
                             <span className="mc-timeline-points">{h.pointsEarned > 0 ? `${h.pointsEarned.toLocaleString('cs-CZ')} b.` : ''}</span>
                           </div>
+                          {(h.status === 'cancelled_client' || h.status === 'cancelled_girl') && h.clientCancelReason && (
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px', fontStyle: 'italic' }}>
+                              &ldquo;{h.clientCancelReason}&rdquo;
+                            </div>
+                          )}
                         </div>
                       </a>
                     );

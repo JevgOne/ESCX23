@@ -184,6 +184,57 @@ export async function handleAIMessage(
       return;
     }
 
+    // 4b. Check pending state (e.g., awaiting cancellation reason)
+    try {
+      const stateResult = await db.execute({
+        sql: `SELECT state, state_data FROM telegram_state
+              WHERE chat_id = ? AND expires_at > datetime('now')`,
+        args: [String(chatId)],
+      });
+
+      if (stateResult.rows.length > 0) {
+        const state = String(stateResult.rows[0].state);
+        const stateData = JSON.parse(String(stateResult.rows[0].state_data || '{}'));
+
+        if (state === 'awaiting_cancel_reason' && userText) {
+          const bookingId = stateData.bookingId;
+          // Save cancellation reason
+          await db.execute({
+            sql: `UPDATE bookings_v2
+                  SET cancellation_reason_by_client = ?,
+                      cancellation_reason_encrypted_by_client = ?,
+                      updated_at = CURRENT_TIMESTAMP
+                  WHERE id = ?`,
+            args: [userText, safeEncrypt(userText), bookingId],
+          });
+
+          // Clear state
+          await db.execute({
+            sql: 'DELETE FROM telegram_state WHERE chat_id = ?',
+            args: [String(chatId)],
+          });
+
+          // Trust score: -5 (with reason)
+          const { updateTrustScore } = await import('../trust-score');
+          const clientResult = await db.execute({
+            sql: 'SELECT client_id FROM bookings_v2 WHERE id = ?',
+            args: [bookingId],
+          });
+          if (clientResult.rows[0]) {
+            await updateTrustScore(Number(clientResult.rows[0].client_id), 'cancel_with_reason', undefined, bookingId);
+          }
+
+          const { t } = await import('../telegram-i18n');
+          const lang = ctx.lang || 'cs';
+          await sendMessage(chatId, t(lang, 'cancel.reason_saved'));
+          return; // Don't pass to AI
+        }
+      }
+    } catch (e) {
+      console.error('[telegram-ai] State check error:', e);
+      // Continue to AI handler even if state check fails
+    }
+
     // 5. Load conversation history (fallback to empty if DB fails)
     let history: ApiMessage[];
     try {

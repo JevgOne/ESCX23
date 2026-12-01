@@ -105,6 +105,16 @@ export async function startBookingFlow(
     throw new Error(t(lang, 'error.must_register'));
   }
 
+  // Check trust score — blocked clients cannot book
+  const scoreCheck = await db.execute({
+    sql: 'SELECT trust_score FROM booking_clients WHERE id = ?',
+    args: [ctx.clientId],
+  });
+  const trustScore = Number(scoreCheck.rows[0]?.trust_score ?? 100);
+  if (trustScore < 40) {
+    throw new Error(t(lang, 'error.blocked_low_trust'));
+  }
+
   // Reject past dates
   const today = getPragueToday();
   if (date < today) {
@@ -1934,6 +1944,14 @@ async function handleClientCancel(chatId: string, bookingId: number, lang: Lang 
     details: { chatId, source: 'client_self_cancel' },
   }).catch(() => {});
 
+  // Ask for cancellation reason + set awaiting state (5 min timeout)
+  await sendMessage(chatId, t(lang, 'cancel.ask_reason'));
+  await db.execute({
+    sql: `INSERT OR REPLACE INTO telegram_state (chat_id, state, state_data, expires_at)
+          VALUES (?, 'awaiting_cancel_reason', ?, datetime('now', '+5 minutes'))`,
+    args: [chatId, JSON.stringify({ bookingId, timestamp: Date.now() })],
+  }).catch(() => {});
+
   // ── Notify interested clients about freed slot ──────────────
   try {
     const girlId = Number(booking.girl_id);
@@ -2251,7 +2269,7 @@ function buildTimeSlotKeyboard(
 }
 
 const DAY_NAMES: Record<Lang, string[]> = {
-  cs: ['Ne', 'Po', 'Ut', 'St', 'Ct', 'Pa', 'So'],
+  cs: ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'],
   en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   uk: ['\u041D\u0434', '\u041F\u043D', '\u0412\u0442', '\u0421\u0440', '\u0427\u0442', '\u041F\u0442', '\u0421\u0431'],
 };

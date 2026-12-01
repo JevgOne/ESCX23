@@ -81,6 +81,10 @@ export async function markBookingCompleted(
       args: [points, clientId],
     });
 
+    // Update trust score: +10
+    const { updateTrustScore } = await import('./trust-score');
+    await updateTrustScore(clientId, 'completed_visit', undefined, bookingId).catch(() => {});
+
     // Get updated stats for trust level calculation
     const clientRes = await db.execute({
       sql: 'SELECT total_visits, no_show_count, trust_level, telegram_id FROM booking_clients WHERE id = ?',

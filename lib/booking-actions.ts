@@ -611,6 +611,9 @@ export async function updateBookingStatus(
       sql: 'UPDATE booking_clients SET no_show_count = no_show_count + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
       args: [Number(booking.client_id)],
     });
+    // Trust score: -30
+    const { updateTrustScore } = await import('./trust-score');
+    await updateTrustScore(Number(booking.client_id), 'no_show', undefined, bookingId).catch(() => {});
   }
 
   if (newStatus === 'completed') {

@@ -15,6 +15,7 @@ export interface ClientListItem {
   clientNumber: string;
   nickname: string;
   trustLevel: string;  // new | verified | regular | vip
+  trustScore: number;  // 0-200, default 100
   totalVisits: number;
   noShowCount: number;
   isBanned: boolean;
@@ -36,6 +37,7 @@ export interface ClientDetail {
   deepLinkToken: string | null;
   source: string;
   trustLevel: string;
+  trustScore: number;
   totalVisits: number;
   totalSpent: number;
   totalPoints: number;
@@ -67,6 +69,9 @@ export interface ClientBookingHistory {
   status: string;
   price: number | null;
   pointsEarned: number;
+  cancelReason: string | null;
+  clientCancelReason: string | null;
+  noShowLevel: number | null;
 }
 
 export interface ClientGirlStat {
@@ -176,7 +181,7 @@ export async function getClientList(opts: {
   const result = await db.execute({
     sql: `
       SELECT
-        bc.id, bc.client_number, bc.nickname, bc.trust_level,
+        bc.id, bc.client_number, bc.nickname, bc.trust_level, bc.trust_score,
         bc.total_visits, bc.no_show_count, bc.is_banned, bc.total_spent,
         (SELECT b.date FROM bookings_v2 b WHERE b.client_id = bc.id
          AND b.status IN ('completed', 'confirmed', 'in_progress')
@@ -195,6 +200,7 @@ export async function getClientList(opts: {
     clientNumber: String(r.client_number),
     nickname: String(r.nickname),
     trustLevel: String(r.trust_level),
+    trustScore: Number(r.trust_score ?? 100),
     totalVisits: Number(r.total_visits),
     noShowCount: Number(r.no_show_count),
     isBanned: Number(r.is_banned) === 1,
@@ -266,6 +272,7 @@ export async function getClientDetail(id: number): Promise<ClientDetail | null> 
     deepLinkToken: r.deep_link_token ? String(r.deep_link_token) : null,
     source: String(r.source),
     trustLevel: String(r.trust_level),
+    trustScore: Number(r.trust_score ?? 100),
     totalVisits: Number(r.total_visits),
     totalSpent: Number(r.total_spent),
     totalPoints: Number(r.total_points),
@@ -298,6 +305,7 @@ export async function getClientBookingHistory(
       SELECT
         b.id, b.date, b.start_time, b.duration_minutes,
         b.channel, b.status, b.price, b.points_earned,
+        b.cancel_reason, b.cancellation_reason_by_client, b.no_show_level,
         g.name AS girl_name
       FROM bookings_v2 b
       LEFT JOIN girls g ON g.id = b.girl_id
@@ -317,6 +325,9 @@ export async function getClientBookingHistory(
     status: String(r.status),
     price: r.price != null ? Number(r.price) : null,
     pointsEarned: Number(r.points_earned),
+    cancelReason: r.cancel_reason ? String(r.cancel_reason) : null,
+    clientCancelReason: r.cancellation_reason_by_client ? String(r.cancellation_reason_by_client) : null,
+    noShowLevel: r.no_show_level != null ? Number(r.no_show_level) : null,
   }));
 }
 

@@ -200,6 +200,12 @@ const translations: Record<Lang, Record<string, string>> = {
     'cron.new_week': '\u{1F4C5} <b>Nový týden — nové termíny!</b>',
     'cron.girl_has_slots': '{name} má tento týden volné termíny.',
     'cron.book_hint': 'Napiš cokoliv a nabídnu ti volné termíny.',
+
+    // trust score / cascade cancel / cancel reason
+    'error.blocked_low_trust': 'Vas ucet ma nizke hodnoceni duveryhodnosti a momentalne nemuze vytvorit rezervaci. Kontaktujte studio.',
+    'cron.cascade_cancel': '\u26A0\uFE0F Protoze jste nepotvrdili rezervaci, byly automaticky zruseny vsechny vase budouci rezervace ({count}).',
+    'cancel.ask_reason': '\u{1F4DD} Napiste prosim duvod zruseni (mate 5 minut):',
+    'cancel.reason_saved': '\u2705 Dekujeme za zpetnou vazbu. Vasi rezervaci jsme zrusili.',
   },
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -324,6 +330,12 @@ const translations: Record<Lang, Record<string, string>> = {
     'cron.new_week': '\u{1F4C5} <b>New week — new slots!</b>',
     'cron.girl_has_slots': '{name} has available slots this week.',
     'cron.book_hint': 'Write anything and I\'ll show you available slots.',
+
+    // trust score / cascade cancel / cancel reason
+    'error.blocked_low_trust': 'Your account has a low trust score and cannot create bookings at this time. Please contact the studio.',
+    'cron.cascade_cancel': '\u26A0\uFE0F Because you did not confirm your booking, all your future bookings ({count}) have been automatically cancelled.',
+    'cancel.ask_reason': '\u{1F4DD} Please tell us the reason for cancellation (you have 5 minutes):',
+    'cancel.reason_saved': '\u2705 Thank you for the feedback. Your booking has been cancelled.',
   },
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -448,5 +460,11 @@ const translations: Record<Lang, Record<string, string>> = {
     'cron.new_week': '\u{1F4C5} <b>Новий тиждень — нові слоти!</b>',
     'cron.girl_has_slots': '{name} має вільні слоти цього тижня.',
     'cron.book_hint': 'Напишіть будь-що і я покажу вільні слоти.',
+
+    // trust score / cascade cancel / cancel reason
+    'error.blocked_low_trust': '\u0412\u0430\u0448 \u0430\u043A\u0430\u0443\u043D\u0442 \u043C\u0430\u0454 \u043D\u0438\u0437\u044C\u043A\u0438\u0439 \u0440\u0435\u0439\u0442\u0438\u043D\u0433 \u0434\u043E\u0432\u0456\u0440\u0438 \u0456 \u043D\u0430\u0440\u0430\u0437\u0456 \u043D\u0435 \u043C\u043E\u0436\u0435 \u0441\u0442\u0432\u043E\u0440\u044E\u0432\u0430\u0442\u0438 \u0431\u0440\u043E\u043D\u044E\u0432\u0430\u043D\u043D\u044F. \u0417\u0432\u0435\u0440\u043D\u0456\u0442\u044C\u0441\u044F \u0434\u043E \u0441\u0442\u0443\u0434\u0456\u0457.',
+    'cron.cascade_cancel': '\u26A0\uFE0F \u041E\u0441\u043A\u0456\u043B\u044C\u043A\u0438 \u0432\u0438 \u043D\u0435 \u043F\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u043B\u0438 \u0431\u0440\u043E\u043D\u044E\u0432\u0430\u043D\u043D\u044F, \u0432\u0441\u0456 \u0432\u0430\u0448\u0456 \u043C\u0430\u0439\u0431\u0443\u0442\u043D\u0456 \u0431\u0440\u043E\u043D\u044E\u0432\u0430\u043D\u043D\u044F ({count}) \u0431\u0443\u043B\u0438 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u043D\u043E \u0441\u043A\u0430\u0441\u043E\u0432\u0430\u043D\u0456.',
+    'cancel.ask_reason': '\u{1F4DD} \u0411\u0443\u0434\u044C \u043B\u0430\u0441\u043A\u0430, \u043D\u0430\u043F\u0438\u0448\u0456\u0442\u044C \u043F\u0440\u0438\u0447\u0438\u043D\u0443 \u0441\u043A\u0430\u0441\u0443\u0432\u0430\u043D\u043D\u044F (\u0443 \u0432\u0430\u0441 5 \u0445\u0432\u0438\u043B\u0438\u043D):',
+    'cancel.reason_saved': '\u2705 \u0414\u044F\u043A\u0443\u0454\u043C\u043E \u0437\u0430 \u0437\u0432\u043E\u0440\u043E\u0442\u043D\u0438\u0439 \u0437\u0432\'\u044F\u0437\u043E\u043A. \u0412\u0430\u0448\u0435 \u0431\u0440\u043E\u043D\u044E\u0432\u0430\u043D\u043D\u044F \u0441\u043A\u0430\u0441\u043E\u0432\u0430\u043D\u043E.',
   },
 };
