@@ -9,14 +9,19 @@ import { getPragueNow } from '@/lib/date-utils';
 /**
  * Cron: every 15 minutes.
  *
- * 1. Send confirmation reminders to new clients 2h before booking
- *    (needs_confirmation=1, confirmation_sent_at IS NULL, confirmation_due_at <= now)
+ * New client two-step confirmation flow (needs_confirmation=1, confirmation_step):
+ *   Step 1a: 2h before start (step=0) → send reminder, set step=1
+ *   Step 1b: 5 min after 2h reminder (step=1, sent_at+5m) → cancel if no confirm
+ *   Step 1c: 1h before start (step=2 = first confirm OK) → send 2nd reminder, set step=3
+ *   Step 1d: 5 min after 1h reminder (step=3, sent_at+5m) → cancel if no confirm
+ *   Client confirms at step=1 → step=2; at step=3 → step=4 (fully confirmed)
  *
- * 2. Cancel unconfirmed bookings 1h before
- *    (needs_confirmation=1, confirmation_sent_at IS NOT NULL, confirmed_at IS NULL,
- *     booking starts within 1h)
- *
- * 3. Notify interested clients about freed slots
+ * Other steps:
+ *   Step 0: Expire past-date bookings
+ *   Step 2: Expire pending bot bookings without needs_confirmation (1h before start)
+ *   Step 4: Notify interested clients about freed slots
+ *   Step 5: Antispam booking reminders (30 min after creation)
+ *   Step 6: Notify manager about unconfirmed girl arrivals (10/20 min after start)
  */
 export async function GET(request: Request) {
   const auth = request.headers.get('authorization');
@@ -58,70 +63,113 @@ export async function GET(request: Request) {
     }).catch(() => {});
   }
 
-  // ── Step 1: Send confirmation reminders ──────────────────────────
-  // Find bookings where confirmation_due_at has passed but reminder not yet sent
-  const pendingReminders = await db.execute({
-    sql: `SELECT b.id, b.client_id, b.girl_id, b.date, b.start_time, b.end_time,
-                 b.duration_minutes, b.price, g.name AS girl_name,
-                 bc.telegram_id AS chat_id, bc.language
+  // Shared time references for confirmation flow
+  const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const nowUtc = new Date().toISOString();
+  const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000);
+  const cutoffTime = `${String(oneHourFromNow.getHours()).padStart(2, '0')}:${String(oneHourFromNow.getMinutes()).padStart(2, '0')}`;
+
+  // ── Step 1a: Send 2h reminder (confirmation_step=0 → 1) ────────
+  const remind2h = await db.execute({
+    sql: `SELECT b.id, b.date, b.start_time, b.end_time, b.price,
+                 g.name AS girl_name, bc.telegram_id AS chat_id, bc.language
           FROM bookings_v2 b
           JOIN girls g ON g.id = b.girl_id
           JOIN booking_clients bc ON bc.id = b.client_id
           WHERE b.needs_confirmation = 1
-            AND b.confirmation_sent_at IS NULL
+            AND b.confirmation_step = 0
             AND b.confirmation_due_at <= ?
-            AND b.status = 'confirmed'
+            AND b.status IN ('pending', 'confirmed')
             AND bc.telegram_id IS NOT NULL`,
-    args: [new Date().toISOString()],
+    args: [nowUtc],
   });
 
-  for (const row of pendingReminders.rows) {
+  for (const row of remind2h.rows) {
     const chatId = String(row.chat_id);
     const bookingId = Number(row.id);
-    const girlName = String(row.girl_name);
-    const date = String(row.date);
-    const startTime = String(row.start_time).substring(0, 5);
-    const endTime = String(row.end_time).substring(0, 5);
-    const price = Number(row.price);
     const lang = (row.language === 'en' || row.language === 'uk' ? row.language : 'cs') as Lang;
-
-    const msg = [
-      t(lang, 'cron.confirm_title'),
-      '',
-      `\u{1F469} ${girlName}`,
-      `\u{1F4C5} ${formatDisplayDate(date)}`,
-      `\u23F0 ${startTime} — ${endTime}`,
-      `\u{1F4B0} ${price} CZK`,
-      '',
-      t(lang, 'cron.confirm_body'),
-    ].join('\n');
-
-    const sent = await sendMessage(chatId, msg, {
-      replyMarkup: {
-        inline_keyboard: [
-          [
-            { text: t(lang, 'btn.confirm_arrival'), callback_data: `bk_remind_ok:${bookingId}` },
-            { text: t(lang, 'btn.cancel_booking'), callback_data: `bk_remind_cancel:${bookingId}` },
-          ],
-        ],
-      },
-    });
-
+    const sent = await sendConfirmReminder(chatId, bookingId, row, lang);
     if (sent) {
       await db.execute({
-        sql: `UPDATE bookings_v2 SET confirmation_sent_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-              WHERE id = ?`,
+        sql: `UPDATE bookings_v2 SET confirmation_step = 1, confirmation_sent_at = CURRENT_TIMESTAMP,
+              updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
         args: [bookingId],
       });
       remindersSent++;
     }
   }
 
-  // ── Step 2: Expire pending bot bookings (1h before start) ────────
-  // These are created by the Telegram booking flow for new clients
-  const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000);
-  const cutoffTime = `${String(oneHourFromNow.getHours()).padStart(2, '0')}:${String(oneHourFromNow.getMinutes()).padStart(2, '0')}`;
+  // ── Step 1b: Cancel if 2h reminder not confirmed within 5 min (step=1) ──
+  const unconfirmed2h = await db.execute({
+    sql: `SELECT b.id, b.girl_id, b.date, b.start_time, b.end_time,
+                 g.name AS girl_name, bc.telegram_id AS chat_id, bc.language
+          FROM bookings_v2 b
+          JOIN girls g ON g.id = b.girl_id
+          JOIN booking_clients bc ON bc.id = b.client_id
+          WHERE b.needs_confirmation = 1
+            AND b.confirmation_step = 1
+            AND b.confirmation_sent_at <= ?
+            AND b.status IN ('pending', 'confirmed')
+            AND bc.telegram_id IS NOT NULL`,
+    args: [fiveMinAgo],
+  });
 
+  for (const row of unconfirmed2h.rows) {
+    bookingsCancelled += await cancelUnconfirmed(row);
+  }
+
+  // ── Step 1c: Send 1h reminder for first-confirmed bookings (step=2 → 3) ──
+  const remind1h = await db.execute({
+    sql: `SELECT b.id, b.date, b.start_time, b.end_time, b.price,
+                 g.name AS girl_name, bc.telegram_id AS chat_id, bc.language
+          FROM bookings_v2 b
+          JOIN girls g ON g.id = b.girl_id
+          JOIN booking_clients bc ON bc.id = b.client_id
+          WHERE b.needs_confirmation = 1
+            AND b.confirmation_step = 2
+            AND b.date = ?
+            AND b.start_time <= ?
+            AND b.status IN ('pending', 'confirmed')
+            AND bc.telegram_id IS NOT NULL`,
+    args: [todayStr, cutoffTime],
+  });
+
+  for (const row of remind1h.rows) {
+    const chatId = String(row.chat_id);
+    const bookingId = Number(row.id);
+    const lang = (row.language === 'en' || row.language === 'uk' ? row.language : 'cs') as Lang;
+    const sent = await sendConfirmReminder(chatId, bookingId, row, lang);
+    if (sent) {
+      await db.execute({
+        sql: `UPDATE bookings_v2 SET confirmation_step = 3, confirmation_sent_at = CURRENT_TIMESTAMP,
+              updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        args: [bookingId],
+      });
+      remindersSent++;
+    }
+  }
+
+  // ── Step 1d: Cancel if 1h reminder not confirmed within 5 min (step=3) ──
+  const unconfirmed1h = await db.execute({
+    sql: `SELECT b.id, b.girl_id, b.date, b.start_time, b.end_time,
+                 g.name AS girl_name, bc.telegram_id AS chat_id, bc.language
+          FROM bookings_v2 b
+          JOIN girls g ON g.id = b.girl_id
+          JOIN booking_clients bc ON bc.id = b.client_id
+          WHERE b.needs_confirmation = 1
+            AND b.confirmation_step = 3
+            AND b.confirmation_sent_at <= ?
+            AND b.status IN ('pending', 'confirmed')
+            AND bc.telegram_id IS NOT NULL`,
+    args: [fiveMinAgo],
+  });
+
+  for (const row of unconfirmed1h.rows) {
+    bookingsCancelled += await cancelUnconfirmed(row);
+  }
+
+  // ── Step 2: Expire pending bot bookings (1h before start) ────────
+  // These are created by the Telegram booking flow for new clients (no needs_confirmation flag)
   const pendingBotBookings = await db.execute({
     sql: `SELECT b.id, b.client_id, b.girl_id, b.date, b.start_time, b.end_time,
                  b.price, g.name AS girl_name,
@@ -130,6 +178,7 @@ export async function GET(request: Request) {
           JOIN girls g ON g.id = b.girl_id
           JOIN booking_clients bc ON bc.id = b.client_id
           WHERE b.status = 'pending'
+            AND b.needs_confirmation = 0
             AND b.date = ?
             AND b.start_time <= ?
             AND bc.telegram_id IS NOT NULL`,
@@ -167,25 +216,8 @@ export async function GET(request: Request) {
     bookingsCancelled++;
   }
 
-  // ── Step 3: Cancel unconfirmed bookings with needs_confirmation flag ──
-  const unconfirmed = await db.execute({
-    sql: `SELECT b.id, b.client_id, b.girl_id, b.date, b.start_time, b.end_time,
-                 b.price, g.name AS girl_name,
-                 bc.telegram_id AS chat_id, bc.language
-          FROM bookings_v2 b
-          JOIN girls g ON g.id = b.girl_id
-          JOIN booking_clients bc ON bc.id = b.client_id
-          WHERE b.needs_confirmation = 1
-            AND b.confirmation_sent_at IS NOT NULL
-            AND b.confirmed_at IS NULL
-            AND b.status = 'confirmed'
-            AND b.date = ?
-            AND b.start_time <= ?
-            AND bc.telegram_id IS NOT NULL`,
-    args: [todayStr, cutoffTime],
-  });
-
-  for (const row of unconfirmed.rows) {
+  // cancelUnconfirmed helper: expire booking, notify client, notify interested, clean up
+  async function cancelUnconfirmed(row: Record<string, unknown>): Promise<number> {
     const bookingId = Number(row.id);
     const chatId = String(row.chat_id);
     const girlName = String(row.girl_name);
@@ -193,14 +225,14 @@ export async function GET(request: Request) {
     const date = String(row.date);
     const startTime = String(row.start_time).substring(0, 5);
     const endTime = String(row.end_time).substring(0, 5);
-    const ucLang = (row.language === 'en' || row.language === 'uk' ? row.language : 'cs') as Lang;
+    const lang = (row.language === 'en' || row.language === 'uk' ? row.language : 'cs') as Lang;
 
     await db.execute({
       sql: `UPDATE bookings_v2
             SET status = 'expired', cancel_reason = 'Nepotvrzeno novym klientem',
                 cancel_reason_encrypted = ?,
                 cancelled_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-            WHERE id = ? AND status = 'confirmed'`,
+            WHERE id = ? AND status IN ('pending', 'confirmed')`,
       args: [safeEncrypt('Nepotvrzeno novym klientem'), bookingId],
     });
 
@@ -210,12 +242,10 @@ export async function GET(request: Request) {
     }).catch(() => {});
 
     await sendMessage(chatId,
-      t(ucLang, 'cron.expired', { name: girlName, date: formatDisplayDate(date), time: startTime })
+      t(lang, 'cron.expired', { name: girlName, date: formatDisplayDate(date), time: startTime })
     );
 
-    bookingsCancelled++;
-
-    // ── Step 4: Notify interested clients about freed slot ─────────
+    // Notify interested clients about freed slot
     const interested = await db.execute({
       sql: `SELECT DISTINCT bi.telegram_chat_id, bc.language
             FROM booking_interest bi
@@ -237,7 +267,6 @@ export async function GET(request: Request) {
         '',
         t(intLang, 'cron.freed_slot_cta'),
       ].join('\n'));
-
       if (sent) interestNotified++;
     }
 
@@ -245,6 +274,41 @@ export async function GET(request: Request) {
       sql: `DELETE FROM booking_interest WHERE girl_id = ? AND date = ?`,
       args: [girlId, date],
     }).catch(() => {});
+
+    return 1;
+  }
+
+  // sendConfirmReminder helper: send confirmation reminder with buttons
+  async function sendConfirmReminder(
+    chatId: string, bookingId: number, row: Record<string, unknown>, lang: Lang,
+  ): Promise<boolean> {
+    const girlName = String(row.girl_name);
+    const date = String(row.date);
+    const startTime = String(row.start_time).substring(0, 5);
+    const endTime = String(row.end_time).substring(0, 5);
+    const price = Number(row.price);
+
+    const msg = [
+      t(lang, 'cron.confirm_title'),
+      '',
+      `\u{1F469} ${girlName}`,
+      `\u{1F4C5} ${formatDisplayDate(date)}`,
+      `\u23F0 ${startTime} — ${endTime}`,
+      `\u{1F4B0} ${price} CZK`,
+      '',
+      t(lang, 'cron.confirm_body'),
+    ].join('\n');
+
+    return await sendMessage(chatId, msg, {
+      replyMarkup: {
+        inline_keyboard: [
+          [
+            { text: t(lang, 'btn.confirm_arrival'), callback_data: `bk_remind_ok:${bookingId}` },
+            { text: t(lang, 'btn.cancel_booking'), callback_data: `bk_remind_cancel:${bookingId}` },
+          ],
+        ],
+      },
+    });
   }
 
   // ── Step 5: Send antispam booking reminders (30 min after creation) ──

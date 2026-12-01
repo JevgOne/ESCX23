@@ -5,7 +5,7 @@
 
 import { answerCallbackQuery, editMessageReplyMarkup, sendMessage, verifyLinkToken, verifyUserLinkToken } from './telegram';
 import { handleAICallback } from './telegram-ai/handler';
-import { handleBookingCallback, handlePromoCodeInput, showAvailableGirlsMenu, handlePendingRegistration } from './telegram-ai/booking-flow';
+import { handleBookingCallback, handlePromoCodeInput, showAvailableGirlsMenu, handlePendingRegistration, handlePendingPhone } from './telegram-ai/booking-flow';
 import { db } from './db';
 import { safeEncrypt, hashForSearch } from './crypto';
 import { type Lang, t, detectLanguage, getClientLang, updateClientLang } from './telegram-i18n';
@@ -21,6 +21,7 @@ export interface TelegramUpdate {
     from?: { id: number; first_name?: string; username?: string; language_code?: string };
     chat: { id: number };
     text?: string;
+    contact?: { phone_number: string; first_name?: string; user_id?: number };
   };
   callback_query?: {
     id: string;
@@ -40,6 +41,25 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
   text?: string;
   response: string;
 }> {
+  // Contact share → phone collection (contact messages may have no text)
+  if (update.message?.contact && update.message.chat?.id) {
+    const from = update.message.from;
+    const displayName = from?.username ? `@${from.username}` : from?.first_name ?? 'unknown';
+    const chatId = String(update.message.chat.id);
+    const langCode = from?.language_code;
+    const dbLang = await getClientLang(chatId);
+    const lang: Lang = dbLang ?? detectLanguage(langCode);
+
+    try {
+      const phoneHandled = await handlePendingPhone(chatId, update.message.contact.phone_number, lang);
+      if (phoneHandled) {
+        return { type: 'phone_collected', from: displayName, text: '[contact shared]', response: 'done' };
+      }
+    } catch (err) {
+      console.error('[telegram-bot] Phone collection error:', err);
+    }
+  }
+
   // Text message → AI handler
   if (update.message?.text && update.message.chat?.id) {
     const from = update.message.from;
@@ -108,6 +128,17 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
       }
     } catch (err) {
       console.error('[telegram-bot] Registration error:', err);
+    }
+
+    // Check if user is in awaiting_phone step (typed phone or pressed skip)
+    try {
+      const isPhone = /^\+?\d[\d\s\-]{6,14}$/.test(text);
+      const phoneHandled = await handlePendingPhone(chatId, isPhone ? text.trim() : null, lang);
+      if (phoneHandled) {
+        return { type: 'phone_collected', from: displayName, text, response: 'done' };
+      }
+    } catch (err) {
+      console.error('[telegram-bot] Phone collection error:', err);
     }
 
     // Default: show available girls menu (button-driven, no AI)

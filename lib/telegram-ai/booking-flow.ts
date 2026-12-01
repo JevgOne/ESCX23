@@ -626,21 +626,21 @@ export async function handleConfirm(
   // Create booking
   const bookingCode = generateBookingCode(draft.date);
 
-  // Compute confirmation_due_at = booking start - 1h
+  // Compute confirmation_due_at = booking start - 2h (triggers first cron reminder).
   // Cron compares against new Date().toISOString() (UTC), so we store UTC ISO string.
   // Use Intl to resolve Prague offset correctly (handles CET +01:00 / CEST +02:00).
   const needsConfirmation = isNewClient ? 1 : 0;
-  const confirmationDueAt = (() => {
+  const bookingStartUtc = (() => {
     const [bh, bm] = draft.startTime!.split(':').map(Number);
     const refDate = new Date(`${draft.date}T12:00:00Z`);
     const pragueStr = refDate.toLocaleString('en-US', { timeZone: 'Europe/Prague' });
     const pragueDate = new Date(pragueStr);
     const offsetMs = pragueDate.getTime() - refDate.getTime();
-    const bookingStartUtc = new Date(`${draft.date}T${String(bh).padStart(2, '0')}:${String(bm).padStart(2, '0')}:00Z`);
-    bookingStartUtc.setTime(bookingStartUtc.getTime() - offsetMs);
-    const oneHourBefore = new Date(bookingStartUtc.getTime() - 1 * 60 * 60 * 1000);
-    return oneHourBefore.toISOString();
+    const utc = new Date(`${draft.date}T${String(bh).padStart(2, '0')}:${String(bm).padStart(2, '0')}:00Z`);
+    utc.setTime(utc.getTime() - offsetMs);
+    return utc;
   })();
+  const confirmationDueAt = new Date(bookingStartUtc.getTime() - 2 * 60 * 60 * 1000).toISOString();
 
   const bookingResult = await db.execute({
     sql: `INSERT INTO bookings_v2 (
@@ -718,37 +718,25 @@ export async function handleConfirm(
     (location ? `, ${location}` : '') +
     ` — ${priceText}`;
 
-  // Format confirmation deadline as Prague local time (HH:MM)
+  // Format cancellation deadline as Prague local time (HH:MM) — start - 1h
   const deadlineDisplay = (() => {
-    const d = new Date(confirmationDueAt);
-    return d.toLocaleString('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', hour12: false });
+    const cancelAt = new Date(bookingStartUtc.getTime() - 1 * 60 * 60 * 1000);
+    return cancelAt.toLocaleString('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', hour12: false });
   })();
 
   const msg = bookingStatus === 'pending'
     ? t(lang, 'flow.booking_pending', { code: bookingCode, summary, deadline: deadlineDisplay })
     : t(lang, 'flow.booking_confirmed', { code: bookingCode, summary });
 
-  if (bookingStatus === 'pending') {
-    await sendMessage(chatId, msg, {
-      replyMarkup: {
-        inline_keyboard: [
-          [
-            { text: t(lang, 'btn.confirm_arrival'), callback_data: `bk_remind_ok:${bookingId}` },
-            { text: t(lang, 'btn.cancel_booking'), callback_data: `bk_remind_cancel:${bookingId}` },
-          ],
-        ],
-      },
-    });
-  } else {
-    // Confirmed bookings also get a cancel button
-    await sendMessage(chatId, msg, {
-      replyMarkup: {
-        inline_keyboard: [
-          [{ text: t(lang, 'btn.cancel_booking'), callback_data: `bk_remind_cancel:${bookingId}` }],
-        ],
-      },
-    });
-  }
+  // Both pending and confirmed bookings get only a cancel button at creation.
+  // For pending (new clients), confirmation buttons are sent later by cron (2h before start).
+  await sendMessage(chatId, msg, {
+    replyMarkup: {
+      inline_keyboard: [
+        [{ text: t(lang, 'btn.cancel_booking'), callback_data: `bk_remind_cancel:${bookingId}` }],
+      ],
+    },
+  });
 
   // ── Notify operator(s) and girl about new booking ──────────────────
   const clientInfo = await db.execute({
@@ -1402,13 +1390,77 @@ export async function handlePendingRegistration(
     args: [clientId, safeEncrypt(chatId)],
   });
 
-  // Expire the awaiting_name draft
+  // Transition to awaiting_phone step (keep draft alive for phone collection)
+  await db.execute({
+    sql: `UPDATE booking_drafts SET step = 'awaiting_phone', client_id = ? WHERE id = ?`,
+    args: [clientId, draftId],
+  });
+
+  await sendMessage(chatId, t(lang, 'flow.welcome', { name: nickname }));
+
+  // Ask for phone number with contact share button
+  await sendMessage(chatId, t(lang, 'flow.ask_phone'), {
+    replyMarkup: {
+      keyboard: [
+        [{ text: t(lang, 'btn.share_phone'), request_contact: true }],
+        [{ text: t(lang, 'btn.skip_phone') }],
+      ],
+      resize_keyboard: true,
+      one_time_keyboard: true,
+    },
+  });
+
+  return true;
+}
+
+/**
+ * Handle phone number input (contact share or typed text) when user is in "awaiting_phone" step.
+ * Returns true if handled.
+ */
+export async function handlePendingPhone(
+  chatId: string,
+  phone: string | null,
+  lang: Lang = 'cs',
+): Promise<boolean> {
+  const pending = await db.execute({
+    sql: `SELECT id, client_id, girl_id, date FROM booking_drafts
+          WHERE telegram_chat_id = ? AND step = 'awaiting_phone'
+            AND is_converted = 0 AND expires_at > datetime('now')
+          ORDER BY created_at DESC LIMIT 1`,
+    args: [chatId],
+  });
+
+  if (pending.rows.length === 0) return false;
+
+  const row = pending.rows[0];
+  const draftId = Number(row.id);
+  const clientId = Number(row.client_id);
+  const girlId = Number(row.girl_id);
+  const date = String(row.date);
+
+  // Save phone to client_contacts if provided
+  if (phone) {
+    await db.execute({
+      sql: `INSERT OR IGNORE INTO client_contacts
+              (client_id, channel, value_encrypted, is_primary, verified)
+            VALUES (?, 'phone', ?, 0, 1)`,
+      args: [clientId, safeEncrypt(phone)],
+    });
+  }
+
+  // Expire the draft
   await db.execute({
     sql: `UPDATE booking_drafts SET expires_at = datetime('now') WHERE id = ?`,
     args: [draftId],
   });
 
-  await sendMessage(chatId, t(lang, 'flow.welcome', { name: nickname }));
+  // Remove reply keyboard and confirm
+  const confirmMsg = phone
+    ? t(lang, 'flow.phone_saved')
+    : t(lang, 'flow.phone_skipped');
+  await sendMessage(chatId, confirmMsg, {
+    replyMarkup: { remove_keyboard: true },
+  });
 
   // Continue with booking
   const ctx = await buildClientContext(chatId, null);
@@ -1720,6 +1772,7 @@ async function handleMyBookings(chatId: string, lang: Lang = 'cs'): Promise<void
 async function handleClientConfirm(chatId: string, bookingId: number, lang: Lang = 'cs'): Promise<void> {
   const result = await db.execute({
     sql: `SELECT b.id, b.status, b.date, b.start_time, b.end_time,
+                 b.confirmation_step, b.needs_confirmation,
                  g.name AS girl_name, bc.telegram_id
           FROM bookings_v2 b
           JOIN girls g ON g.id = b.girl_id
@@ -1740,6 +1793,62 @@ async function handleClientConfirm(chatId: string, bookingId: number, lang: Lang
     return;
   }
 
+  const step = Number(booking.confirmation_step) || 0;
+  const needsConfirmation = Number(booking.needs_confirmation) || 0;
+  const startTime = String(booking.start_time).substring(0, 5);
+  const endTime = String(booking.end_time).substring(0, 5);
+  const girlName = String(booking.girl_name);
+  const dateStr = formatDate(String(booking.date), lang);
+
+  // Two-step confirmation flow for new clients
+  if (needsConfirmation && step === 1) {
+    // First confirmation (2h before) → step=2, stay pending
+    await db.execute({
+      sql: `UPDATE bookings_v2 SET confirmation_step = 2, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND status = 'pending' AND confirmation_step = 1`,
+      args: [bookingId],
+    });
+
+    await sendMessage(chatId,
+      `\u2705 <b>${girlName}</b>, ${dateStr}, ${startTime}–${endTime}\n\n${t(lang, 'confirm.first_ok')}`
+    );
+
+    logAudit({
+      bookingId,
+      action: 'booking.client_confirm_step1',
+      actorType: 'bot',
+      entityType: 'booking',
+      entityId: bookingId,
+      details: { chatId, step: '1→2' },
+    }).catch(() => {});
+    return;
+  }
+
+  if (needsConfirmation && step === 3) {
+    // Second confirmation (1h before) → step=4, status=confirmed
+    await db.execute({
+      sql: `UPDATE bookings_v2 SET confirmation_step = 4, status = 'confirmed',
+                                    confirmed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND status = 'pending' AND confirmation_step = 3`,
+      args: [bookingId],
+    });
+
+    await sendMessage(chatId,
+      `\u2705 <b>${girlName}</b>, ${dateStr}, ${startTime}–${endTime} — ${t(lang, 'confirm.success')}`
+    );
+
+    logAudit({
+      bookingId,
+      action: 'booking.client_confirm_step2',
+      actorType: 'bot',
+      entityType: 'booking',
+      entityId: bookingId,
+      details: { chatId, step: '3→4' },
+    }).catch(() => {});
+    return;
+  }
+
+  // Standard confirmation (non-new-client or legacy bookings)
   await db.execute({
     sql: `UPDATE bookings_v2 SET status = 'confirmed', confirmed_at = CURRENT_TIMESTAMP,
                                   updated_at = CURRENT_TIMESTAMP
@@ -1747,10 +1856,8 @@ async function handleClientConfirm(chatId: string, bookingId: number, lang: Lang
     args: [bookingId],
   });
 
-  const startTime = String(booking.start_time).substring(0, 5);
-  const endTime = String(booking.end_time).substring(0, 5);
   await sendMessage(chatId,
-    `\u2705 <b>${String(booking.girl_name)}</b>, ${formatDate(String(booking.date), lang)}, ${startTime}–${endTime} — ${t(lang, 'confirm.success')}`
+    `\u2705 <b>${girlName}</b>, ${dateStr}, ${startTime}–${endTime} — ${t(lang, 'confirm.success')}`
   );
 
   logAudit({

@@ -96,7 +96,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'flow.confirm_question': 'Potvrdis?',
     'flow.slot_taken': 'Tento cas je bohužel uz obsazeny. Zacni prosim znovu.',
     'flow.slot_locked': 'Slot je prave obsazovany nekym jinym. Zkus jiny cas.',
-    'flow.booking_pending': '\u{1F4CB} Rezervace {code} prijata!\n\n{summary}\n\nProtoze jsi u nas poprve, prosim <b>potvrd svuj prichod</b> kliknutim nize do <b>{deadline}</b>. Pokud nepotvrdis, rezervace bude automaticky zrusena.',
+    'flow.booking_pending': '\u{1F4CB} Rezervace {code} prijata!\n\n{summary}\n\nProtoze jsi u nas poprve, poslem ti pozdeji <b>zadost o potvrzeni</b>. Pokud nepotvrdis do <b>{deadline}</b>, rezervace bude automaticky zrusena.',
     'flow.booking_confirmed': '\u2705 Rezervace {code} potvrzena!\n\n{summary}\n\nTesime se na tebe!',
     'flow.cancelled': 'Rezervace zrusena. Napiste kdykoliv, pokud si budete chtit znovu zarezervovat \u{1F60A}',
     'flow.enter_promo': 'Napis promokod:',
@@ -122,6 +122,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'flow.no_more_slots': '{name} uz nema zadne volne casy. Zkus jiny den.',
     'flow.error_generic': 'Nastala chyba. Zkus to znovu.',
     'flow.booking_error': 'Omlouvam se, nastala chyba pri zpracovani rezervace. Zkus to prosim znovu.',
+    'flow.ask_phone': 'Sdilej prosim sve telefonni cislo at te muzeme kontaktovat v pripade zmeny \u{1F4F1}',
+    'flow.phone_saved': 'Diky! Cislo ulozeno.',
+    'flow.phone_skipped': 'OK, pokracujeme bez cisla.',
 
     // buttons
     'btn.cancel': '\u274C Zrusit',
@@ -136,6 +139,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'btn.yes_coming': '\u2705 Ano, prijdu',
     'btn.book': 'Rezervovat',
     'btn.notify_me': '\u{1F514} Upozornit me',
+    'btn.share_phone': '\u{1F4F1} Sdilet kontakt',
+    'btn.skip_phone': 'Preskocit',
     'btn.my_bookings': 'Moje rezervace',
     'bookings.none': 'Nemáš žádné aktivní rezervace.',
     'bookings.status': 'Stav',
@@ -153,6 +158,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.not_active': 'uz neni aktivni',
     'status.booking_is': 'Tato rezervace {label}.',
     'confirm.success': 'potvrzeno! Tesime se na tebe!',
+    'confirm.first_ok': 'Prvni potvrzeni OK! Posleme ti jeste jedno 1 hodinu pred schuzkou.',
     'confirm.not_found': 'Rezervace nenalezena.',
     'cancel.client_done': 'Rezervace zrusena. Napis kdykoliv pro novou rezervaci \u{1F60A}',
 
@@ -186,7 +192,7 @@ const translations: Record<Lang, Record<string, string>> = {
 
     // cron
     'cron.confirm_title': '\u{1F514} <b>Potvrzeni rezervace</b>',
-    'cron.confirm_body': 'Potvrd prosim svou rezervaci. Pokud nepotvrdis do 1h pred terminem, misto bude nabidnuto nekomu jinemu.',
+    'cron.confirm_body': 'Potvrd prosim svou rezervaci do <b>5 minut</b>. Pokud nepotvrdis, misto bude nabidnuto nekomu jinemu.',
     'cron.expired': '\u274C <b>{name}</b>, {date} v {time} — rezervace zrusena. Nepotvrdil/a jsi vcas. Napis kdykoliv pro novy termin \u{1F60A}',
     'cron.freed_slot': '\u{1F525} <b>Uvolnil se termin!</b>',
     'cron.freed_slot_cta': 'Chces rezervovat? Napis mi \u{1F60A}',
@@ -214,7 +220,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'flow.confirm_question': 'Confirm?',
     'flow.slot_taken': 'This time slot is already taken. Please start again.',
     'flow.slot_locked': 'Slot is being booked by someone else. Try another time.',
-    'flow.booking_pending': '\u{1F4CB} Booking {code} received!\n\n{summary}\n\nSince this is your first visit, please <b>confirm your arrival</b> by clicking below before <b>{deadline}</b>. If you don\'t confirm, the reservation will be automatically cancelled.',
+    'flow.booking_pending': '\u{1F4CB} Booking {code} received!\n\n{summary}\n\nSince this is your first visit, we\'ll send you a <b>confirmation request</b> later. If you don\'t confirm before <b>{deadline}</b>, the reservation will be automatically cancelled.',
     'flow.booking_confirmed': '\u2705 Booking {code} confirmed!\n\n{summary}\n\nWe look forward to seeing you!',
     'flow.cancelled': 'Reservation cancelled. Write anytime to book again \u{1F60A}',
     'flow.enter_promo': 'Enter promo code:',
@@ -240,6 +246,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'flow.no_more_slots': '{name} has no more available slots. Try another day.',
     'flow.error_generic': 'An error occurred. Try again.',
     'flow.booking_error': 'Sorry, an error occurred while processing your booking. Please try again.',
+    'flow.ask_phone': 'Please share your phone number so we can contact you if anything changes \u{1F4F1}',
+    'flow.phone_saved': 'Thanks! Number saved.',
+    'flow.phone_skipped': 'OK, continuing without a number.',
 
     // buttons
     'btn.cancel': '\u274C Cancel',
@@ -254,6 +263,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'btn.yes_coming': '\u2705 Yes, I\'m coming',
     'btn.book': 'Book',
     'btn.notify_me': '\u{1F514} Notify me',
+    'btn.share_phone': '\u{1F4F1} Share contact',
+    'btn.skip_phone': 'Skip',
     'btn.my_bookings': 'My bookings',
     'bookings.none': 'You have no active bookings.',
     'bookings.status': 'Status',
@@ -271,6 +282,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.not_active': 'is no longer active',
     'status.booking_is': 'This reservation {label}.',
     'confirm.success': 'confirmed! We look forward to seeing you!',
+    'confirm.first_ok': 'First confirmation OK! We\'ll send another one 1 hour before the appointment.',
     'confirm.not_found': 'Reservation not found.',
     'cancel.client_done': 'Reservation cancelled. Write anytime for a new booking \u{1F60A}',
 
@@ -304,7 +316,7 @@ const translations: Record<Lang, Record<string, string>> = {
 
     // cron
     'cron.confirm_title': '\u{1F514} <b>Booking confirmation</b>',
-    'cron.confirm_body': 'Please confirm your booking. If you don\'t confirm 1h before the appointment, the slot will be offered to someone else.',
+    'cron.confirm_body': 'Please confirm your booking within <b>5 minutes</b>. If you don\'t, the slot will be offered to someone else.',
     'cron.expired': '\u274C <b>{name}</b>, {date} at {time} — booking cancelled. You didn\'t confirm in time. Write anytime for a new slot \u{1F60A}',
     'cron.freed_slot': '\u{1F525} <b>A slot has opened up!</b>',
     'cron.freed_slot_cta': 'Want to book? Write me \u{1F60A}',
@@ -332,7 +344,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'flow.confirm_question': 'Підтвердити?',
     'flow.slot_taken': 'Цей час вже зайнятий. Почніть, будь ласка, знову.',
     'flow.slot_locked': 'Цей слот бронює хтось інший. Спробуйте інший час.',
-    'flow.booking_pending': '\u{1F4CB} Бронювання {code} прийнято!\n\n{summary}\n\nОскільки це ваш перший візит, <b>підтвердіть прихід</b> натисканням кнопки нижче до <b>{deadline}</b>. Якщо не підтвердите, бронювання буде автоматично скасовано.',
+    'flow.booking_pending': '\u{1F4CB} Бронювання {code} прийнято!\n\n{summary}\n\nОскільки це ваш перший візит, ми надішлемо вам <b>запит на підтвердження</b> пізніше. Якщо не підтвердите до <b>{deadline}</b>, бронювання буде автоматично скасовано.',
     'flow.booking_confirmed': '\u2705 Бронювання {code} підтверджено!\n\n{summary}\n\nЧекаємо на вас!',
     'flow.cancelled': 'Бронювання скасовано. Напишіть будь-коли для нового бронювання \u{1F60A}',
     'flow.enter_promo': 'Введіть промокод:',
@@ -358,6 +370,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'flow.no_more_slots': '{name} вже не має вільних слотів. Спробуйте інший день.',
     'flow.error_generic': 'Сталася помилка. Спробуйте ще раз.',
     'flow.booking_error': 'Вибачте, сталася помилка при обробці бронювання. Спробуйте ще раз.',
+    'flow.ask_phone': 'Будь ласка, поділіться номером телефону, щоб ми могли зв\'язатися з вами \u{1F4F1}',
+    'flow.phone_saved': 'Дякуємо! Номер збережено.',
+    'flow.phone_skipped': 'OK, продовжуємо без номера.',
 
     // buttons
     'btn.cancel': '\u274C Скасувати',
@@ -372,6 +387,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'btn.yes_coming': '\u2705 Так, прийду',
     'btn.book': '\u0417\u0430\u0431\u0440\u043E\u043D\u044E\u0432\u0430\u0442\u0438',
     'btn.notify_me': '\u{1F514} \u0421\u043F\u043E\u0432\u0456\u0441\u0442\u0438\u0442\u0438 \u043C\u0435\u043D\u0435',
+    'btn.share_phone': '\u{1F4F1} Поділитися контактом',
+    'btn.skip_phone': 'Пропустити',
     'btn.my_bookings': 'Мої бронювання',
     'bookings.none': 'У вас немає активних бронювань.',
     'bookings.status': 'Статус',
@@ -389,6 +406,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.not_active': 'вже не активне',
     'status.booking_is': 'Це бронювання {label}.',
     'confirm.success': 'підтверджено! Чекаємо на вас!',
+    'confirm.first_ok': 'Перше підтвердження OK! Надішлемо ще одне за 1 годину до зустрічі.',
     'confirm.not_found': 'Бронювання не знайдено.',
     'cancel.client_done': 'Бронювання скасовано. Напишіть будь-коли для нового бронювання \u{1F60A}',
 
@@ -422,7 +440,7 @@ const translations: Record<Lang, Record<string, string>> = {
 
     // cron
     'cron.confirm_title': '\u{1F514} <b>Підтвердження бронювання</b>',
-    'cron.confirm_body': 'Підтвердіть, будь ласка, ваше бронювання. Якщо не підтвердите за 1 год до початку, місце буде запропоновано комусь іншому.',
+    'cron.confirm_body': 'Підтвердіть, будь ласка, ваше бронювання протягом <b>5 хвилин</b>. Якщо не підтвердите, місце буде запропоновано комусь іншому.',
     'cron.expired': '\u274C <b>{name}</b>, {date} о {time} — бронювання скасовано. Ви не підтвердили вчасно. Напишіть будь-коли для нового часу \u{1F60A}',
     'cron.freed_slot': '\u{1F525} <b>Звільнився час!</b>',
     'cron.freed_slot_cta': 'Хочете забронювати? Напишіть мені \u{1F60A}',
