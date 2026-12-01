@@ -54,6 +54,10 @@
     {
       "path": "/api/cron/shift-activate",
       "schedule": "0 22 * * 0"
+    },
+    {
+      "path": "/api/cron/paramour-ping",
+      "schedule": "0 6 * * *"
     }
   ]
 }
