@@ -718,14 +718,8 @@ export async function handleConfirm(
     (location ? `, ${location}` : '') +
     ` — ${priceText}`;
 
-  // Format cancellation deadline as Prague local time (HH:MM) — start - 1h
-  const deadlineDisplay = (() => {
-    const cancelAt = new Date(bookingStartUtc.getTime() - 1 * 60 * 60 * 1000);
-    return cancelAt.toLocaleString('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', hour12: false });
-  })();
-
   const msg = bookingStatus === 'pending'
-    ? t(lang, 'flow.booking_pending', { code: bookingCode, summary, deadline: deadlineDisplay })
+    ? t(lang, 'flow.booking_pending', { code: bookingCode, summary })
     : t(lang, 'flow.booking_confirmed', { code: bookingCode, summary });
 
   // Both pending and confirmed bookings get only a cancel button at creation.
@@ -1143,12 +1137,12 @@ export async function showAvailableGirlsMenu(chatId: string, lang: Lang = 'cs'):
   let text = `<b>\u2728 ${t(lang, 'flow.week_overview')}</b>\n`;
   for (const day of days) {
     const names = day.girls.map(g => g.name).join(', ');
-    text += `\n\u{1F4C5} <b>${day.label}</b> \u2014 ${names}`;
+    text += `\n\u2022 <b>${day.label}</b> \u2014 ${names}`;
   }
 
   // Inline keyboard: one button per day
   const keyboard: Array<Array<{ text: string; callback_data: string }>> = days.map(d => [{
-    text: `\u{1F4C5} ${d.label} (${d.girls.length})`,
+    text: `${d.label} (${d.girls.length})`,
     callback_data: `bk_day:${d.date}`,
   }]);
   keyboard.push([{ text: `\u{1F4CB} ${t(lang, 'btn.my_bookings')}`, callback_data: 'bk_my_bookings' }]);
@@ -1188,14 +1182,14 @@ async function handleDayDetailCallback(
     return h >= 14;
   });
 
-  let text = `\u{1F4C5} <b>${formatDate(date, lang)}</b>\n`;
+  let text = `<b>${formatDate(date, lang)}</b>\n`;
   if (morning.length > 0) {
-    text += `\n\u{1F305} <b>${t(lang, 'shift.morning')}:</b>\n`;
-    text += morning.map(g => `  \u{1F48B} ${g.name} (${g.shiftStart}\u2013${g.shiftEnd})`).join('\n');
+    text += `\n\u2600\uFE0F <b>${t(lang, 'shift.morning')}:</b>\n`;
+    text += morning.map(g => `  \u2192 ${g.name} (${g.shiftStart}\u2013${g.shiftEnd})`).join('\n');
   }
   if (afternoon.length > 0) {
-    text += `\n\u{1F307} <b>${t(lang, 'shift.afternoon')}:</b>\n`;
-    text += afternoon.map(g => `  \u{1F48B} ${g.name} (${g.shiftStart}\u2013${g.shiftEnd})`).join('\n');
+    text += `\n\u{1F319} <b>${t(lang, 'shift.afternoon')}:</b>\n`;
+    text += afternoon.map(g => `  \u2192 ${g.name} (${g.shiftStart}\u2013${g.shiftEnd})`).join('\n');
   }
 
   // Buttons: girl name, 2 per row. Callback includes date to skip date selection.
@@ -1203,10 +1197,10 @@ async function handleDayDetailCallback(
   const buttons: Array<Array<{ text: string; callback_data: string }>> = [];
   for (let i = 0; i < allGirls.length; i += 2) {
     const row: Array<{ text: string; callback_data: string }> = [
-      { text: `\u{1F48B} ${allGirls[i].name}`, callback_data: `bk_girl_date:${allGirls[i].id}:${date}` },
+      { text: allGirls[i].name, callback_data: `bk_girl_date:${allGirls[i].id}:${date}` },
     ];
     if (i + 1 < allGirls.length) {
-      row.push({ text: `\u{1F48B} ${allGirls[i + 1].name}`, callback_data: `bk_girl_date:${allGirls[i + 1].id}:${date}` });
+      row.push({ text: allGirls[i + 1].name, callback_data: `bk_girl_date:${allGirls[i + 1].id}:${date}` });
     }
     buttons.push(row);
   }
@@ -1280,7 +1274,7 @@ export async function handleGirlSelectedCallback(
   }]);
   keyboard.push([{ text: t(lang, 'btn.cancel_short'), callback_data: 'bk_cancel_pre' }]);
 
-  await sendMessage(chatId, `\u{1F4C5} <b>${girlName}</b> — ${t(lang, 'flow.select_day')}`, {
+  await sendMessage(chatId, `<b>${girlName}</b> \u2014 ${t(lang, 'flow.select_day')}`, {
     replyMarkup: { inline_keyboard: keyboard },
   });
 }
@@ -1787,18 +1781,39 @@ async function handleClientConfirm(chatId: string, bookingId: number, lang: Lang
   }
 
   const booking = result.rows[0];
-  if (String(booking.status) !== 'pending') {
-    const label = String(booking.status) === 'confirmed' ? t(lang, 'status.already_confirmed') : t(lang, 'status.not_active');
-    await sendMessage(chatId, t(lang, 'status.booking_is', { label }));
-    return;
-  }
-
+  const bookingStatus = String(booking.status);
   const step = Number(booking.confirmation_step) || 0;
   const needsConfirmation = Number(booking.needs_confirmation) || 0;
   const startTime = String(booking.start_time).substring(0, 5);
   const endTime = String(booking.end_time).substring(0, 5);
   const girlName = String(booking.girl_name);
   const dateStr = formatDate(String(booking.date), lang);
+
+  // Regular client 1h reminder confirmation (confirmed booking, needs_confirmation=0, step=1)
+  if (bookingStatus === 'confirmed' && !needsConfirmation && step === 1) {
+    await db.execute({
+      sql: `UPDATE bookings_v2 SET confirmed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      args: [bookingId],
+    });
+    await sendMessage(chatId,
+      `\u2705 <b>${girlName}</b>, ${dateStr}, ${startTime}\u2013${endTime} \u2014 ${t(lang, 'confirm.success')}`
+    );
+    logAudit({
+      bookingId,
+      action: 'booking.regular_client_confirm_1h',
+      actorType: 'bot',
+      entityType: 'booking',
+      entityId: bookingId,
+      details: { chatId, source: 'regular_1h_reminder' },
+    }).catch(() => {});
+    return;
+  }
+
+  if (bookingStatus !== 'pending') {
+    const label = bookingStatus === 'confirmed' ? t(lang, 'status.already_confirmed') : t(lang, 'status.not_active');
+    await sendMessage(chatId, t(lang, 'status.booking_is', { label }));
+    return;
+  }
 
   // Two-step confirmation flow for new clients
   if (needsConfirmation && step === 1) {

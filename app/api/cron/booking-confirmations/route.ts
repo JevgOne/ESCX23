@@ -168,6 +168,65 @@ export async function GET(request: Request) {
     bookingsCancelled += await cancelUnconfirmed(row);
   }
 
+  // ── Step 1e: Send 1h reminder to regular clients (needs_confirmation=0, confirmed) ──
+  let regularReminders = 0;
+  const regularRemind1h = await db.execute({
+    sql: `SELECT b.id, b.date, b.start_time, b.end_time, b.price,
+                 g.name AS girl_name, bc.telegram_id AS chat_id, bc.language
+          FROM bookings_v2 b
+          JOIN girls g ON g.id = b.girl_id
+          JOIN booking_clients bc ON bc.id = b.client_id
+          WHERE b.needs_confirmation = 0
+            AND b.status = 'confirmed'
+            AND b.confirmed_at IS NULL
+            AND b.confirmation_step = 0
+            AND b.date = ?
+            AND b.start_time <= ?
+            AND bc.telegram_id IS NOT NULL`,
+    args: [todayStr, cutoffTime],
+  });
+
+  for (const row of regularRemind1h.rows) {
+    const chatId = String(row.chat_id);
+    const bookingId = Number(row.id);
+    const lang = (row.language === 'en' || row.language === 'uk' ? row.language : 'cs') as Lang;
+    const girlName = String(row.girl_name);
+    const date = String(row.date);
+    const startTime = String(row.start_time).substring(0, 5);
+    const endTime = String(row.end_time).substring(0, 5);
+    const price = Number(row.price);
+
+    const msg = [
+      t(lang, 'notif.reminder_1h'),
+      '',
+      `\u{1F469} ${girlName}`,
+      `\u{1F4C5} ${formatDisplayDate(date)}`,
+      `\u23F0 ${startTime} — ${endTime}`,
+      `\u{1F4B0} ${price} CZK`,
+    ].join('\n');
+
+    const sent = await sendMessage(chatId, msg, {
+      replyMarkup: {
+        inline_keyboard: [
+          [
+            { text: t(lang, 'btn.confirm_arrival'), callback_data: `bk_remind_ok:${bookingId}` },
+            { text: t(lang, 'btn.cancel_booking'), callback_data: `bk_remind_cancel:${bookingId}` },
+          ],
+        ],
+      },
+    });
+
+    if (sent) {
+      // Mark as reminded (step=1) so we don't re-send, but no auto-cancel
+      await db.execute({
+        sql: `UPDATE bookings_v2 SET confirmation_step = 1, confirmation_sent_at = CURRENT_TIMESTAMP,
+              updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        args: [bookingId],
+      });
+      regularReminders++;
+    }
+  }
+
   // ── Step 2: Expire pending bot bookings (1h before start) ────────
   // These are created by the Telegram booking flow for new clients (no needs_confirmation flag)
   const pendingBotBookings = await db.execute({
@@ -450,6 +509,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     success: true,
     remindersSent,
+    regularReminders,
     bookingsCancelled,
     interestNotified,
     antispamSent,
