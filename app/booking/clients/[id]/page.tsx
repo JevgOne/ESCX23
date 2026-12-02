@@ -781,7 +781,7 @@ const STYLES = `
 /* ─── Trust/Reliability Meters ─── */
 .mc-meters-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   max-width: 1100px;
   margin: 0 auto 20px;
@@ -1071,7 +1071,7 @@ const STYLES = `
   .mc-hero-cta { width: 100%; text-align: center; justify-content: center; }
 
   .mc-stats-row { grid-template-columns: 1fr 1fr; }
-  .mc-meters-row { grid-template-columns: 1fr; }
+  .mc-meters-row { grid-template-columns: 1fr 1fr; }
 
   .mc-layout { grid-template-columns: 1fr; }
   .mc-left { order: 0; }
@@ -1085,6 +1085,7 @@ const STYLES = `
   .mc-hero-name { font-size: 18px; }
 
   .mc-stats-row { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .mc-meters-row { grid-template-columns: 1fr; }
   .mc-stat-card { padding: 10px 12px; }
   .mc-stat-icon { width: 34px; height: 34px; border-radius: 10px; }
   .mc-stat-num { font-size: 15px; }

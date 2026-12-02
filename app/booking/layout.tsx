@@ -54,6 +54,7 @@ const SHELL_STYLES = `
   }
   .sf-main-area {
     flex: 1;
+    min-width: 0;
     margin-left: var(--sidebar-w);
     display: flex;
     flex-direction: column;

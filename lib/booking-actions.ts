@@ -607,25 +607,81 @@ export async function updateBookingStatus(
   });
 
   if (newStatus === 'no_show') {
+    const clientId = Number(booking.client_id);
     await db.execute({
       sql: 'UPDATE booking_clients SET no_show_count = no_show_count + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-      args: [Number(booking.client_id)],
+      args: [clientId],
     });
     // Trust score: -30
     const { updateTrustScore } = await import('./trust-score');
-    await updateTrustScore(Number(booking.client_id), 'no_show', undefined, bookingId).catch(() => {});
+    await updateTrustScore(clientId, 'no_show', undefined, bookingId).catch(() => {});
+
+    // Recalculate trust level (may demote)
+    const { calculateTrustLevel } = await import('./booking-loyalty');
+    const clientRes = await db.execute({
+      sql: 'SELECT total_visits, no_show_count, trust_level FROM booking_clients WHERE id = ?',
+      args: [clientId],
+    });
+    if (clientRes.rows.length > 0) {
+      const c = clientRes.rows[0];
+      const newTrust = calculateTrustLevel(Number(c.total_visits), Number(c.no_show_count));
+      if (newTrust !== String(c.trust_level)) {
+        await db.execute({
+          sql: 'UPDATE booking_clients SET trust_level = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+          args: [newTrust, clientId],
+        });
+      }
+    }
   }
 
   if (newStatus === 'completed') {
+    const clientId = Number(booking.client_id);
     await db.execute({
       sql: 'UPDATE booking_clients SET total_visits = total_visits + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-      args: [Number(booking.client_id)],
+      args: [clientId],
     });
     if (booking.price) {
       await db.execute({
         sql: 'UPDATE booking_clients SET total_spent = total_spent + ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-        args: [Number(booking.price), Number(booking.client_id)],
+        args: [Number(booking.price), clientId],
       });
+    }
+
+    // Trust score: +10
+    const { updateTrustScore } = await import('./trust-score');
+    await updateTrustScore(clientId, 'completed_visit', undefined, bookingId).catch(() => {});
+
+    // Recalculate trust level + loyalty discount
+    const { calculateTrustLevel, checkLoyaltyDiscount } = await import('./booking-loyalty');
+    const clientRes = await db.execute({
+      sql: 'SELECT total_visits, no_show_count, trust_level, telegram_id FROM booking_clients WHERE id = ?',
+      args: [clientId],
+    });
+    if (clientRes.rows.length > 0) {
+      const c = clientRes.rows[0];
+      const visits = Number(c.total_visits);
+      const noShows = Number(c.no_show_count);
+      const currentTrust = String(c.trust_level);
+      const telegramId = c.telegram_id ? String(c.telegram_id) : null;
+
+      const newTrust = calculateTrustLevel(visits, noShows);
+      if (newTrust !== currentTrust) {
+        await db.execute({
+          sql: 'UPDATE booking_clients SET trust_level = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+          args: [newTrust, clientId],
+        });
+      }
+
+      const discount = checkLoyaltyDiscount(visits, newTrust);
+      if (discount.eligible && telegramId) {
+        const { sendMessage } = await import('./telegram');
+        await sendMessage(telegramId, [
+          `🎉 Gratulujeme! Toto byla vase ${discount.visitNumber}. navsteva!`,
+          `💰 Ziskali jste slevu ${discount.amount} Kc na dalsi rezervaci.`,
+          '',
+          'Sleva bude automaticky aplikovana pri dalsi rezervaci.',
+        ].join('\n')).catch(() => {});
+      }
     }
   }
 

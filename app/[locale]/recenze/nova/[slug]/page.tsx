@@ -197,9 +197,12 @@ export default async function RecenzeNovaPage({ params, searchParams }: Props) {
       no: 'No',
     };
 
+  const hideLayoutChrome = <style dangerouslySetInnerHTML={{ __html: '.topbar, header.header, footer.footer, .mobile-bottom-bar { display: none !important; }' }} />;
+
   if (sent) {
     return (
       <main className="qr-page">
+        {hideLayoutChrome}
         {girlPhoto && <div className="qr-bg" style={{ backgroundImage: `url(${girlPhoto})` }} />}
         <div className="qr-veil" />
         <div className="qr-shell">
@@ -218,6 +221,7 @@ export default async function RecenzeNovaPage({ params, searchParams }: Props) {
 
   return (
     <main className="qr-page">
+      {hideLayoutChrome}
       {girlPhoto && <div className="qr-bg" style={{ backgroundImage: `url(${girlPhoto})` }} />}
       <div className="qr-veil" />
 

@@ -32,7 +32,7 @@ export default async function AdminOgPage({ params }: Props) {
     <>
       <style dangerouslySetInnerHTML={{ __html: `
         .og2-intro { color: rgba(255,255,255,0.65); font-size: 14px; line-height: 1.65; max-width: 720px; margin: 0 0 24px; }
-        .og2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; }
+        .og2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
         .og2-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
         .og2-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
         .og2-title { font-size: 15px; font-weight: 700; color: #fff; margin: 0; }

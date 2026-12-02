@@ -385,4 +385,18 @@ const STYLES = `
   padding: 16px; text-align: center;
   color: var(--dim); font-size: 13px;
 }
+
+/* Mobile */
+@media (max-width: 768px) {
+  .cl-topbar { flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+  .cl-search-bar { flex-direction: column; padding: 10px 16px; }
+  .cl-search-wrap { min-width: 0; }
+  .cl-search-form { min-width: 0; }
+  .cl-filters { flex-wrap: wrap; }
+  .cl-sort { flex-wrap: wrap; }
+  .cl-row { flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+  .cl-stats { display: none; }
+  .cl-channels { display: none; }
+  .cl-last { min-width: auto; }
+}
 `;

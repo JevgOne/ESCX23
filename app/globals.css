@@ -65,6 +65,7 @@ body {
   /* clip, not hidden: overflow-x:hidden turns the root into a scroll container and
      silently disables every position:sticky on the site. clip trims the same overflow
      without doing that. */
+  overflow-x: hidden; /* fallback for older Safari < 16 */
   overflow-x: clip;
 }
 
@@ -2336,6 +2337,7 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
 
 .admin-main {
   flex: 1;
+  min-width: 0;
   padding: 24px 32px;
   overflow-x: hidden;
 }
@@ -2369,6 +2371,9 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
   font-weight: 700;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admin-topbar-user {
@@ -13292,12 +13297,12 @@ a.psd-pill-link:hover { border-color: var(--color-coral); background: rgba(242,1
 }
 .qr-bg {
   position: fixed;
-  inset: -40px;
+  inset: 0;
   background-size: cover;
   background-position: center;
   filter: blur(40px) brightness(0.3);
   z-index: 0;
-  transform: scale(1.05);
+  transform: scale(1.15);
 }
 .qr-veil {
   position: fixed;
@@ -15463,7 +15468,7 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
 @media (max-width: 900px) {
   .admin-shell {
     overflow-x: clip;
-    max-width: 100%;
+    max-width: 100vw;
     width: 100%;
   }
   .admin-main {
@@ -15757,6 +15762,13 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
   }
 }
 
+/* ----- Very narrow phones (≤360px) ----- */
+@media (max-width: 360px) {
+  .stat-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (min-width: 901px) {
   .admin-sidebar-hamburger {
     display: none;
@@ -15865,6 +15877,7 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow: clip;
   transition: border-color 0.15s;
   position: relative;
 }

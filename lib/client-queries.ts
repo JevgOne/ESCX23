@@ -284,7 +284,7 @@ export async function getClientDetail(id: number): Promise<ClientDetail | null> 
     updatedAt: String(r.updated_at),
     firstVisitDate: r.first_visit ? String(r.first_visit) : null,
     lastVisitDate: r.last_visit ? String(r.last_visit) : null,
-    regularSince: Number(r.total_visits) >= 3 ? 3 : null,
+    regularSince: Number(r.total_visits) >= 5 ? 5 : null,
     telegramUserId: safeDecrypt(r.tg_user_id_enc ? String(r.tg_user_id_enc) : null) ?? (r.tg_user_id ? String(r.tg_user_id) : null),
     telegramName: safeDecrypt(r.tg_name_enc ? String(r.tg_name_enc) : null) ?? (r.tg_name ? String(r.tg_name) : null),
     telegramChatId: safeDecrypt(r.tg_chat_id_enc ? String(r.tg_chat_id_enc) : null) ?? (r.tg_chat_id ? String(r.tg_chat_id) : null),
