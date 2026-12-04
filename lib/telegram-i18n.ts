@@ -159,6 +159,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.booking_is': 'Tato rezervace {label}.',
     'confirm.success': 'potvrzeno! Tesime se na tebe!',
     'confirm.first_ok': 'Prvni potvrzeni OK! Posleme ti jeste jedno 1 hodinu pred schuzkou.',
+    'confirm.awaiting_step': 'Diky! Rezervace je evidovana. Posleme ti potvrzovaci zpravu pred schuzkou.',
     'confirm.not_found': 'Rezervace nenalezena.',
     'cancel.client_done': 'Rezervace zrusena. Napis kdykoliv pro novou rezervaci \u{1F60A}',
 
@@ -289,6 +290,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.booking_is': 'This reservation {label}.',
     'confirm.success': 'confirmed! We look forward to seeing you!',
     'confirm.first_ok': 'First confirmation OK! We\'ll send another one 1 hour before the appointment.',
+    'confirm.awaiting_step': 'Thanks! Your reservation is noted. We\'ll send a confirmation message before your appointment.',
     'confirm.not_found': 'Reservation not found.',
     'cancel.client_done': 'Reservation cancelled. Write anytime for a new booking \u{1F60A}',
 
@@ -419,6 +421,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.booking_is': 'Це бронювання {label}.',
     'confirm.success': 'підтверджено! Чекаємо на вас!',
     'confirm.first_ok': 'Перше підтвердження OK! Надішлемо ще одне за 1 годину до зустрічі.',
+    'confirm.awaiting_step': 'Дякуємо! Бронювання зафіксовано. Надішлемо підтвердження перед зустріччю.',
     'confirm.not_found': 'Бронювання не знайдено.',
     'cancel.client_done': 'Бронювання скасовано. Напишіть будь-коли для нового бронювання \u{1F60A}',
 

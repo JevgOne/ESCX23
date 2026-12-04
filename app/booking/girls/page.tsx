@@ -22,7 +22,8 @@ export default async function GirlsPage() {
             (SELECT COUNT(*) FROM bookings_v2 WHERE girl_id = g.id AND status = 'confirmed' AND date >= date('now')) AS upcoming_bookings,
             (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_primary = 1 LIMIT 1) AS photo_url
      FROM girls g
-     ORDER BY CASE g.status WHEN 'active' THEN 1 WHEN 'inactive' THEN 2 ELSE 3 END, g.name`
+     WHERE g.status = 'active'
+     ORDER BY g.name`
   );
 
   const girls = result.rows.map((r) => ({

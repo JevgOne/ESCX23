@@ -15412,25 +15412,8 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
   }
 }
 
-/* ----- Admin tables — horizontal scroll + sticky first col ----- */
+/* ----- Schedule table — horizontal scroll on mobile ----- */
 @media (max-width: 768px) {
-  .data-table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .data-table {
-    min-width: 600px;
-  }
-  .data-table thead th:first-child,
-  .data-table tbody td:first-child {
-    position: sticky;
-    left: 0;
-    background: var(--color-bg-card);
-    z-index: 2;
-  }
-  .data-table thead th:first-child {
-    background: var(--color-bg-elev);
-  }
   .sched-table {
     min-width: 480px;
   }
@@ -15468,11 +15451,12 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
 @media (max-width: 900px) {
   .admin-shell {
     overflow-x: clip;
-    max-width: 100vw;
+    max-width: 100%;
     width: 100%;
   }
   .admin-main {
     max-width: 100%;
+    width: 100%;
     overflow-x: clip;
   }
   #admin-sidebar-toggle {
@@ -15533,6 +15517,18 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
   }
   .admin-topbar-pill {
     display: none;
+  }
+  /* Girl detail page — stack on tablet/mobile (matches sidebar hide) */
+  .girl-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .girl-detail-fields {
+    grid-template-columns: 1fr;
+    gap: 4px 0;
+  }
+  .girl-detail-fields dt {
+    margin-top: 8px;
   }
 }
 /* ----- Admin mobile content (≤768px) ----- */
@@ -15635,8 +15631,8 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .admin-main table th,
-  .admin-main table td {
+  .admin-main table:not(.data-table) th,
+  .admin-main table:not(.data-table) td {
     white-space: nowrap;
     font-size: 12px;
   }
@@ -15656,19 +15652,6 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
     width: 100% !important;
     box-sizing: border-box;
     font-size: 16px !important; /* prevent iOS zoom */
-  }
-
-  /* Girl detail page — stack on mobile */
-  .girl-detail-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .girl-detail-fields {
-    grid-template-columns: 1fr;
-    gap: 4px 0;
-  }
-  .girl-detail-fields dt {
-    margin-top: 8px;
   }
 
   /* Girl edit form — stack columns on mobile */
@@ -17536,22 +17519,6 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
     height: 44px;
   }
 
-  /* Tables — improved horizontal scroll */
-  .data-table {
-    display: block;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .data-table thead th,
-  .data-table tbody td {
-    padding: 10px 12px;
-    font-size: 13px;
-  }
-  .data-table .thumb {
-    width: 36px;
-    height: 44px;
-  }
-
   /* Submit row — full width sticky */
   .admin-submit-row {
     flex-direction: column;
@@ -17584,55 +17551,6 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
   /* Admin main — reasonable padding on narrow */
   .admin-main {
     padding: 14px 16px;
-  }
-
-  /* Tables — card layout on narrow phone */
-  .data-table thead {
-    display: none;
-  }
-  .data-table,
-  .data-table tbody,
-  .data-table tr,
-  .data-table td {
-    display: block;
-    width: 100%;
-  }
-  .data-table tbody tr {
-    border: 1px solid var(--color-line);
-    border-radius: 10px;
-    background: var(--color-bg-card);
-    margin-bottom: 10px;
-    padding: 12px;
-    position: relative;
-  }
-  .data-table tbody tr:hover {
-    background: var(--color-bg-card);
-  }
-  .data-table tbody td {
-    border-top: none;
-    padding: 4px 0;
-    font-size: 13px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .data-table tbody td::before {
-    content: attr(data-label);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--color-text-dim);
-    flex-shrink: 0;
-    margin-right: 12px;
-  }
-  .data-table tbody td:empty {
-    display: none;
-  }
-  .data-table .thumb {
-    width: 48px;
-    height: 60px;
-    border-radius: 8px;
   }
 
   /* Buttons — bigger on narrow */

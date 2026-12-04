@@ -534,13 +534,39 @@ export async function handleConfirm(
   // Deduplicate: ignore if step already advanced (double-click on confirm)
   if (draft.step !== 'confirm') return;
 
-  // Check slot is still available
+  // Recheck trust score at confirm time (may have changed since flow start)
+  const trustCheck = await db.execute({
+    sql: 'SELECT trust_score FROM booking_clients WHERE id = ?',
+    args: [draft.clientId],
+  });
+  if (Number(trustCheck.rows[0]?.trust_score ?? 100) < 40) {
+    await sendMessage(chatId, t(lang, 'error.blocked_low_trust'));
+    await expireDraft(sessionId);
+    return;
+  }
+
+  // Check slot is still available (bookings + active slot locks + other drafts at confirm)
   const conflictCheck = await db.execute({
-    sql: `SELECT id FROM bookings_v2
+    sql: `SELECT id, 'booking' AS src FROM bookings_v2
           WHERE girl_id = ? AND date = ?
             AND status NOT IN ('cancelled_client', 'cancelled_girl', 'declined', 'expired')
+            AND start_time < ? AND end_time > ?
+          UNION ALL
+          SELECT id, 'lock' AS src FROM slot_locks
+          WHERE girl_id = ? AND date = ?
+            AND expires_at > datetime('now')
+            AND start_time < ? AND end_time > ?
+          UNION ALL
+          SELECT id, 'draft' AS src FROM booking_drafts
+          WHERE girl_id = ? AND date = ?
+            AND session_id != ?
+            AND step = 'confirm' AND is_converted = 0 AND expires_at > datetime('now')
             AND start_time < ? AND end_time > ?`,
-    args: [draft.girlId, draft.date, draft.endTime, draft.startTime],
+    args: [
+      draft.girlId, draft.date, draft.endTime, draft.startTime,
+      draft.girlId, draft.date, draft.endTime, draft.startTime,
+      draft.girlId, draft.date, sessionId, draft.endTime, draft.startTime,
+    ],
   });
 
   if (conflictCheck.rows.length > 0) {
@@ -678,7 +704,7 @@ export async function handleConfirm(
   await db.execute({
     sql: `UPDATE slot_locks SET locked_by = ? WHERE girl_id = ? AND date = ? AND start_time = ? AND end_time = ?`,
     args: [`booking:${bookingId}`, draft.girlId, draft.date, draft.startTime, draft.endTime],
-  }).catch(() => {});
+  }).catch((e) => console.error('[booking-flow] slot lock update failed:', e));
 
   // Mark draft as converted
   await db.execute({
@@ -1120,14 +1146,9 @@ export async function showAvailableGirlsMenu(chatId: string, lang: Lang = 'cs'):
     const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
     const calGirls = await getCalendarGirls(dateStr);
-    const working = calGirls.filter(g => g.isWorking && g.shiftStart && g.shiftEnd);
 
-    // Filter out fully booked girls
-    const withSlots: typeof working = [];
-    for (const g of working) {
-      const slots = await getAvailableSlots(g.id, dateStr);
-      if (slots.length > 0) withSlots.push(g);
-    }
+    // Batch filter: single query set per day instead of per girl
+    const withSlots = await filterGirlsWithSlots(calGirls, dateStr);
 
     if (withSlots.length > 0) {
       days.push({
@@ -1168,14 +1189,9 @@ async function handleDayDetailCallback(
   lang: Lang = 'cs',
 ): Promise<void> {
   const calGirls = await getCalendarGirls(date);
-  const working = calGirls.filter(g => g.isWorking && g.shiftStart && g.shiftEnd);
 
-  // Filter fully booked
-  const withSlots: typeof working = [];
-  for (const g of working) {
-    const slots = await getAvailableSlots(g.id, date);
-    if (slots.length > 0) withSlots.push(g);
-  }
+  // Batch filter: single query set instead of per girl
+  const withSlots = await filterGirlsWithSlots(calGirls, date);
 
   if (withSlots.length === 0) {
     await sendMessage(chatId, t(lang, 'error.no_slots_day', { date: formatDate(date, lang) }));
@@ -1301,6 +1317,13 @@ export async function handleDateSelectedCallback(
   const ctx = await buildClientContext(chatId, null);
 
   if (!ctx.isRegistered || !ctx.clientId) {
+    // Expire any existing registration drafts for this chat (prevent orphans)
+    await db.execute({
+      sql: `UPDATE booking_drafts SET expires_at = datetime('now', '-1 second')
+            WHERE telegram_chat_id = ? AND step IN ('awaiting_name', 'awaiting_phone')
+              AND is_converted = 0 AND expires_at > datetime('now')`,
+      args: [chatId],
+    });
     // Store intent so after registration we can continue
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     const sessionId = `reg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -1353,23 +1376,32 @@ export async function handlePendingRegistration(
     return true;
   }
 
-  // Register client
-  const maxRes = await db.execute(
-    "SELECT MAX(CAST(REPLACE(client_number, 'LG-', '') AS INTEGER)) AS mx FROM booking_clients WHERE client_number LIKE 'LG-%'",
-  );
-  const maxNum = Number(maxRes.rows[0]?.mx ?? 0);
-  const clientNumber = `LG-${maxNum + 1}`;
-
+  // Register client (retry on client_number collision due to UNIQUE constraint)
   const { randomBytes } = await import('crypto');
   const deepLinkToken = randomBytes(8).toString('hex');
 
-  const result = await db.execute({
-    sql: `INSERT INTO booking_clients
-            (client_number, nickname, telegram_id, telegram_id_encrypted, telegram_id_hmac,
-             source, trust_level, total_visits, language, deep_link_token, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, 'telegram', 'new', 0, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-    args: [clientNumber, nickname, chatId, safeEncrypt(chatId), hashForSearch(chatId), lang, deepLinkToken],
-  });
+  let result;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const maxRes = await db.execute(
+      "SELECT MAX(CAST(REPLACE(client_number, 'LG-', '') AS INTEGER)) AS mx FROM booking_clients WHERE client_number LIKE 'LG-%'",
+    );
+    const maxNum = Number(maxRes.rows[0]?.mx ?? 0);
+    const clientNumber = `LG-${maxNum + 1}`;
+    try {
+      result = await db.execute({
+        sql: `INSERT INTO booking_clients
+                (client_number, nickname, telegram_id, telegram_id_encrypted, telegram_id_hmac,
+                 source, trust_level, total_visits, language, deep_link_token, created_at, updated_at)
+              VALUES (?, ?, ?, ?, ?, 'telegram', 'new', 0, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+        args: [clientNumber, nickname, chatId, safeEncrypt(chatId), hashForSearch(chatId), lang, deepLinkToken],
+      });
+      break; // success
+    } catch (e) {
+      if (attempt === 2) throw e; // exhausted retries
+      console.warn(`[booking-flow] client_number collision (${clientNumber}), retrying...`);
+    }
+  }
+  if (!result) throw new Error('Failed to create client');
 
   const clientId = Number(result.lastInsertRowid);
 
@@ -1873,6 +1905,23 @@ async function handleClientConfirm(chatId: string, bookingId: number, lang: Lang
     return;
   }
 
+  // Guard: new-client booking still awaiting two-step confirmation flow (step 0 or 2)
+  // Do NOT let antispam reminder bypass the proper confirmation steps
+  if (needsConfirmation && (step === 0 || step === 2)) {
+    await sendMessage(chatId,
+      `👍 <b>${girlName}</b>, ${dateStr}, ${startTime}–${endTime}\n\n${t(lang, 'confirm.awaiting_step')}`
+    );
+    logAudit({
+      bookingId,
+      action: 'booking.client_confirm_blocked',
+      actorType: 'bot',
+      entityType: 'booking',
+      entityId: bookingId,
+      details: { chatId, step, reason: 'needs_confirmation_not_ready' },
+    }).catch(() => {});
+    return;
+  }
+
   // Standard confirmation (non-new-client or legacy bookings)
   await db.execute({
     sql: `UPDATE bookings_v2 SET status = 'confirmed', confirmed_at = CURRENT_TIMESTAMP,
@@ -2098,17 +2147,13 @@ export async function getAvailableSlots(girlId: number, date: string, durationMi
   // Per-girl booking config (Emily etc.)
   const config = await getGirlBookingConfig(girlId);
 
-  const shiftStart = girl.shiftStart;
-  const shiftEnd = girl.shiftEnd;
-
-  // Get occupied slots
+  // Get occupied slots for this girl
   const bookingsResult = await db.execute({
     sql: `SELECT start_time, end_time FROM bookings_v2
           WHERE girl_id = ? AND date = ?
             AND status NOT IN ('cancelled_client', 'cancelled_girl', 'declined', 'expired')`,
     args: [girlId, date],
   });
-
   const draftsResult = await db.execute({
     sql: `SELECT start_time, end_time FROM booking_drafts
           WHERE girl_id = ? AND date = ? AND is_converted = 0
@@ -2116,50 +2161,49 @@ export async function getAvailableSlots(girlId: number, date: string, durationMi
             AND start_time IS NOT NULL`,
     args: [girlId, date],
   });
-
   const locksResult = await db.execute({
     sql: `SELECT start_time, end_time FROM slot_locks
           WHERE girl_id = ? AND date = ? AND expires_at > datetime('now')`,
     args: [girlId, date],
   });
 
-  const allBlocked = [
-    ...bookingsResult.rows,
-    ...draftsResult.rows,
-    ...locksResult.rows,
-  ];
-
-  const blockedRanges = allBlocked.map(row => {
+  const blockedRanges = [...bookingsResult.rows, ...draftsResult.rows, ...locksResult.rows].map(row => {
     const [sh, sm] = String(row.start_time).substring(0, 5).split(':').map(Number);
     const [eh, em] = String(row.end_time).substring(0, 5).split(':').map(Number);
     return { start: sh * 60 + sm, end: eh * 60 + em };
   });
 
-  // Generate free slots — dynamic gaps based on bookings + break, rounded to 15min
+  return computeFreeSlots(girl.shiftStart, girl.shiftEnd, blockedRanges, config, date, durationMinutes);
+}
+
+// Core slot computation — shared by getAvailableSlots and batch filterGirlsWithSlots
+function computeFreeSlots(
+  shiftStart: string,
+  shiftEnd: string,
+  blockedRanges: Array<{ start: number; end: number }>,
+  config: GirlBookingConfig,
+  date: string,
+  durationMinutes?: number,
+): string[] {
   const [startH, startM] = shiftStart.split(':').map(Number);
   const [endH, endM] = shiftEnd.split(':').map(Number);
-  const shiftStartMin = startH * 60 + startM + config.startOffset; // Apply booking_start_offset
+  const shiftStartMin = startH * 60 + startM + config.startOffset;
   const shiftEndMin = endH * 60 + endM;
 
-  // Filter out past times if date is today
   const today = getPragueToday();
   const now = getPragueNow();
-  const currentMin = date === today ? now.getHours() * 60 + now.getMinutes() + 30 : 0; // +30min buffer
+  const currentMin = date === today ? now.getHours() * 60 + now.getMinutes() + 30 : 0;
 
-  // Use explicit duration if provided (new flow: duration chosen before time),
-  // otherwise fall back to minimum bookable duration for slot existence check
   const minDuration = durationMinutes
     ?? (config.allowedDurations ? Math.min(...config.allowedDurations) : 30);
 
-  // Sort blocked ranges by start time
   const sortedBlocked = [...blockedRanges].sort((a, b) => a.start - b.start);
 
-  // Build candidate start times: shift start, then after each booking ends + break (rounded to 15min)
   const candidates = new Set<number>();
-  // Shift start (rounded up to 15min)
   const roundedShiftStart = Math.ceil(shiftStartMin / 15) * 15;
-  candidates.add(roundedShiftStart);
-  // After each blocked range: end + break, rounded up to 15min
+  for (let m = roundedShiftStart; m < shiftEndMin; m += 30) {
+    candidates.add(m);
+  }
   for (const b of sortedBlocked) {
     const afterBlock = Math.ceil((b.end + config.breakMinutes) / 15) * 15;
     candidates.add(afterBlock);
@@ -2170,14 +2214,11 @@ export async function getAvailableSlots(girlId: number, date: string, durationMi
     if (m < currentMin) continue;
     if (m >= shiftEndMin) continue;
 
-    // Check not inside a blocked range (including break)
     const isBlocked = sortedBlocked.some(b => m < b.end + config.breakMinutes && m + minDuration > b.start);
     if (isBlocked) continue;
 
-    // Check if minimum duration fits before shift end (+30min overflow tolerance)
     if (m + minDuration > shiftEndMin + 30) continue;
 
-    // Check if minimum duration fits before next blocked range
     const nextBlock = sortedBlocked.find(b => b.start > m);
     if (nextBlock && m + minDuration + config.breakMinutes > nextBlock.start) continue;
 
@@ -2185,6 +2226,74 @@ export async function getAvailableSlots(girlId: number, date: string, durationMi
   }
 
   return freeSlots;
+}
+
+// Batch version: check which girls have available slots for a given date
+// Uses 3 queries total (bookings + drafts + locks for ALL girls on that date) instead of 3 per girl
+async function filterGirlsWithSlots(
+  calGirls: Array<{ id: number; name: string; isWorking: boolean; shiftStart: string | null; shiftEnd: string | null }>,
+  date: string,
+): Promise<typeof calGirls> {
+  const working = calGirls.filter(g => g.isWorking && g.shiftStart && g.shiftEnd);
+  if (working.length === 0) return [];
+
+  // Batch fetch all blocked ranges for this date (all girls at once)
+  const [bookingsAll, draftsAll, locksAll, configsAll] = await Promise.all([
+    db.execute({
+      sql: `SELECT girl_id, start_time, end_time FROM bookings_v2
+            WHERE date = ? AND status NOT IN ('cancelled_client', 'cancelled_girl', 'declined', 'expired')`,
+      args: [date],
+    }),
+    db.execute({
+      sql: `SELECT girl_id, start_time, end_time FROM booking_drafts
+            WHERE date = ? AND is_converted = 0 AND expires_at > datetime('now') AND start_time IS NOT NULL`,
+      args: [date],
+    }),
+    db.execute({
+      sql: `SELECT girl_id, start_time, end_time FROM slot_locks
+            WHERE date = ? AND expires_at > datetime('now')`,
+      args: [date],
+    }),
+    db.execute({
+      sql: `SELECT id, booking_start_offset, booking_allowed_durations, booking_break_minutes FROM girls
+            WHERE status = 'active'`,
+      args: [],
+    }),
+  ]);
+
+  // Index blocked ranges by girl_id
+  const blockedByGirl = new Map<number, Array<{ start: number; end: number }>>();
+  for (const rows of [bookingsAll.rows, draftsAll.rows, locksAll.rows]) {
+    for (const row of rows) {
+      const gid = Number(row.girl_id);
+      const [sh, sm] = String(row.start_time).substring(0, 5).split(':').map(Number);
+      const [eh, em] = String(row.end_time).substring(0, 5).split(':').map(Number);
+      if (!blockedByGirl.has(gid)) blockedByGirl.set(gid, []);
+      blockedByGirl.get(gid)!.push({ start: sh * 60 + sm, end: eh * 60 + em });
+    }
+  }
+
+  // Index configs by girl_id
+  const configByGirl = new Map<number, GirlBookingConfig>();
+  for (const row of configsAll.rows) {
+    configByGirl.set(Number(row.id), {
+      startOffset: row.booking_start_offset ? Number(row.booking_start_offset) : 0,
+      allowedDurations: row.booking_allowed_durations
+        ? JSON.parse(String(row.booking_allowed_durations)) as number[]
+        : null,
+      breakMinutes: row.booking_break_minutes ? Number(row.booking_break_minutes) : BREAK_MINUTES,
+    });
+  }
+
+  const result: typeof calGirls = [];
+  for (const g of working) {
+    const config = configByGirl.get(g.id) ?? { startOffset: 0, allowedDurations: null, breakMinutes: BREAK_MINUTES };
+    const blocked = blockedByGirl.get(g.id) ?? [];
+    const slots = computeFreeSlots(g.shiftStart!, g.shiftEnd!, blocked, config, date);
+    if (slots.length > 0) result.push(g);
+  }
+
+  return result;
 }
 
 async function getAvailableDurations(
