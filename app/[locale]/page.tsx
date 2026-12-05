@@ -138,6 +138,19 @@ export default async function HomePage({
       <ContactSteps locale={locale} />
       <HomeIntro locale={locale} />
       <FinalCta locale={locale} />
+      {(locale === 'cs' || locale === 'en') && (
+        <section className="paramour-badge">
+          <a
+            href={locale === 'cs'
+              ? 'https://www.paramour.cz/podnik/lovelygirls'
+              : 'https://www.paramour.cz/en/agency/lovelygirls'}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img src="https://www.paramour.cz/badge/dark.svg" width={192} height={48} alt="Paramour.cz" loading="lazy" />
+          </a>
+        </section>
+      )}
     </main>
   );
 }
