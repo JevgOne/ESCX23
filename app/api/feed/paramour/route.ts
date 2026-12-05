@@ -13,6 +13,7 @@ const HAIR_MAP: Record<string, string> = {
 const EYE_MAP: Record<string, string> = {
   modré: 'blue', blue: 'blue', hnědé: 'brown', brown: 'brown',
   zelené: 'green', green: 'green', 'šedo-zelené': 'hazel', hazel: 'hazel',
+  šedé: 'grey', grey: 'grey', gray: 'grey',
 };
 const ETHNICITY_MAP: Record<string, string> = {
   caucasian: 'caucasian', european: 'caucasian', czech: 'caucasian',
@@ -21,7 +22,7 @@ const ETHNICITY_MAP: Record<string, string> = {
 };
 const NATIONALITY_MAP: Record<string, string> = {
   česká: 'czech', český: 'czech', czech: 'czech',
-  slovenská: 'slovak', slovak: 'slovak',
+  slovenská: 'slovak', slovenka: 'slovak', slovak: 'slovak',
   ukrajinská: 'ukrainian', ukrainian: 'ukrainian',
   ruská: 'russian', russian: 'russian',
   polská: 'polish', polish: 'polish',
@@ -77,8 +78,8 @@ export async function GET() {
     // Fetch all active girls
     const girlsRes = await db.execute(
       `SELECT id, slug, name, age, height, weight, bust, bust_natural,
-              hair, eyes, ethnicity, nationality, languages, bio_cs,
-              tattoo_percentage, piercing, girl_type, phone, email
+              hair, eyes, ethnicity, nationality, languages, bio_cs, bio, description_cs,
+              tattoo_percentage, piercing, girl_type, phone, email, location
        FROM girls WHERE status = 'active' ORDER BY id`
     );
 
@@ -151,15 +152,21 @@ export async function GET() {
       serviceSlugMap.set(Number(s.id), String(s.slug));
     }
 
-    const girlServiceMap = new Map<number, Record<string, { mode: string; price?: number }>>();
+    const girlServiceMap = new Map<number, Record<string, { mode: string; price?: number; on_request?: boolean }>>();
     for (const gs of girlServicesRes.rows) {
       const gid = Number(gs.girl_id);
       if (!girlServiceMap.has(gid)) girlServiceMap.set(gid, {});
       const slug = serviceSlugMap.get(Number(gs.service_id));
       if (slug) {
         const isIncluded = Number(gs.is_included) === 1;
-        const entry: { mode: string; price?: number } = { mode: isIncluded ? 'included' : 'extra' };
-        if (!isIncluded && gs.extra_price != null) entry.price = Number(gs.extra_price);
+        const entry: { mode: string; price?: number; on_request?: boolean } = { mode: isIncluded ? 'included' : 'extra' };
+        if (!isIncluded) {
+          if (gs.extra_price != null && Number(gs.extra_price) > 0) {
+            entry.price = Number(gs.extra_price);
+          } else {
+            entry.on_request = true;
+          }
+        }
         girlServiceMap.get(gid)![slug] = entry;
       }
     }
@@ -205,11 +212,11 @@ export async function GET() {
         age: Number(g.age),
         country: 'Czech Republic',
         city: loc?.city || 'Praha',
-        ...(loc?.district && { city_part: loc.district }),
-        description: String(g.bio_cs || ''),
+        ...(( loc?.district || g.location) && { city_part: loc?.district || String(g.location) }),
+        description: String(g.bio_cs || g.description_cs || g.bio || ''),
         profile_type: 'female',
         service_type: 'escort',
-        ...(g.nationality && { nationality: NATIONALITY_MAP[String(g.nationality).toLowerCase()] || String(g.nationality).toLowerCase() }),
+        ...(g.nationality && NATIONALITY_MAP[String(g.nationality).toLowerCase()] && { nationality: NATIONALITY_MAP[String(g.nationality).toLowerCase()] }),
         ...(g.ethnicity && { ethnicity: ETHNICITY_MAP[String(g.ethnicity).toLowerCase()] || String(g.ethnicity).toLowerCase() }),
         ...(g.height && { height: Number(g.height) }),
         ...(g.weight && { weight: Number(g.weight) }),
