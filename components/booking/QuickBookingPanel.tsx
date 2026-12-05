@@ -210,6 +210,7 @@ export default function QuickBookingPanel({ girls, weekSchedules, pricingPlans, 
         const dayInfo = sched.find((s) => s.date === selectedDate)!;
         return { ...g, shiftStart: dayInfo.shiftStart!, shiftEnd: dayInfo.shiftEnd! };
       })
+      .sort((a, b) => a.shiftStart.localeCompare(b.shiftStart))
     : [];
 
   function selectDate(date: string) {

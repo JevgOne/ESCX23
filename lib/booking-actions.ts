@@ -4,7 +4,7 @@ import { db } from './db';
 import { requireBooking } from './auth';
 import { safeEncrypt } from './crypto';
 
-const BREAK_MINUTES = 10; // 10-min break between bookings
+const BREAK_MINUTES = 15; // 15-min break between bookings
 
 // ---------------------------------------------------------------------------
 // Client lookup by phone HMAC or nickname
@@ -239,21 +239,26 @@ export async function getAvailableSlots(
   const startOffset = configRow?.booking_start_offset ? Number(configRow.booking_start_offset) : 0;
   const girlBreak = configRow?.booking_break_minutes ? Number(configRow.booking_break_minutes) : BREAK_MINUTES;
 
-  // Get existing bookings
-  const bookingsRes = await db.execute({
-    sql: `SELECT start_time, end_time FROM bookings_v2 WHERE girl_id = ? AND date = ? AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')`,
-    args: [girlId, date],
-  });
+  // Get existing bookings + drafts + locks (matches TG bot)
+  const [bookingsRes, draftsRes, locksRes] = await Promise.all([
+    db.execute({
+      sql: `SELECT start_time, end_time FROM bookings_v2 WHERE girl_id = ? AND date = ? AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')`,
+      args: [girlId, date],
+    }),
+    db.execute({
+      sql: `SELECT start_time, end_time FROM booking_drafts WHERE girl_id = ? AND date = ? AND is_converted = 0 AND expires_at > datetime('now') AND start_time IS NOT NULL`,
+      args: [girlId, date],
+    }),
+    db.execute({
+      sql: `SELECT start_time, end_time FROM slot_locks WHERE girl_id = ? AND date = ? AND expires_at > datetime('now')`,
+      args: [girlId, date],
+    }),
+  ]);
 
-  const bookedRanges = bookingsRes.rows.map((r) => ({
-    start: String(r.start_time).substring(0, 5),
-    end: String(r.end_time).substring(0, 5),
-  }));
-
-  // Generate 30-min slots within shift
+  // --- Slot generation (matches TG bot computeFreeSlots algorithm) ---
   const [sh, sm] = shiftStart.split(':').map(Number);
   const [eh, em] = shiftEnd.split(':').map(Number);
-  const shiftStartMin = sh * 60 + sm + startOffset; // Apply booking_start_offset
+  const shiftStartMin = sh * 60 + sm + startOffset;
   const shiftEndMin = eh * 60 + em;
 
   // For today: skip slots that already passed (Prague timezone)
@@ -262,27 +267,49 @@ export async function getAvailableSlots(
   const isToday = date === todayStr;
   const nowMin = isToday ? pragueNow.getHours() * 60 + pragueNow.getMinutes() : 0;
 
+  // Parse all blocked ranges into numeric form (bookings + drafts + locks)
+  const sortedBlocked = [...bookingsRes.rows, ...draftsRes.rows, ...locksRes.rows].map((r) => {
+    const [bsh, bsm] = String(r.start_time).substring(0, 5).split(':').map(Number);
+    const [beh, bem] = String(r.end_time).substring(0, 5).split(':').map(Number);
+    return { start: bsh * 60 + bsm, end: beh * 60 + bem };
+  }).sort((a, b) => a.start - b.start);
+
+  // Build candidate times: regular 30min grid + post-booking gap slots
+  const candidates = new Set<number>();
+  const roundedShiftStart = Math.ceil(shiftStartMin / 15) * 15;
+  for (let m = roundedShiftStart; m < shiftEndMin; m += 30) {
+    candidates.add(m);
+  }
+  for (const b of sortedBlocked) {
+    const afterBlock = Math.ceil((b.end + girlBreak) / 15) * 15;
+    candidates.add(afterBlock);
+  }
+
   const slots: { time: string; available: boolean }[] = [];
 
-  for (let min = shiftStartMin; min + durationMinutes <= shiftEndMin; min += 30) {
-    // Skip past time slots for today
+  for (const min of [...candidates].sort((a, b) => a - b)) {
     if (isToday && min < nowMin) continue;
+    if (min >= shiftEndMin) continue;
+    if (min < shiftStartMin) continue;
+
     const h = Math.floor(min / 60);
     const m = min % 60;
     const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     const endMin = min + durationMinutes;
-    const endH = Math.floor(endMin / 60);
-    const endM = endMin % 60;
-    const endTime = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
+
+    // Check: does slot fit before shift end?
+    if (endMin > shiftEndMin) continue;
 
     // Check overlap with existing bookings (including break buffer)
-    const isAvailable = !bookedRanges.some((b) => {
-      const [bsh, bsm] = b.start.split(':').map(Number);
-      const [beh, bem] = b.end.split(':').map(Number);
-      const bStart = bsh * 60 + bsm;
-      const bEnd = beh * 60 + bem;
-      return min < bEnd + girlBreak && endMin > bStart - girlBreak;
-    });
+    const isBlocked = sortedBlocked.some((b) =>
+      min < b.end + girlBreak && endMin > b.start
+    );
+
+    // Check: enough gap before next booking?
+    const nextBlock = sortedBlocked.find((b) => b.start > min);
+    const gapBlocked = nextBlock ? (min + durationMinutes + girlBreak > nextBlock.start) : false;
+
+    const isAvailable = !isBlocked && !gapBlocked;
 
     slots.push({ time, available: isAvailable });
   }

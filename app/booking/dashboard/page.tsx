@@ -35,11 +35,19 @@ function formatTime(t: string): string {
   return t.substring(0, 5);
 }
 
-export default async function BookingDashboardPage() {
+export default async function BookingDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ day?: string }>;
+}) {
   await requireBooking();
+  const { day: dayParam } = await searchParams;
 
   const now = getPragueNow();
   const today = toISODate(now);
+  // Selected day for per-girl overview (default = today)
+  const selectedDay = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : today;
+  const isSelectedToday = selectedDay === today;
   const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const weekMonday = toISODate(getWeekMonday(now));
   const weekSunday = (() => {
@@ -186,6 +194,102 @@ export default async function BookingDashboardPage() {
   const recentBookings = recentBookingsResult.rows;
   const todayAllBookings = todayAllResult.rows;
 
+  // --- Selected day data (for per-girl overview) ---
+  // If selectedDay is today, reuse existing data; otherwise fetch separately
+  let selectedDayGirls: CalendarGirl[];
+  let selectedDayBookings: CalendarBooking[];
+  if (isSelectedToday) {
+    selectedDayGirls = workingGirls;
+    selectedDayBookings = timelineBookings;
+  } else {
+    const [sdGirls, sdBookings] = await Promise.all([
+      getCalendarGirls(selectedDay),
+      getCalendarBookings(selectedDay, selectedDay),
+    ]);
+    selectedDayGirls = sdGirls;
+    selectedDayBookings = sdBookings;
+  }
+  const selectedDayWorkingGirls = selectedDayGirls.filter(g => g.isWorking).sort((a, b) => (a.shiftStart ?? '').localeCompare(b.shiftStart ?? ''));
+
+  // Build day tabs (today + 6 days forward)
+  const dayTabs: Array<{ date: string; label: string; isActive: boolean }> = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(new Date(today + 'T12:00:00'));
+    d.setDate(d.getDate() + i);
+    const dateStr = toISODate(d);
+    const label = i === 0 ? 'DNES' : `${['Ne','Po','Ut','St','Ct','Pa','So'][d.getDay()]} ${d.getDate()}.`;
+    dayTabs.push({ date: dateStr, label, isActive: dateStr === selectedDay });
+  }
+
+  // --- Week availability overview (7 days) ---
+  const weekDates: string[] = [];
+  const baseDate = new Date(today + 'T12:00:00');
+  const DAY_NAMES = ['Ne', 'Po', 'Ut', 'St', 'Ct', 'Pa', 'So'];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(baseDate);
+    d.setDate(baseDate.getDate() + i);
+    weekDates.push(toISODate(d));
+  }
+
+  const weekGirlsData = await Promise.all(
+    weekDates.map(async (d) => {
+      const [girls, bookings] = await Promise.all([
+        getCalendarGirls(d),
+        getCalendarBookings(d, d),
+      ]);
+      return { date: d, girls, bookings };
+    })
+  );
+
+  // Build per-girl, per-day availability summary
+  const allGirlIds = new Set<number>();
+  const girlNames = new Map<number, string>();
+  for (const wd of weekGirlsData) {
+    for (const g of wd.girls) {
+      allGirlIds.add(g.id);
+      girlNames.set(g.id, g.name);
+    }
+  }
+
+  type DayStatus = 'working' | 'booked' | 'off';
+  const weekGrid: Array<{
+    id: number;
+    name: string;
+    days: Array<{ date: string; status: DayStatus; freeSlots: number; shiftStart: string | null; bookingCount: number }>;
+  }> = [];
+
+  for (const gId of allGirlIds) {
+    const days = weekDates.map((d) => {
+      const wd = weekGirlsData.find((w) => w.date === d)!;
+      const girl = wd.girls.find((g) => g.id === gId);
+      if (!girl || !girl.isWorking || !girl.shiftStart || !girl.shiftEnd) {
+        return { date: d, status: 'off' as DayStatus, freeSlots: 0, shiftStart: null, bookingCount: 0 };
+      }
+      const girlBookings = wd.bookings.filter((b) => b.girlId === gId && !b.isDraft);
+      const bookingCount = girlBookings.length;
+
+      // Rough free-slot estimate: shift hours minus booked hours, divided by 1h
+      const [wsh, wsm] = girl.shiftStart.split(':').map(Number);
+      const [weh, wem] = girl.shiftEnd.split(':').map(Number);
+      const shiftMinutes = (weh * 60 + wem) - (wsh * 60 + wsm);
+      const bookedMinutes = girlBookings.reduce((sum, b) => sum + b.durationMinutes, 0);
+      const freeMinutes = Math.max(0, shiftMinutes - bookedMinutes);
+      const freeSlots = Math.floor(freeMinutes / 60); // approx 1h slots
+
+      const status: DayStatus = freeSlots === 0 && bookingCount > 0 ? 'booked' : 'working';
+      return { date: d, status, freeSlots, shiftStart: girl.shiftStart, bookingCount };
+    });
+
+    weekGrid.push({ id: gId, name: girlNames.get(gId) ?? '?', days });
+  }
+
+  // Sort: girls by earliest shift start
+  weekGrid.sort((a, b) => {
+    const aFirstShift = a.days.find(d => d.shiftStart)?.shiftStart ?? 'zz';
+    const bFirstShift = b.days.find(d => d.shiftStart)?.shiftStart ?? 'zz';
+    return aFirstShift.localeCompare(bFirstShift);
+  });
+
   // --- Timeline grid computation ---
   const TIMELINE_START = 10; // 10:00
   const TIMELINE_END = 23; // 23:00
@@ -225,9 +329,88 @@ export default async function BookingDashboardPage() {
   const tlWorkingGirls = workingGirls.filter(g => g.isWorking);
   const tlNotWorkingGirls = workingGirls.filter(g => !g.isWorking);
 
+  // --- Per-girl free slots for selected day (server-side, same logic as getAvailableSlots) ---
+  const BREAK_MIN = 15;
+  // Group selected day bookings by girl
+  const selectedDayBookingsByGirl = new Map<number, CalendarBooking[]>();
+  for (const b of selectedDayBookings) {
+    const arr = selectedDayBookingsByGirl.get(b.girlId) ?? [];
+    arr.push(b);
+    selectedDayBookingsByGirl.set(b.girlId, arr);
+  }
+
+  type SlotStatus = 'free' | 'booked' | 'pending';
+  type SlotInfo = { time: string; status: SlotStatus; bookingId?: number };
+
+  const selectedDayGirlOverview = selectedDayWorkingGirls.map((girl) => {
+    const allGirlBookings = (selectedDayBookingsByGirl.get(girl.id) ?? [])
+      .filter(b => !b.isDraft && b.bookingType !== 'break')
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    const bookingCount = allGirlBookings.length;
+
+    if (!girl.shiftStart || !girl.shiftEnd) {
+      return { id: girl.id, name: girl.name, shiftStart: null, shiftEnd: null, bookingCount, slots: [] as SlotInfo[] };
+    }
+
+    const [gsh, gsm] = girl.shiftStart.split(':').map(Number);
+    const [geh, gem] = girl.shiftEnd.split(':').map(Number);
+    const shiftStartMin = gsh * 60 + gsm;
+    const shiftEndMin = geh * 60 + gem;
+    // Only skip past slots for today
+    const minTime = isSelectedToday ? now.getHours() * 60 + now.getMinutes() : 0;
+
+    // blocked ranges in numeric form with status and booking ID
+    const blockedRanges = allGirlBookings.map(b => {
+      const [bsh, bsm] = b.startTime.split(':').map(Number);
+      const [beh, bem] = b.endTime.split(':').map(Number);
+      return { start: bsh * 60 + bsm, end: beh * 60 + bem, status: b.status, bookingId: b.id };
+    }).sort((a, b) => a.start - b.start);
+
+    // candidates: 30min grid + post-booking gap slots
+    const candidates = new Set<number>();
+    const roundedStart = Math.ceil(shiftStartMin / 15) * 15;
+    for (let m = roundedStart; m < shiftEndMin; m += 30) {
+      candidates.add(m);
+    }
+    for (const b of blockedRanges) {
+      const afterBlock = Math.ceil((b.end + BREAK_MIN) / 15) * 15;
+      candidates.add(afterBlock);
+    }
+    // Also add booking start times as slots (so they show as colored chips)
+    for (const b of blockedRanges) {
+      candidates.add(b.start);
+    }
+
+    const slots: SlotInfo[] = [];
+    for (const m of [...candidates].sort((a, b) => a - b)) {
+      if (m < minTime) continue;
+      if (m >= shiftEndMin) continue;
+      if (m < shiftStartMin) continue;
+
+      const timeStr = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+      // Check if this slot overlaps with a booking
+      const overlapping = blockedRanges.find(b => m >= b.start && m < b.end);
+      if (overlapping) {
+        const slotStatus: SlotStatus = overlapping.status === 'pending' ? 'pending' : 'booked';
+        slots.push({ time: timeStr, status: slotStatus, bookingId: overlapping.bookingId });
+        continue;
+      }
+
+      // Check if free (enough room for a booking)
+      const isBlocked = blockedRanges.some(b => m < b.end + BREAK_MIN && m + 60 > b.start);
+      const nextBlock = blockedRanges.find(b => b.start > m);
+      const gapBlocked = nextBlock ? (m + 60 + BREAK_MIN > nextBlock.start) : false;
+      if (!isBlocked && !gapBlocked && m + 60 <= shiftEndMin) {
+        slots.push({ time: timeStr, status: 'free' });
+      }
+    }
+
+    return { id: girl.id, name: girl.name, shiftStart: girl.shiftStart, shiftEnd: girl.shiftEnd, bookingCount, slots };
+  });
+
   const formatCZK = (n: number) => n.toLocaleString('cs-CZ') + ' Kc';
 
-  const DAY_NAMES = ['Ne', 'Po', 'Ut', 'St', 'Ct', 'Pa', 'So'];
   const formatDateShort = (dateStr: string) => {
     const d = new Date(dateStr + 'T12:00:00');
     return `${DAY_NAMES[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`;
@@ -267,11 +450,92 @@ export default async function BookingDashboardPage() {
         <span className="db-date">{formatDateShort(today)} {currentTime}</span>
       </div>
 
-      {/* Dnešní přehled — mobile-first overview */}
+      {/* Per-girl availability with day tabs */}
+      <div className="dg-wrap">
+        <div className="dg-header">
+          <h2 className="dg-title">{isSelectedToday ? 'DNES' : formatDateShort(selectedDay)}</h2>
+          {isSelectedToday && <span className="dg-subtitle">{formatDateShort(today)}</span>}
+        </div>
+
+        {/* Day tabs */}
+        <div className="dg-tabs">
+          {dayTabs.map((tab) => (
+            <a
+              key={tab.date}
+              href={tab.date === today ? '/booking/dashboard' : `/booking/dashboard?day=${tab.date}`}
+              className={`dg-tab${tab.isActive ? ' dg-tab-active' : ''}`}
+            >
+              {tab.label}
+            </a>
+          ))}
+        </div>
+
+        {selectedDayGirlOverview.length === 0 ? (
+          <div className="db-empty">{isSelectedToday ? 'Dnes nikdo nepracuje' : 'Tento den nikdo nepracuje'}</div>
+        ) : (
+          <div className="dg-list">
+            {selectedDayGirlOverview.map((girl) => (
+              <div key={girl.id} className="dg-girl">
+                <div className="dg-girl-top">
+                  <span className="dg-girl-name">{girl.name}</span>
+                  {girl.shiftStart && girl.shiftEnd && (
+                    <span className="dg-girl-shift">{girl.shiftStart}-{girl.shiftEnd}</span>
+                  )}
+                  <span className="dg-girl-sep">·</span>
+                  <span className="dg-girl-count">{girl.bookingCount} rez.</span>
+                </div>
+                {girl.slots.length > 0 ? (
+                  <div className="dg-slots">
+                    {girl.slots.map((slot) => {
+                      if (slot.status === 'free') {
+                        return (
+                          <a
+                            key={slot.time}
+                            href={`/booking/calendar/new?date=${selectedDay}&girl=${girl.id}&time=${slot.time}`}
+                            className="dg-slot dg-slot-free"
+                            title={`Volno ${slot.time}`}
+                          >
+                            {slot.time}
+                          </a>
+                        );
+                      }
+                      if (slot.status === 'pending') {
+                        return (
+                          <a
+                            key={slot.time}
+                            href={`/booking/calendar?date=${selectedDay}&detail=${slot.bookingId}`}
+                            className="dg-slot dg-slot-pending"
+                            title={`Ceka na potvrzeni ${slot.time}`}
+                          >
+                            {slot.time}
+                          </a>
+                        );
+                      }
+                      return (
+                        <a
+                          key={slot.time}
+                          href={`/booking/calendar?date=${selectedDay}&detail=${slot.bookingId}`}
+                          className="dg-slot dg-slot-booked"
+                          title={`Obsazeno ${slot.time}`}
+                        >
+                          {slot.time}
+                        </a>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="dg-full">PLNO</div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Dnešní rezervace — detail list */}
       <div className="db-today">
         <div className="db-today-header">
-          <h2 className="db-today-title">Dnes</h2>
-          <span className="db-today-date">{formatDateShort(today)}</span>
+          <h2 className="db-today-title">Dnesni rezervace</h2>
           <span className="db-today-count">{todayAllBookings.length} rez.</span>
         </div>
         {todayAllBookings.length === 0 ? (
@@ -282,7 +546,6 @@ export default async function BookingDashboardPage() {
               const status = String(b.status);
               const startTime = String(b.start_time);
               const startHHMM = formatTime(startTime);
-              // Determine if this booking is currently happening
               const endTime = String(b.end_time);
               const isNow = currentTime >= formatTime(startTime) && currentTime < formatTime(endTime) && (status === 'confirmed' || status === 'in_progress');
               const isPast = currentTime >= formatTime(endTime) || status === 'completed';
@@ -305,6 +568,50 @@ export default async function BookingDashboardPage() {
             })}
           </div>
         )}
+      </div>
+
+      {/* Week Availability Overview */}
+      <div className="wa-wrap">
+        <div className="wa-header">
+          <h2 className="wa-title">Tydenni prehled</h2>
+        </div>
+        <div className="wa-grid">
+          {/* Header: day labels */}
+          <div className="wa-name-col" />
+          {weekDates.map((d, i) => {
+            const dd = new Date(d + 'T12:00:00');
+            const isT = d === today;
+            return (
+              <div key={d} className={`wa-day-header${isT ? ' wa-today' : ''}`}>
+                <span className="wa-day-name">{i === 0 ? 'Dnes' : DAY_NAMES[dd.getDay()]}</span>
+                <span className="wa-day-date">{dd.getDate()}.{dd.getMonth() + 1}.</span>
+              </div>
+            );
+          })}
+
+          {/* Girl rows */}
+          {weekGrid.map((girl) => (
+            <div key={girl.id} className="wa-row" style={{ display: 'contents' }}>
+              <div className="wa-name-col">{girl.name}</div>
+              {girl.days.map((day) => {
+                if (day.status === 'off') {
+                  return <div key={day.date} className="wa-cell wa-off" title="Nepracuje">-</div>;
+                }
+                const cellClass = day.freeSlots === 0 ? 'wa-full' : day.freeSlots <= 1 ? 'wa-low' : 'wa-free';
+                return (
+                  <a
+                    key={day.date}
+                    href={`/booking/calendar/new?date=${day.date}&girl=${girl.id}`}
+                    className={`wa-cell ${cellClass}`}
+                    title={`${girl.name}: ${day.freeSlots}h volno, ${day.bookingCount} rez. (${day.shiftStart})`}
+                  >
+                    {day.freeSlots > 0 ? `${day.freeSlots}h` : <span style={{ fontSize: 10 }}>plno</span>}
+                  </a>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Timeline Grid */}
@@ -1091,5 +1398,238 @@ const DASHBOARD_STYLES = `
   .tl-m-free:hover {
     color: var(--green);
     background: rgba(74,222,128,0.06);
+  }
+
+  /* Today per-girl overview */
+  .dg-wrap {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .dg-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .dg-title {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  .dg-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .dg-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dg-girl {
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255,255,255,0.02);
+  }
+  .dg-girl-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .dg-girl-name {
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .dg-girl-shift {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .dg-girl-sep {
+    color: var(--dim);
+    font-size: 12px;
+  }
+  .dg-girl-count {
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .dg-slots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .dg-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    transition: background 0.15s, filter 0.15s;
+    min-width: 48px;
+  }
+  .dg-slot:hover { filter: brightness(1.2); }
+  .dg-slot-free {
+    background: rgba(74,222,128,0.12);
+    color: var(--green);
+  }
+  .dg-slot-free:hover { background: rgba(74,222,128,0.25); }
+  .dg-slot-booked {
+    background: rgba(239,68,68,0.12);
+    color: var(--red);
+  }
+  .dg-slot-booked:hover { background: rgba(239,68,68,0.2); }
+  .dg-slot-pending {
+    background: rgba(251,191,36,0.15);
+    color: var(--yellow);
+  }
+  .dg-slot-pending:hover { background: rgba(251,191,36,0.25); }
+  .dg-full {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--red);
+    opacity: 0.8;
+  }
+  .dg-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .dg-tabs::-webkit-scrollbar { display: none; }
+  .dg-tab {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid transparent;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .dg-tab:hover {
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+  }
+  .dg-tab-active {
+    background: rgba(96,165,250,0.15);
+    color: var(--blue);
+    border-color: rgba(96,165,250,0.3);
+    font-weight: 700;
+  }
+
+  @media (max-width: 768px) {
+    .dg-girl { padding: 8px 10px; }
+    .dg-girl-name { font-size: 13px; }
+    .dg-slot { font-size: 12px; padding: 3px 8px; }
+    .dg-tab { padding: 5px 10px; font-size: 12px; }
+  }
+
+  /* Week Availability Grid */
+  .wa-wrap {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .wa-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .wa-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .wa-grid {
+    display: grid;
+    grid-template-columns: 100px repeat(7, 1fr);
+    gap: 3px;
+  }
+  .wa-name-col {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 4px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wa-day-header {
+    text-align: center;
+    padding: 4px 2px;
+    font-size: 11px;
+  }
+  .wa-day-header.wa-today {
+    color: var(--coral);
+    font-weight: 700;
+  }
+  .wa-day-name {
+    display: block;
+    font-weight: 600;
+  }
+  .wa-day-date {
+    display: block;
+    font-size: 10px;
+    color: var(--dim);
+  }
+  .wa-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 2px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    min-height: 36px;
+    transition: filter 0.15s;
+  }
+  a.wa-cell:hover { filter: brightness(1.3); }
+  .wa-free {
+    background: rgba(74,222,128,0.15);
+    color: var(--green);
+  }
+  .wa-low {
+    background: rgba(251,191,36,0.15);
+    color: var(--yellow);
+  }
+  .wa-full {
+    background: rgba(239,68,68,0.1);
+    color: var(--red);
+    font-size: 10px;
+  }
+  .wa-off {
+    color: var(--dim);
+    font-size: 11px;
+    opacity: 0.4;
+  }
+
+  @media (max-width: 768px) {
+    .wa-grid {
+      grid-template-columns: 70px repeat(7, 1fr);
+      gap: 2px;
+    }
+    .wa-name-col { font-size: 11px; padding: 4px 2px; }
+    .wa-cell { font-size: 11px; min-height: 32px; padding: 4px 1px; }
+    .wa-day-header { font-size: 10px; }
+    .wa-day-date { font-size: 9px; }
   }
 `;
