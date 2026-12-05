@@ -2147,15 +2147,6 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
   z-index: 1;
 }
 
-/* ===== PARAMOUR BADGE ===== */
-.paramour-badge {
-  text-align: center;
-  padding: 32px 16px 48px;
-  opacity: 0.7;
-  transition: opacity 0.2s;
-}
-.paramour-badge:hover { opacity: 1; }
-
 /* ===== ADMIN PANEL ===== */
 
 .admin-shell {

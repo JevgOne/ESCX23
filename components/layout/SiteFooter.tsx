@@ -198,6 +198,14 @@ export default async function SiteFooter() {
             <a href="https://naprivat.net/venue/lovelygirls-1852/" target="_blank" rel="noopener" className="footer-partner-badge" title="Ověřený podnik na NaPrivat.net">
               <img src="https://naprivat.net/img/banners/overeny_podnik.png" alt="Ověřený podnik na NaPrivat.net" width={163} height={48} loading="lazy" style={{ border: 0 }} />
             </a>
+            <a
+              href={locale === 'cs' ? 'https://www.paramour.cz/podnik/lovelygirls' : 'https://www.paramour.cz/en/agency/lovelygirls'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-partner-badge"
+            >
+              <img src="https://www.paramour.cz/badge/dark.svg" alt="Paramour.cz" width={120} height={36} loading="lazy" />
+            </a>
           </div>
         </div>
       </div>
