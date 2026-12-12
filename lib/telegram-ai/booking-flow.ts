@@ -1656,6 +1656,12 @@ export async function handleBookingCallback(
         await sendMessage(chatId, t(lang, 'flow.draft_expired'));
         return true;
       }
+      if (draft.step !== 'select_time') return true;
+      // Clear start_time/end_time so the draft doesn't block its own slot
+      await db.execute({
+        sql: `UPDATE booking_drafts SET start_time = NULL, end_time = NULL, updated_at = CURRENT_TIMESTAMP WHERE session_id = ?`,
+        args: [sessionId],
+      }).catch(() => {});
       // Re-fetch fresh slots filtered by stored duration and find next one after the rejected time
       const slots = await getAvailableSlots(draft.girlId, draft.date, draft.durationMinutes ?? undefined);
       const nextIndex = slots.findIndex((s) => s > rejectedTime);
@@ -2217,7 +2223,7 @@ function computeFreeSlots(
     const isBlocked = sortedBlocked.some(b => m < b.end + config.breakMinutes && m + minDuration > b.start);
     if (isBlocked) continue;
 
-    if (m + minDuration > shiftEndMin + 30) continue;
+    if (m + minDuration > shiftEndMin) continue;
 
     const nextBlock = sortedBlocked.find(b => b.start > m);
     if (nextBlock && m + minDuration + config.breakMinutes > nextBlock.start) continue;
