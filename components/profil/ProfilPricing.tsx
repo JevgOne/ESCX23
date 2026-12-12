@@ -1,53 +1,48 @@
-import { formatPrice } from '@/lib/utils';
+import { Link } from '@/i18n/navigation';
 
 interface PricingPlan {
   id: unknown;
   duration: unknown;
   price: unknown;
   is_popular: unknown;
-  title_cs: unknown;
-  title_en: unknown;
-  title_de: unknown;
-  title_uk: unknown;
 }
 
 interface ProfilPricingProps {
   plans: PricingPlan[];
   locale: string;
-  heading: string;
 }
 
-export default function ProfilPricing({ plans, locale, heading }: ProfilPricingProps) {
+const LABEL: Record<string, string> = { cs: 'Ceník', en: 'Pricing', de: 'Preise', uk: 'Ціни' };
+const CUR: Record<string, string> = { cs: 'Kč', en: 'CZK', de: 'CZK', uk: 'CZK' };
+const LINK: Record<string, string> = {
+  cs: 'Kompletní ceník',
+  en: 'Full pricing',
+  de: 'Alle Preise',
+  uk: 'Повний прайс',
+};
+
+export default function ProfilPricing({ plans, locale }: ProfilPricingProps) {
   if (plans.length === 0) return null;
+  const cur = CUR[locale] ?? 'CZK';
 
   return (
-    <section className="profile-section">
-      <div className="profile-section-title">{heading}</div>
-      <div className="profile-prices">
-        {plans.map((plan) => {
-          const title =
-            locale === 'cs'
-              ? String(plan.title_cs ?? '')
-              : locale === 'de'
-                ? String(plan.title_de ?? plan.title_en ?? '')
-                : locale === 'uk'
-                  ? String(plan.title_uk ?? plan.title_en ?? '')
-                  : String(plan.title_en ?? '');
-          const isPopular = Boolean(plan.is_popular);
+    <div className="profile-mini-block">
+      <div className="profile-mini-label-row">
+        <span className="profile-mini-label">{LABEL[locale] ?? 'Pricing'}</span>
+        <Link href="/cenik" className="profile-mini-action">{LINK[locale] ?? 'Full pricing'} →</Link>
+      </div>
+      <div className="profile-mini-chips">
+        {plans.map((p) => {
+          const pop = Boolean(p.is_popular);
+          const price = Number(p.price).toLocaleString(locale === 'cs' ? 'cs-CZ' : 'en-GB');
           return (
-            <div
-              key={String(plan.id)}
-              className={`profile-price-tile${isPopular ? ' featured' : ''}`}
-            >
-              <div className="profile-price-tile-time">{String(plan.duration)} min</div>
-              <div className="profile-price-tile-name">{title}</div>
-              <div className="profile-price-tile-cost">
-                {formatPrice(Number(plan.price))}
-              </div>
-            </div>
+            <span key={String(p.id)} className={`mini-chip mini-chip-pricing${pop ? ' mini-chip-pricing-pop' : ''}`}>
+              <span className="mini-chip-dur">{String(p.duration)} min</span>
+              <span className="mini-chip-price">{price} {cur}</span>
+            </span>
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }

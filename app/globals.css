@@ -4712,43 +4712,6 @@ html.lightbox-active .profile-sticky-bar-desktop {
 }
 
 /* Pricing */
-.profile-prices {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-@media (max-width: 540px) { .profile-prices { grid-template-columns: 1fr 1fr; } }
-.profile-price-tile {
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-line-mid);
-  border-radius: 12px;
-  padding: 18px 14px;
-  text-align: center;
-}
-.profile-price-tile.featured {
-  background: var(--color-bg-elev);
-  border-color: var(--color-coral);
-}
-.profile-price-tile-time {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-text-muted);
-  margin-bottom: 4px;
-}
-.profile-price-tile-name {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-.profile-price-tile-cost {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--color-coral);
-}
-
 /* Reviews */
 .review-card-list {
   display: flex;
@@ -9973,12 +9936,26 @@ body {
 .profile-sticky-bar-desktop {
   position: sticky;
   bottom: 0;
-  background: var(--color-bg-card);
-  border-top: 1px solid var(--color-line-mid);
-  padding: 14px 0;
+  background: rgba(28, 20, 32, 0.92);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 12px 0;
   margin-top: 0;
   z-index: 20;
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.3);
+}
+.sticky-price-from {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-coral);
+  white-space: nowrap;
+}
+/* WhatsApp as primary CTA */
+.profile-sticky-actions .btn-whatsapp {
+  padding: 9px 20px;
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(37, 211, 102, 0.2);
 }
 .profile-sticky-inner {
   display: flex;
@@ -10002,6 +9979,14 @@ body {
   border-radius: 50%;
   animation: pulse-green 2s infinite;
   flex-shrink: 0;
+}
+.profile-sticky-info .sticky-dot-later {
+  background: #f59e0b;
+  animation: none;
+}
+.profile-sticky-info .sticky-status-off {
+  color: var(--color-text-muted);
+  font-style: italic;
 }
 .profile-sticky-actions {
   display: flex;
@@ -10463,6 +10448,37 @@ body {
 .mini-chip-wardrobe .mini-chip-dot {
   color: #c084fc;
   font-weight: 700;
+}
+
+/* Pricing chips (compact inline pricing in profile) */
+.mini-chip-pricing {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 14px;
+  min-width: 72px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--color-line-mid);
+}
+.mini-chip-pricing-pop {
+  border-color: rgba(242, 125, 141, 0.35);
+  background: rgba(242, 125, 141, 0.06);
+}
+.mini-chip-dur {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.mini-chip-price {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.mini-chip-pricing-pop .mini-chip-price {
+  color: var(--color-coral);
 }
 
 /* Programs mini grid */

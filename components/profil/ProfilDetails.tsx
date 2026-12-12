@@ -5,6 +5,7 @@ import type { ServiceRow } from '@/lib/queries';
 import { photoUrl } from '@/lib/photoUrl';
 import { translateLocation } from '@/lib/utils';
 import { parseList } from '@/lib/parse-list';
+import ProfilPricing from './ProfilPricing';
 
 interface Girl {
   id: unknown;
@@ -97,7 +98,7 @@ interface ProfilDetailsProps {
   shiftTo: string | null;
   shiftStatus?: 'working' | 'later' | 'off';
   services?: ServiceRow[];
-  plans?: { id: unknown; duration: unknown; price: unknown }[];
+  plans?: { id: unknown; duration: unknown; price: unknown; is_popular?: unknown }[];
   altDistricts?: string[];
   scheduleLocation?: string | null;
   scheduleLocationSlug?: string | null;
@@ -407,6 +408,13 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
             <span className="ig-legend-item"><span className="ig-legend-check">✓</span> {locale === 'cs' ? 'V ceně' : locale === 'de' ? 'Inklusive' : locale === 'uk' ? 'Включено' : 'Included'}</span>
             <span className="ig-legend-item"><span className="ig-legend-emoji">💬</span> {locale === 'cs' ? 'Extra po vzájemné sympatii' : locale === 'de' ? 'Extra nach gegenseitiger Sympathie' : locale === 'uk' ? 'Додатково за взаємною симпатією' : 'Extra by mutual sympathy'}</span>
           </div>
+        </div>
+      )}
+
+      {/* Ceník — compact chips (desktop only) */}
+      {plans.length > 0 && (
+        <div className="profile-desktop-only">
+          <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown }[]} locale={locale} />
         </div>
       )}
 

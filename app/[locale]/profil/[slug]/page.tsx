@@ -24,7 +24,6 @@ import ProfilHero from '@/components/profil/ProfilHero';
 import ProfilDetails from '@/components/profil/ProfilDetails';
 import ProfilGallery from '@/components/profil/ProfilGallery';
 import ProfilServices from '@/components/profil/ProfilServices';
-import ProfilPricing from '@/components/profil/ProfilPricing';
 import ProfilReviews from '@/components/profil/ProfilReviews';
 import ProfilStickyCta from '@/components/profil/ProfilStickyCta';
 import VipGate from '@/components/profil/VipGate';
@@ -244,6 +243,9 @@ export default async function ProfilPage({ params, searchParams }: Props) {
   const photoTyped = photos as unknown as PhotoRow[];
   const reviewTyped = reviews as unknown as ReviewRow[];
   const planTyped = plans as unknown as PlanRow[];
+  const minPrice = planTyped.length > 0
+    ? Math.min(...planTyped.map(p => Number(p.price)))
+    : null;
   const girlTyped = girlWithStats as unknown as GirlRow;
   const servicesTyped = services as ServiceRow[];
 
@@ -423,7 +425,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
               shiftTo={todaySchedule.shiftTo}
               shiftStatus={todaySchedule.status}
               services={servicesTyped}
-              plans={planTyped as { id: unknown; duration: unknown; price: unknown }[]}
+              plans={planTyped as { id: unknown; duration: unknown; price: unknown; is_popular?: unknown }[]}
               altDistricts={[]}
               scheduleLocation={todaySchedule.scheduleLocation}
               scheduleLocationSlug={todaySchedule.scheduleLocationSlug}
@@ -483,6 +485,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
         locale={locale}
         scheduleLocation={todaySchedule.scheduleLocation}
         girlType={String((girl as unknown as Record<string, unknown>).girl_type ?? 'apartment')}
+        minPrice={minPrice}
       />
     </main>
   );

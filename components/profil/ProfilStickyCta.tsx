@@ -18,16 +18,17 @@ interface ProfilStickyCtaProps {
   locale?: string;
   scheduleLocation?: string | null;
   girlType?: string;
+  minPrice?: number | null;
 }
 
-const STICKY_LABELS: Record<string, { today: string; later: string; appt: string }> = {
-  cs: { today: 'Dnes', later: 'Později', appt: 'Dnes — domluva' },
-  en: { today: 'Today', later: 'Later', appt: 'Today — by appointment' },
-  de: { today: 'Heute', later: 'Später', appt: 'Heute — nach Absprache' },
-  uk: { today: 'Сьогодні', later: 'Пізніше', appt: 'Сьогодні — за домовленістю' },
+const STICKY_LABELS: Record<string, { today: string; later: string; off: string }> = {
+  cs: { today: 'Dnes', later: 'Později', off: 'Dnes nepracuje' },
+  en: { today: 'Today', later: 'Later', off: 'Not available today' },
+  de: { today: 'Heute', later: 'Später', off: 'Heute nicht verfügbar' },
+  uk: { today: 'Сьогодні', later: 'Пізніше', off: 'Сьогодні не працює' },
 };
 
-export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shiftStatus = 'off', locale = 'cs', scheduleLocation, girlType = 'apartment' }: ProfilStickyCtaProps) {
+export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shiftStatus = 'off', locale = 'cs', scheduleLocation, girlType = 'apartment', minPrice }: ProfilStickyCtaProps) {
   const name = String(girl.name ?? '');
   const age = String(girl.age ?? '');
   const phone = girl.phone ? String(girl.phone) : null;
@@ -52,18 +53,28 @@ export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shif
     <div className="profile-sticky-bar-desktop">
       <div className="container profile-sticky-inner">
         <div className="profile-sticky-info">
-          <span className="sticky-dot" />
+          {shiftStatus !== 'off' && <span className={`sticky-dot${shiftStatus === 'later' ? ' sticky-dot-later' : ''}`} />}
           <strong>{name}</strong>
           <span>·</span>
           <span>{age}</span>
           <span>·</span>
-          {district && <><span>{district}</span><span>·</span></>}
-          <span>{(() => {
-            const L = STICKY_LABELS[locale] ?? STICKY_LABELS.en;
-            if (shiftStatus === 'working' && shiftFrom && shiftTo) return `${L.today} ${shiftFrom}–${shiftTo}`;
-            if (shiftStatus === 'later' && shiftFrom) return `${L.later} ${shiftFrom}`;
-            return L.appt;
-          })()}</span>
+          {district && <><span>{district}</span>{shiftStatus !== 'off' && <span>·</span>}</>}
+          {shiftStatus !== 'off' && (
+            <span>{(() => {
+              const L = STICKY_LABELS[locale] ?? STICKY_LABELS.en;
+              if (shiftStatus === 'working' && shiftFrom && shiftTo) return `${L.today} ${shiftFrom}–${shiftTo}`;
+              if (shiftStatus === 'later' && shiftFrom) return `${L.later} ${shiftFrom}`;
+              return '';
+            })()}</span>
+          )}
+          {minPrice != null && (
+            <span className="sticky-price-from">
+              {locale === 'cs' ? `od ${minPrice.toLocaleString('cs-CZ')} Kč`
+                : locale === 'de' ? `ab ${minPrice.toLocaleString('de-DE')} CZK`
+                : locale === 'uk' ? `від ${minPrice.toLocaleString('uk-UA')} CZK`
+                : `from ${minPrice.toLocaleString('en-GB')} CZK`}
+            </span>
+          )}
         </div>
         <div className="profile-sticky-actions">
           <a href={waUrl} className="btn btn-whatsapp">
