@@ -174,14 +174,15 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
 
       // Booking flow callbacks (bk_*) — handle directly, no Claude API
       if (data.startsWith('bk_')) {
-        // Remove inline keyboard from clicked message (prevents re-clicks)
         const msgId = cq.message?.message_id;
-        if (msgId) {
+        // For slot_no, we edit the message in-place (offerSlot handles it)
+        // For other callbacks, remove inline keyboard to prevent re-clicks
+        if (msgId && !data.startsWith('bk_slot_no:')) {
           editMessageReplyMarkup(chatId, msgId).catch(() => {});
         }
 
         try {
-          const handled = await handleBookingCallback(chatId, data, cbLang);
+          const handled = await handleBookingCallback(chatId, data, cbLang, msgId);
           if (handled) {
             return {
               type: 'booking_callback',

@@ -1527,6 +1527,7 @@ export async function handleBookingCallback(
   chatId: string,
   callbackData: string,
   lang: Lang = 'cs',
+  msgId?: number,
 ): Promise<boolean> {
   // bk_day:{YYYY-MM-DD} — day selected from week overview
   if (callbackData.startsWith('bk_day:')) {
@@ -1678,7 +1679,7 @@ export async function handleBookingCallback(
       const idealNextMin = rh * 60 + rm + duration + BREAK_MINUTES;
       const idealNext = `${String(Math.floor(idealNextMin / 60)).padStart(2, '0')}:${String(idealNextMin % 60).padStart(2, '0')}`;
       const nextIndex = slots.findIndex((s) => s >= idealNext);
-      await offerSlot(chatId, sessionId, draft.girlName, draft.date, slots, nextIndex >= 0 ? nextIndex : slots.length, lang, draft.girlId);
+      await offerSlot(chatId, sessionId, draft.girlName, draft.date, slots, nextIndex >= 0 ? nextIndex : slots.length, lang, draft.girlId, msgId);
       return true;
     }
   }
