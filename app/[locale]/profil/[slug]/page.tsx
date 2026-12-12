@@ -16,7 +16,7 @@ import {
   wasGirlSlugRemoved,
   type ServiceRow,
 } from '@/lib/queries';
-import { photoUrl, photoUrlOriginal } from '@/lib/photoUrl';
+import { photoUrl, photoUrlOriginal, photoUrlOg } from '@/lib/photoUrl';
 import { getCurrentUser } from '@/lib/auth';
 import { profilePersonJsonLd, breadcrumbListJsonLd } from '@/lib/seo/jsonld';
 import { getProfileCanonical, getProfileAlternates, ogLocale, localeHref } from '@/lib/seo/meta';
@@ -125,7 +125,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Primary photo for OG image
   const photos = await getPhotosForGirl(Number(girl.id)).catch(() => []);
   const primaryPhoto = photos.find((p) => p.is_primary) ?? photos[0];
-  const primaryPhotoUrl = primaryPhoto?.url ? photoUrlOriginal(String(primaryPhoto.url)) : null;
+  const primaryPhotoUrl = primaryPhoto?.url ? photoUrlOg(String(primaryPhoto.url)) : null;
 
   return applyDBOverride(`/${locale}/profil/${slug}`, {
     // Same double-brand as the service pages: the girls' meta titles already

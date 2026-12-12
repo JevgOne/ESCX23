@@ -35,12 +35,25 @@ export function photoUrl(raw: string | null | undefined, displayWidth: number = 
 }
 
 /**
- * Unoptimized absolute URL — for OG images, JSON-LD and sitemaps, which are all
+ * Unoptimized absolute URL — for JSON-LD and sitemaps, which are all
  * fetched directly by external crawlers/servers rather than the user's browser.
  */
 export function photoUrlOriginal(raw: string | null | undefined): string {
   if (!raw) return PLACEHOLDER;
   return toAbsolute(raw);
+}
+
+/**
+ * OG image URL — routes through Next.js image optimizer so WebP sources
+ * get served as JPEG to crawlers (WhatsApp/Telegram/Facebook often reject WebP).
+ * Returns an absolute URL at 1200px width.
+ */
+export function photoUrlOg(raw: string | null | undefined): string {
+  if (!raw) return PLACEHOLDER;
+  const absolute = toAbsolute(raw);
+  if (absolute.startsWith('https://placehold.co/')) return absolute;
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.lovelygirls.cz';
+  return `${base.replace(/\/$/, '')}/_next/image?url=${encodeURIComponent(absolute)}&w=1200&q=80`;
 }
 
 /**
