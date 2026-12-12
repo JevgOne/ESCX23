@@ -411,13 +411,6 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         </div>
       )}
 
-      {/* Ceník — compact chips (desktop only) */}
-      {plans.length > 0 && (
-        <div className="profile-desktop-only">
-          <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown }[]} locale={locale} />
-        </div>
-      )}
-
       {/* Styl & Šatník — from DB (desktop only, mobile has it in ProfilHero) */}
       {(() => {
         if (!styleWardrobe) return null;
@@ -501,6 +494,13 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
           </div>
         );
       })()}
+
+      {/* Ceník — premium card (desktop only) */}
+      {plans.length > 0 && (
+        <div className="profile-desktop-only">
+          <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} />
+        </div>
+      )}
 
       {hashtags.length > 0 && (
         <div className="profile-hashtags-visible">
