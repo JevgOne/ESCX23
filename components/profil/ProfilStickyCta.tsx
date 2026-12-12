@@ -18,7 +18,6 @@ interface ProfilStickyCtaProps {
   locale?: string;
   scheduleLocation?: string | null;
   girlType?: string;
-  minPrice?: number | null;
 }
 
 const STICKY_LABELS: Record<string, { today: string; later: string; off: string }> = {
@@ -28,7 +27,7 @@ const STICKY_LABELS: Record<string, { today: string; later: string; off: string 
   uk: { today: 'Сьогодні', later: 'Пізніше', off: 'Сьогодні не працює' },
 };
 
-export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shiftStatus = 'off', locale = 'cs', scheduleLocation, girlType = 'apartment', minPrice }: ProfilStickyCtaProps) {
+export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shiftStatus = 'off', locale = 'cs', scheduleLocation, girlType = 'apartment' }: ProfilStickyCtaProps) {
   const name = String(girl.name ?? '');
   const age = String(girl.age ?? '');
   const phone = girl.phone ? String(girl.phone) : null;
@@ -66,14 +65,6 @@ export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shif
               if (shiftStatus === 'later' && shiftFrom) return `${L.later} ${shiftFrom}`;
               return '';
             })()}</span>
-          )}
-          {minPrice != null && (
-            <span className="sticky-price-from">
-              {locale === 'cs' ? `od ${minPrice.toLocaleString('cs-CZ')} Kč`
-                : locale === 'de' ? `ab ${minPrice.toLocaleString('de-DE')} CZK`
-                : locale === 'uk' ? `від ${minPrice.toLocaleString('uk-UA')} CZK`
-                : `from ${minPrice.toLocaleString('en-GB')} CZK`}
-            </span>
           )}
         </div>
         <div className="profile-sticky-actions">

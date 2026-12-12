@@ -495,13 +495,6 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         );
       })()}
 
-      {/* Ceník — premium card (desktop only) */}
-      {plans.length > 0 && (
-        <div className="profile-desktop-only">
-          <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} />
-        </div>
-      )}
-
       {hashtags.length > 0 && (
         <div className="profile-hashtags-visible">
           {hashtags.map((tag) => (
@@ -510,6 +503,11 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
             </NextLink>
           ))}
         </div>
+      )}
+
+      {/* Ceník — clean rows, desktop + mobile */}
+      {plans.length > 0 && (
+        <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} />
       )}
 
     </div>

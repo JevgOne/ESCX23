@@ -485,7 +485,6 @@ export default async function ProfilPage({ params, searchParams }: Props) {
         locale={locale}
         scheduleLocation={todaySchedule.scheduleLocation}
         girlType={String((girl as unknown as Record<string, unknown>).girl_type ?? 'apartment')}
-        minPrice={minPrice}
       />
     </main>
   );
