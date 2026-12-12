@@ -211,11 +211,13 @@ export default async function ProfilPage({ params, searchParams }: Props) {
 
   const isPaused = String((girl as Record<string, unknown>).status ?? '') === 'inactive';
   const badgeType = String((girl as Record<string, unknown>).badge_type ?? '');
-  const girlIsNew = badgeType === 'new' || (() => {
+  const girlIsNew = (() => {
     const g = girl as Record<string, unknown>;
+    const createdAt = g.created_at ? new Date(String(g.created_at)).getTime() : 0;
+    const isRecent = createdAt > 0 && Date.now() - createdAt < 30 * 24 * 60 * 60 * 1000;
+    if (badgeType === 'new') return isRecent;
     if (Number(g.is_new) !== 1) return false;
-    if (!g.created_at) return true;
-    return Date.now() - new Date(String(g.created_at)).getTime() < 14 * 24 * 60 * 60 * 1000;
+    return isRecent || !g.created_at;
   })();
 
   // The summary must agree with the reviews actually listed below it, so both come
