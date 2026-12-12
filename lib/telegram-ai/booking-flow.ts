@@ -16,7 +16,7 @@
  */
 
 import { db } from '../db';
-import { sendMessage } from '../telegram';
+import { sendMessage, editMessageText } from '../telegram';
 import { buildClientContext } from './context';
 import { logAudit } from '../audit';
 import { createBookingNotification } from '../booking-notifications';
@@ -305,36 +305,43 @@ async function offerSlot(
   index: number,
   lang: Lang = 'cs',
   girlId?: number,
+  editMessageId?: number,
 ): Promise<void> {
   if (index >= slots.length) {
-    const msgOpts = girlId ? {
-      replyMarkup: {
-        inline_keyboard: [[
-          { text: t(lang, 'btn.notify_me'), callback_data: `bk_interest:${girlId}:${date}` },
-        ]],
-      },
-    } : undefined;
-    await sendMessage(chatId, t(lang, 'flow.no_more_slots', { name: girlName }), msgOpts);
+    const noMoreMsg = t(lang, 'flow.no_more_slots', { name: girlName });
+    const noMoreMarkup = girlId ? {
+      inline_keyboard: [[
+        { text: t(lang, 'btn.notify_me'), callback_data: `bk_interest:${girlId}:${date}` },
+      ]],
+    } : { inline_keyboard: [] };
+    if (editMessageId) {
+      await editMessageText(chatId, editMessageId, noMoreMsg, 'HTML', noMoreMarkup);
+    } else {
+      await sendMessage(chatId, noMoreMsg, { replyMarkup: noMoreMarkup });
+    }
     await expireDraft(sessionId);
     return;
   }
 
   const time = slots[index];
   const msg = `\u23F0 <b>${girlName}</b> — ${formatDate(date, lang)} ${t(lang, 'flow.slot_offer_at')} <b>${time}</b>. ${t(lang, 'flow.slot_offer_want')}`;
-  await sendMessage(chatId, msg, {
-    replyMarkup: {
-      inline_keyboard: [
-        [
-          { text: t(lang, 'btn.yes'), callback_data: `bk_slot_yes:${sessionId}:${time}` },
-          { text: t(lang, 'btn.no_next'), callback_data: `bk_slot_no:${sessionId}:${time}` },
-        ],
-        [
-          { text: t(lang, 'btn.back'), callback_data: `bk_back:${sessionId}` },
-          { text: t(lang, 'btn.cancel'), callback_data: `bk_cancel:${sessionId}` },
-        ],
+  const markup = {
+    inline_keyboard: [
+      [
+        { text: t(lang, 'btn.yes'), callback_data: `bk_slot_yes:${sessionId}:${time}` },
+        { text: t(lang, 'btn.no_next'), callback_data: `bk_slot_no:${sessionId}:${time}` },
       ],
-    },
-  });
+      [
+        { text: t(lang, 'btn.back'), callback_data: `bk_back:${sessionId}` },
+        { text: t(lang, 'btn.cancel'), callback_data: `bk_cancel:${sessionId}` },
+      ],
+    ],
+  };
+  if (editMessageId) {
+    await editMessageText(chatId, editMessageId, msg, 'HTML', markup);
+  } else {
+    await sendMessage(chatId, msg, { replyMarkup: markup });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1662,9 +1669,15 @@ export async function handleBookingCallback(
         sql: `UPDATE booking_drafts SET start_time = NULL, end_time = NULL, updated_at = CURRENT_TIMESTAMP WHERE session_id = ?`,
         args: [sessionId],
       }).catch(() => {});
-      // Re-fetch fresh slots filtered by stored duration and find next one after the rejected time
-      const slots = await getAvailableSlots(draft.girlId, draft.date, draft.durationMinutes ?? undefined);
-      const nextIndex = slots.findIndex((s) => s > rejectedTime);
+      // Re-fetch fresh slots filtered by stored duration
+      const duration = draft.durationMinutes ?? 60;
+      const slots = await getAvailableSlots(draft.girlId, draft.date, duration);
+      // Skip to the first slot AFTER the rejected booking would end + break
+      // e.g., reject 10:00 for 60min → next at 11:15 (10:00 + 60 + 15min break)
+      const [rh, rm] = rejectedTime.split(':').map(Number);
+      const idealNextMin = rh * 60 + rm + duration + BREAK_MINUTES;
+      const idealNext = `${String(Math.floor(idealNextMin / 60)).padStart(2, '0')}:${String(idealNextMin % 60).padStart(2, '0')}`;
+      const nextIndex = slots.findIndex((s) => s >= idealNext);
       await offerSlot(chatId, sessionId, draft.girlName, draft.date, slots, nextIndex >= 0 ? nextIndex : slots.length, lang, draft.girlId);
       return true;
     }
@@ -2207,7 +2220,7 @@ function computeFreeSlots(
 
   const candidates = new Set<number>();
   const roundedShiftStart = Math.ceil(shiftStartMin / 15) * 15;
-  for (let m = roundedShiftStart; m < shiftEndMin; m += 30) {
+  for (let m = roundedShiftStart; m < shiftEndMin; m += 15) {
     candidates.add(m);
   }
   for (const b of sortedBlocked) {

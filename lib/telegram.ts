@@ -99,6 +99,7 @@ export async function editMessageText(
   messageId: number,
   text: string,
   parseMode = 'HTML',
+  replyMarkup?: unknown,
 ): Promise<boolean> {
   const res = await fetch(`${API}/editMessageText`, {
     method: 'POST',
@@ -108,6 +109,7 @@ export async function editMessageText(
       message_id: messageId,
       text,
       parse_mode: parseMode,
+      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
     }),
   });
   return res.ok;
