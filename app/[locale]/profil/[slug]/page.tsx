@@ -214,7 +214,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
   const girlIsNew = (() => {
     const g = girl as Record<string, unknown>;
     const createdAt = g.created_at ? new Date(String(g.created_at)).getTime() : 0;
-    const isRecent = createdAt > 0 && Date.now() - createdAt < 30 * 24 * 60 * 60 * 1000;
+    const isRecent = createdAt > 0 && Date.now() - createdAt < 14 * 24 * 60 * 60 * 1000;
     if (badgeType === 'new') return isRecent;
     if (Number(g.is_new) !== 1) return false;
     return isRecent || !g.created_at;
