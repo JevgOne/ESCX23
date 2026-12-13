@@ -522,7 +522,7 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         <div className="profile-hashtags-visible">
           {hashtags.map((tag) => (
             <NextLink key={tag} href={`${hashtagPath}/${tag}`} className="profile-hashtag-link">
-              #{tag}
+              <span className="hashtag-hash">#</span>{tag}
             </NextLink>
           ))}
         </div>
