@@ -10715,6 +10715,39 @@ body {
 .pricing-row-pop .pricing-row-dots {
   border-bottom-color: rgba(242, 125, 141, 0.2);
 }
+.pricing-row-book {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background 0.15s;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pricing-row-book:hover {
+  background: #2ee673;
+  color: #fff;
+}
+.pricing-row-book svg {
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  .pricing-row-book {
+    padding: 3px 6px;
+    font-size: 0;
+  }
+  .pricing-row-book svg {
+    width: 14px;
+    height: 14px;
+  }
+}
 
 /* Programs mini grid */
 .profile-programs-mini {

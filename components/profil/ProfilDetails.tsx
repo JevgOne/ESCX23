@@ -507,7 +507,7 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
 
       {/* Ceník — clean rows, desktop + mobile */}
       {plans.length > 0 && (
-        <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} />
+        <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} girlName={name} phone={phone} />
       )}
 
     </div>
