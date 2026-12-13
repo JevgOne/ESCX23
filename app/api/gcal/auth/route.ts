@@ -18,12 +18,14 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
+  const debug = url.searchParams.get('debug') === '1';
   const girlId = url.searchParams.get('girl_id');
   if (!girlId) {
     return NextResponse.json({ error: 'girl_id is required' }, { status: 400 });
   }
 
   const redirectTo = url.searchParams.get('redirect') ?? '/booking/settings';
+  const redirectUri = (process.env.GOOGLE_REDIRECT_URI ?? '').replace(/\\n|\n/g, '').trim();
 
   const state = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
@@ -55,6 +57,22 @@ export async function GET(request: Request) {
   }
 
   const authUrl = getGCalAuthUrl(state);
+
+  // Debug mode: return diagnostic JSON instead of redirecting
+  if (debug) {
+    return NextResponse.json({
+      ok: true,
+      user: { id: user.id, role: user.role, email: user.email },
+      clientIdPreview: clientId.substring(0, 20) + '...',
+      redirectUri,
+      redirectUriConfigured: !!redirectUri,
+      authUrlPreview: authUrl.substring(0, 150) + '...',
+      authUrlFull: authUrl,
+      girlId,
+      state: state.substring(0, 8) + '...',
+    });
+  }
+
   console.log('[gcal/auth] Redirecting to Google OAuth:', authUrl.substring(0, 100) + '...');
   return NextResponse.redirect(authUrl);
 }
