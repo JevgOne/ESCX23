@@ -689,6 +689,36 @@ async function runMigrations(client: Client) {
     await client.execute('ALTER TABLE bookings_v2 ADD COLUMN girl_confirmed_arrival_at DATETIME');
   } catch { /* OK — column already exists */ }
 
+  // Google Calendar event ID — links booking to GCal event for two-way sync
+  try {
+    await client.execute('ALTER TABLE bookings_v2 ADD COLUMN google_event_id TEXT');
+  } catch { /* OK — column already exists */ }
+
+  // Google Calendar sync tokens — for incremental sync per girl
+  try {
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS gcal_sync_state (
+        girl_id INTEGER NOT NULL UNIQUE,
+        sync_token TEXT,
+        watch_channel_id TEXT,
+        watch_resource_id TEXT,
+        watch_expires_at DATETIME,
+        last_sync_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (girl_id) REFERENCES girls(id) ON DELETE CASCADE
+      )
+    `);
+  } catch { /* OK */ }
+  // Add watch columns if table already exists
+  try {
+    await client.execute('ALTER TABLE gcal_sync_state ADD COLUMN watch_channel_id TEXT');
+  } catch { /* OK */ }
+  try {
+    await client.execute('ALTER TABLE gcal_sync_state ADD COLUMN watch_resource_id TEXT');
+  } catch { /* OK */ }
+  try {
+    await client.execute('ALTER TABLE gcal_sync_state ADD COLUMN watch_expires_at DATETIME');
+  } catch { /* OK */ }
+
   // Girl daily shift summary — tracks if morning TG summary was sent
   try {
     await client.execute(`

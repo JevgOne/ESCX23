@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { exchangeCodeForTokens } from '@/lib/gcal';
+import { exchangeCodeForTokens, watchCalendar } from '@/lib/gcal';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -57,6 +57,11 @@ export async function GET(request: Request) {
             scope = excluded.scope,
             updated_at = CURRENT_TIMESTAMP`,
     args: [girlId, userId, tokens.access_token, tokens.refresh_token, tokens.token_type, expiresAt, tokens.scope],
+  });
+
+  // Setup push notifications (webhook) for real-time sync
+  watchCalendar(tokens.access_token, girlId).catch((e) => {
+    console.error(`[gcal] Watch setup after OAuth failed for girl ${girlId}:`, e);
   });
 
   return NextResponse.redirect(new URL(`${redirectTo}?gcal=connected`, request.url));

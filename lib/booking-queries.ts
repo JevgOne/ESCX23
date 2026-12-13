@@ -89,6 +89,7 @@ export async function getCalendarGirls(date: string): Promise<CalendarGirl[]> {
       WHERE g.status = 'active'
       ORDER BY
         CASE WHEN gs.start_time IS NOT NULL AND (se.exception_type IS NULL OR se.exception_type != 'unavailable') THEN 0 ELSE 1 END,
+        COALESCE(se.start_time, gs.start_time, '23:59'),
         g.name
     `,
     args: [dayOfWeek, date, date],

@@ -1,0 +1,178 @@
+import { NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { getValidAccessTokenByGirl, incrementalSync, watchCalendar } from '@/lib/gcal';
+import { getPragueNow } from '@/lib/date-utils';
+
+/**
+ * Cron: every 15 minutes.
+ * Syncs Google Calendar → our system for all girls with connected GCal.
+ *
+ * Uses incremental sync (syncToken) to only fetch changed events.
+ * New events in GCal that don't match an existing booking → create booking.
+ * Deleted events in GCal that have a matching booking → cancel booking.
+ */
+export async function GET(request: Request) {
+  const auth = request.headers.get('authorization');
+  if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
+    return new NextResponse('Unauthorized', { status: 401 });
+  }
+
+  const now = getPragueNow();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  let synced = 0;
+  let eventsCreated = 0;
+  let eventsCancelled = 0;
+  let errors = 0;
+
+  try {
+    // Get all girls with Google Calendar connected
+    const girls = await db.execute({
+      sql: `SELECT gct.girl_id, g.name AS girl_name,
+                   gss.sync_token
+            FROM google_calendar_tokens gct
+            JOIN girls g ON g.id = gct.girl_id AND g.status = 'active'
+            LEFT JOIN gcal_sync_state gss ON gss.girl_id = gct.girl_id`,
+      args: [],
+    });
+
+    for (const row of girls.rows) {
+      const girlId = Number(row.girl_id);
+      const girlName = String(row.girl_name);
+      const syncToken = row.sync_token ? String(row.sync_token) : null;
+
+      try {
+        const accessToken = await getValidAccessTokenByGirl(girlId);
+        if (!accessToken) continue;
+
+        const result = await incrementalSync(accessToken, syncToken);
+
+        // Process new/updated events
+        for (const event of result.events) {
+          if (event.allDay) continue; // Skip all-day events
+
+          // Check if this event already exists as a booking
+          const existing = await db.execute({
+            sql: `SELECT id FROM bookings_v2 WHERE google_event_id = ? LIMIT 1`,
+            args: [event.id],
+          });
+
+          if (existing.rows.length > 0) {
+            // Event already linked — update if needed (time change)
+            const bookingId = Number(existing.rows[0].id);
+            const startDate = event.start.substring(0, 10);
+            const startTime = event.start.substring(11, 16);
+            const endTime = event.end.substring(11, 16);
+
+            await db.execute({
+              sql: `UPDATE bookings_v2 SET date = ?, start_time = ?, end_time = ?,
+                                          updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ? AND (date != ? OR start_time != ? OR end_time != ?)`,
+              args: [startDate, startTime, endTime, bookingId, startDate, startTime, endTime],
+            });
+            continue;
+          }
+
+          // New event from Google Calendar — create booking
+          const startDate = event.start.substring(0, 10);
+          if (startDate < todayStr) continue; // Skip past events
+
+          const startTime = event.start.substring(11, 16);
+          const endTime = event.end.substring(11, 16);
+          const [sh, sm] = startTime.split(':').map(Number);
+          const [eh, em] = endTime.split(':').map(Number);
+          const durationMinutes = (eh * 60 + em) - (sh * 60 + sm);
+          if (durationMinutes <= 0 || durationMinutes > 300) continue; // Skip invalid
+
+          // Extract client name from event summary
+          const clientName = event.summary
+            .replace(/^Rezervace:\s*/i, '')
+            .replace(/^Booking:\s*/i, '')
+            .trim() || 'Google Calendar';
+
+          // Create booking from GCal event
+          await db.execute({
+            sql: `INSERT INTO bookings_v2 (
+                    girl_id, date, start_time, end_time, duration_minutes,
+                    status, booking_type, channel, google_event_id,
+                    notes, created_at, updated_at
+                  ) VALUES (?, ?, ?, ?, ?, 'confirmed', 'standard', 'gcal', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+            args: [
+              girlId, startDate, startTime, endTime, durationMinutes,
+              event.id,
+              `Z Google Calendar: ${clientName}`,
+            ],
+          });
+
+          eventsCreated++;
+          console.log(`[gcal-sync] Created booking from GCal: ${girlName}, ${startDate} ${startTime}-${endTime} "${event.summary}"`);
+        }
+
+        // Process deleted events
+        for (const deletedId of result.deletedIds) {
+          const existing = await db.execute({
+            sql: `SELECT id, status FROM bookings_v2 WHERE google_event_id = ? AND status IN ('pending', 'confirmed') LIMIT 1`,
+            args: [deletedId],
+          });
+
+          if (existing.rows.length > 0) {
+            const bookingId = Number(existing.rows[0].id);
+            await db.execute({
+              sql: `UPDATE bookings_v2 SET status = 'cancelled_client',
+                                          cancel_reason = 'Smazano z Google Calendar',
+                                          cancelled_at = CURRENT_TIMESTAMP,
+                                          updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?`,
+              args: [bookingId],
+            });
+            eventsCancelled++;
+            console.log(`[gcal-sync] Cancelled booking #${bookingId} (GCal event deleted)`);
+          }
+        }
+
+        // Save sync token
+        if (result.nextSyncToken) {
+          await db.execute({
+            sql: `INSERT INTO gcal_sync_state (girl_id, sync_token, last_sync_at)
+                  VALUES (?, ?, CURRENT_TIMESTAMP)
+                  ON CONFLICT(girl_id) DO UPDATE SET
+                    sync_token = excluded.sync_token,
+                    last_sync_at = CURRENT_TIMESTAMP`,
+            args: [girlId, result.nextSyncToken],
+          });
+        }
+
+        synced++;
+      } catch (e) {
+        console.error(`[gcal-sync] Error syncing girl ${girlName} (${girlId}):`, e);
+        errors++;
+      }
+    }
+    // Renew expiring watches (Google watch max ~7 days)
+    const expiringWatches = await db.execute({
+      sql: `SELECT gss.girl_id FROM gcal_sync_state gss
+            JOIN google_calendar_tokens gct ON gct.girl_id = gss.girl_id
+            WHERE gss.watch_expires_at IS NULL
+               OR gss.watch_expires_at < datetime('now', '+1 day')`,
+      args: [],
+    });
+
+    for (const row of expiringWatches.rows) {
+      const gId = Number(row.girl_id);
+      const token = await getValidAccessTokenByGirl(gId);
+      if (token) {
+        await watchCalendar(token, gId).catch(() => {});
+      }
+    }
+  } catch (e) {
+    console.error('[gcal-sync] Fatal error:', e);
+    return NextResponse.json({ success: false, error: String(e) }, { status: 500 });
+  }
+
+  return NextResponse.json({
+    success: true,
+    synced,
+    eventsCreated,
+    eventsCancelled,
+    errors,
+  });
+}

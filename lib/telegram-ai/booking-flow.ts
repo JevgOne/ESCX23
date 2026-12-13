@@ -25,6 +25,7 @@ import { safeEncrypt, hashForSearch } from '../crypto';
 import { type Lang, t } from '../telegram-i18n';
 import type { ClientContext } from './types';
 import { getPragueNow, getPragueToday } from '../date-utils';
+import { pushBookingToGCal } from '../gcal';
 
 const BREAK_MINUTES = 15; // 15-min break between bookings (global default)
 
@@ -810,6 +811,17 @@ export async function handleConfirm(
   db.execute({
     sql: `INSERT INTO booking_reminders (booking_id, chat_id, booking_code, send_at) VALUES (?, ?, ?, ?)`,
     args: [bookingId, chatId, bookingCode, sendAt],
+  }).catch(() => {});
+
+  // Push to girl's Google Calendar (if connected)
+  pushBookingToGCal({
+    girlId: draft.girlId,
+    bookingId,
+    clientNickname,
+    date: draft.date,
+    startTime: draft.startTime,
+    endTime: draft.endTime!,
+    durationMinutes: draft.durationMinutes!,
   }).catch(() => {});
 }
 

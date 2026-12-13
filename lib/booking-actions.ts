@@ -452,6 +452,19 @@ export async function createBooking(input: CreateBookingInput): Promise<{ id: nu
     }
   }).catch(() => {});
 
+  // Push to girl's Google Calendar (if connected)
+  import('./gcal').then(({ pushBookingToGCal }) => {
+    pushBookingToGCal({
+      girlId: input.girlId,
+      bookingId,
+      clientNickname: clientName,
+      date: input.date,
+      startTime: input.startTime,
+      endTime,
+      durationMinutes: input.durationMinutes,
+    }).catch(() => {});
+  }).catch(() => {});
+
   return { id: bookingId };
 }
 
@@ -632,6 +645,13 @@ export async function updateBookingStatus(
     sql: `UPDATE bookings_v2 SET ${setClauses.join(', ')} WHERE id = ?`,
     args,
   });
+
+  // Remove from Google Calendar when booking is cancelled
+  if (['cancelled_client', 'cancelled_girl', 'declined'].includes(newStatus)) {
+    import('./gcal').then(({ removeBookingFromGCal }) => {
+      removeBookingFromGCal(bookingId).catch(() => {});
+    }).catch(() => {});
+  }
 
   if (newStatus === 'no_show') {
     const clientId = Number(booking.client_id);

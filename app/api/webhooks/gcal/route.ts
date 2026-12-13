@@ -1,0 +1,135 @@
+import { NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { getValidAccessTokenByGirl, incrementalSync } from '@/lib/gcal';
+import { getPragueNow } from '@/lib/date-utils';
+
+/**
+ * Google Calendar Push Notification webhook.
+ * Google sends POST here when a watched calendar changes.
+ * Headers: X-Goog-Channel-ID, X-Goog-Resource-ID, X-Goog-Resource-State
+ *
+ * On receiving a notification, we do an incremental sync for the affected girl.
+ */
+export async function POST(request: Request) {
+  const channelId = request.headers.get('x-goog-channel-id') ?? '';
+  const resourceState = request.headers.get('x-goog-resource-state') ?? '';
+
+  // Ignore sync notifications (initial setup confirmation)
+  if (resourceState === 'sync') {
+    return new NextResponse('OK', { status: 200 });
+  }
+
+  // Channel ID format: gcal-girl-{girlId}
+  const match = channelId.match(/^gcal-girl-(\d+)$/);
+  if (!match) {
+    return new NextResponse('Unknown channel', { status: 200 });
+  }
+
+  const girlId = Number(match[1]);
+  const now = getPragueNow();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  try {
+    const accessToken = await getValidAccessTokenByGirl(girlId);
+    if (!accessToken) {
+      return new NextResponse('No token', { status: 200 });
+    }
+
+    // Get sync token
+    const syncState = await db.execute({
+      sql: `SELECT sync_token FROM gcal_sync_state WHERE girl_id = ?`,
+      args: [girlId],
+    });
+    const syncToken = syncState.rows[0]?.sync_token ? String(syncState.rows[0].sync_token) : null;
+
+    const result = await incrementalSync(accessToken, syncToken);
+
+    // Process new/updated events
+    for (const event of result.events) {
+      if (event.allDay) continue;
+
+      const existing = await db.execute({
+        sql: `SELECT id FROM bookings_v2 WHERE google_event_id = ? LIMIT 1`,
+        args: [event.id],
+      });
+
+      if (existing.rows.length > 0) {
+        // Update existing booking time if changed
+        const bookingId = Number(existing.rows[0].id);
+        const startDate = event.start.substring(0, 10);
+        const startTime = event.start.substring(11, 16);
+        const endTime = event.end.substring(11, 16);
+
+        await db.execute({
+          sql: `UPDATE bookings_v2 SET date = ?, start_time = ?, end_time = ?,
+                                      updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND (date != ? OR start_time != ? OR end_time != ?)`,
+          args: [startDate, startTime, endTime, bookingId, startDate, startTime, endTime],
+        });
+        continue;
+      }
+
+      // New event — create booking
+      const startDate = event.start.substring(0, 10);
+      if (startDate < todayStr) continue;
+
+      const startTime = event.start.substring(11, 16);
+      const endTime = event.end.substring(11, 16);
+      const [sh, sm] = startTime.split(':').map(Number);
+      const [eh, em] = endTime.split(':').map(Number);
+      const durationMinutes = (eh * 60 + em) - (sh * 60 + sm);
+      if (durationMinutes <= 0 || durationMinutes > 300) continue;
+
+      const clientName = event.summary
+        .replace(/^Rezervace:\s*/i, '')
+        .replace(/^Booking:\s*/i, '')
+        .trim() || 'Google Calendar';
+
+      await db.execute({
+        sql: `INSERT INTO bookings_v2 (
+                girl_id, date, start_time, end_time, duration_minutes,
+                status, booking_type, channel, google_event_id,
+                notes, created_at, updated_at
+              ) VALUES (?, ?, ?, ?, ?, 'confirmed', 'standard', 'gcal', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+        args: [girlId, startDate, startTime, endTime, durationMinutes, event.id, `Z Google Calendar: ${clientName}`],
+      });
+
+      console.log(`[gcal-webhook] Created booking: girl ${girlId}, ${startDate} ${startTime}-${endTime} "${event.summary}"`);
+    }
+
+    // Process deleted events
+    for (const deletedId of result.deletedIds) {
+      const existing = await db.execute({
+        sql: `SELECT id FROM bookings_v2 WHERE google_event_id = ? AND status IN ('pending', 'confirmed') LIMIT 1`,
+        args: [deletedId],
+      });
+
+      if (existing.rows.length > 0) {
+        await db.execute({
+          sql: `UPDATE bookings_v2 SET status = 'cancelled_client',
+                                      cancel_reason = 'Smazano z Google Calendar',
+                                      cancelled_at = CURRENT_TIMESTAMP,
+                                      updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?`,
+          args: [Number(existing.rows[0].id)],
+        });
+      }
+    }
+
+    // Save sync token
+    if (result.nextSyncToken) {
+      await db.execute({
+        sql: `INSERT INTO gcal_sync_state (girl_id, sync_token, last_sync_at)
+              VALUES (?, ?, CURRENT_TIMESTAMP)
+              ON CONFLICT(girl_id) DO UPDATE SET
+                sync_token = excluded.sync_token,
+                last_sync_at = CURRENT_TIMESTAMP`,
+        args: [girlId, result.nextSyncToken],
+      });
+    }
+  } catch (e) {
+    console.error(`[gcal-webhook] Error syncing girl ${girlId}:`, e);
+  }
+
+  return new NextResponse('OK', { status: 200 });
+}
