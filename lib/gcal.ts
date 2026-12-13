@@ -180,7 +180,33 @@ export async function listCalendars(accessToken: string): Promise<GCalCalendarIn
 // --- Token management (shared account) ---
 
 export async function getSharedAccessToken(): Promise<{ token: string; userId: number } | null> {
-  // Get the first available token (shared Google account)
+  // Try new gcal_shared_token table first (no FK issues)
+  try {
+    const shared = await db.execute({
+      sql: `SELECT user_id, access_token, refresh_token, expires_at FROM gcal_shared_token WHERE id = 1`,
+      args: [],
+    });
+    if (shared.rows.length > 0) {
+      const row = shared.rows[0];
+      const userId = Number(row.user_id);
+      const expiresAt = new Date(String(row.expires_at));
+      if (expiresAt.getTime() > Date.now() + 5 * 60 * 1000) {
+        return { token: String(row.access_token), userId };
+      }
+      // Refresh
+      try {
+        const refreshed = await refreshAccessToken(String(row.refresh_token));
+        const newExpiresAt = new Date(Date.now() + refreshed.expires_in * 1000).toISOString();
+        await db.execute({
+          sql: `UPDATE gcal_shared_token SET access_token = ?, expires_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1`,
+          args: [refreshed.access_token, newExpiresAt],
+        });
+        return { token: refreshed.access_token, userId };
+      } catch { return null; }
+    }
+  } catch { /* table may not exist yet — fall through to legacy */ }
+
+  // Fallback: legacy google_calendar_tokens table
   const result = await db.execute({
     sql: `SELECT user_id, access_token, refresh_token, expires_at
           FROM google_calendar_tokens
@@ -193,9 +219,8 @@ export async function getSharedAccessToken(): Promise<{ token: string; userId: n
   const row = result.rows[0];
   const userId = Number(row.user_id);
   const expiresAt = new Date(String(row.expires_at));
-  const bufferMs = 5 * 60 * 1000;
 
-  if (expiresAt.getTime() > Date.now() + bufferMs) {
+  if (expiresAt.getTime() > Date.now() + 5 * 60 * 1000) {
     return { token: String(row.access_token), userId };
   }
 
@@ -203,14 +228,12 @@ export async function getSharedAccessToken(): Promise<{ token: string; userId: n
   try {
     const refreshed = await refreshAccessToken(String(row.refresh_token));
     const newExpiresAt = new Date(Date.now() + refreshed.expires_in * 1000).toISOString();
-
     await db.execute({
       sql: `UPDATE google_calendar_tokens
             SET access_token = ?, expires_at = ?, updated_at = CURRENT_TIMESTAMP
             WHERE user_id = ?`,
       args: [refreshed.access_token, newExpiresAt, userId],
     });
-
     return { token: refreshed.access_token, userId };
   } catch {
     return null;

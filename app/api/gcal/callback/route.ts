@@ -72,46 +72,65 @@ export async function GET(request: Request) {
 
   const expiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString();
 
-  // Ensure google_calendar_tokens table has all needed columns
+  // Save token — shared account (girl_id=0) goes to separate table (no FK issues)
   try {
-    await db.execute(`CREATE TABLE IF NOT EXISTS google_calendar_tokens (
-      girl_id INTEGER NOT NULL UNIQUE, access_token TEXT NOT NULL, refresh_token TEXT NOT NULL,
-      token_type TEXT DEFAULT 'Bearer', expires_at DATETIME NOT NULL,
-      scope TEXT, calendar_id TEXT DEFAULT 'primary',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    )`);
-    await db.execute(`ALTER TABLE google_calendar_tokens ADD COLUMN user_id INTEGER`).catch(() => {});
-    await db.execute(`ALTER TABLE google_calendar_tokens ADD COLUMN scope TEXT`).catch(() => {});
-  } catch { /* ignore */ }
+    if (girlId === 0) {
+      // Shared account token — no FK to girls table
+      await db.execute(`CREATE TABLE IF NOT EXISTS gcal_shared_token (
+        id INTEGER PRIMARY KEY DEFAULT 1,
+        user_id INTEGER,
+        access_token TEXT NOT NULL,
+        refresh_token TEXT,
+        token_type TEXT DEFAULT 'Bearer',
+        expires_at DATETIME NOT NULL,
+        scope TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`);
 
-  // Upsert token — girl_id=0 is the shared account (no real girl row).
-  // Ensure a placeholder girls row exists so FK constraint doesn't fail.
-  if (girlId === 0) {
-    await db.execute({
-      sql: `INSERT OR IGNORE INTO girls (id, name, slug, status) VALUES (0, '_shared_gcal', '_shared_gcal', 'hidden')`,
-      args: [],
-    }).catch(() => {});
-  }
+      await db.execute({
+        sql: `INSERT INTO gcal_shared_token (id, user_id, access_token, refresh_token, token_type, expires_at, scope)
+              VALUES (1, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(id) DO UPDATE SET
+                user_id = excluded.user_id,
+                access_token = excluded.access_token,
+                refresh_token = excluded.refresh_token,
+                token_type = excluded.token_type,
+                expires_at = excluded.expires_at,
+                scope = excluded.scope,
+                updated_at = CURRENT_TIMESTAMP`,
+        args: [userId, tokens.access_token, tokens.refresh_token, tokens.token_type, expiresAt, tokens.scope],
+      });
+    } else {
+      // Per-girl token
+      await db.execute(`CREATE TABLE IF NOT EXISTS google_calendar_tokens (
+        girl_id INTEGER NOT NULL UNIQUE, access_token TEXT NOT NULL, refresh_token TEXT NOT NULL,
+        token_type TEXT DEFAULT 'Bearer', expires_at DATETIME NOT NULL,
+        scope TEXT, calendar_id TEXT DEFAULT 'primary',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )`);
+      await db.execute(`ALTER TABLE google_calendar_tokens ADD COLUMN user_id INTEGER`).catch(() => {});
+      await db.execute(`ALTER TABLE google_calendar_tokens ADD COLUMN scope TEXT`).catch(() => {});
 
-  try {
-    await db.execute({
-      sql: `INSERT INTO google_calendar_tokens (girl_id, user_id, access_token, refresh_token, token_type, expires_at, scope)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(girl_id) DO UPDATE SET
-              user_id = excluded.user_id,
-              access_token = excluded.access_token,
-              refresh_token = excluded.refresh_token,
-              token_type = excluded.token_type,
-              expires_at = excluded.expires_at,
-              scope = excluded.scope,
-              updated_at = CURRENT_TIMESTAMP`,
-      args: [girlId, userId, tokens.access_token, tokens.refresh_token, tokens.token_type, expiresAt, tokens.scope],
-    });
+      await db.execute({
+        sql: `INSERT INTO google_calendar_tokens (girl_id, user_id, access_token, refresh_token, token_type, expires_at, scope)
+              VALUES (?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(girl_id) DO UPDATE SET
+                user_id = excluded.user_id,
+                access_token = excluded.access_token,
+                refresh_token = excluded.refresh_token,
+                token_type = excluded.token_type,
+                expires_at = excluded.expires_at,
+                scope = excluded.scope,
+                updated_at = CURRENT_TIMESTAMP`,
+        args: [girlId, userId, tokens.access_token, tokens.refresh_token, tokens.token_type, expiresAt, tokens.scope],
+      });
+    }
   } catch (e) {
     return NextResponse.json({
       error: 'Token save to DB failed',
       detail: String(e),
-      hint: 'google_calendar_tokens table may have schema mismatch or FK constraint on girl_id',
+      girlId,
     }, { status: 500 });
   }
 

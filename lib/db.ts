@@ -738,6 +738,23 @@ async function runMigrations(client: Client) {
   try { await client.execute(`ALTER TABLE oauth_states ADD COLUMN girl_id INTEGER DEFAULT 0`); } catch { /* exists */ }
   try { await client.execute(`ALTER TABLE oauth_states ADD COLUMN redirect_to TEXT DEFAULT '/booking/settings'`); } catch { /* exists */ }
 
+  // Shared Google Calendar token (no FK to girls — avoids constraint issues)
+  try {
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS gcal_shared_token (
+        id INTEGER PRIMARY KEY DEFAULT 1,
+        user_id INTEGER,
+        access_token TEXT NOT NULL,
+        refresh_token TEXT,
+        token_type TEXT DEFAULT 'Bearer',
+        expires_at DATETIME NOT NULL,
+        scope TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+  } catch { /* OK */ }
+
   // Google Calendar sync tokens — for incremental sync per girl
   try {
     await client.execute(`
