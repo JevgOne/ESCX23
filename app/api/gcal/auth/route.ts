@@ -5,8 +5,8 @@ import { getGCalAuthUrl } from '@/lib/gcal';
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  if (!user || (user.role !== 'admin' && user.role !== 'manager')) {
-    return NextResponse.redirect(new URL('/cs/admin/login', request.url));
+  if (!user || (user.role !== 'admin' && user.role !== 'manager' && user.role !== 'operator')) {
+    return NextResponse.redirect(new URL('/booking', request.url));
   }
 
   const url = new URL(request.url);
@@ -20,16 +20,28 @@ export async function GET(request: Request) {
   const state = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-  await db.execute({
-    sql: `INSERT INTO oauth_states (state, user_id, girl_id, redirect_to, expires_at) VALUES (?, ?, ?, ?, ?)`,
-    args: [state, user.id, Number(girlId), redirectTo, expiresAt],
-  });
+  try {
+    // Ensure table exists (migration may not have completed on cold start)
+    await db.execute(`CREATE TABLE IF NOT EXISTS oauth_states (
+      state TEXT PRIMARY KEY, user_id INTEGER NOT NULL, girl_id INTEGER NOT NULL,
+      redirect_to TEXT DEFAULT '/booking/settings', expires_at DATETIME NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
 
-  // Clean up expired states opportunistically
-  await db.execute({
-    sql: `DELETE FROM oauth_states WHERE expires_at < datetime('now')`,
-    args: [],
-  });
+    await db.execute({
+      sql: `INSERT INTO oauth_states (state, user_id, girl_id, redirect_to, expires_at) VALUES (?, ?, ?, ?, ?)`,
+      args: [state, user.id, Number(girlId), redirectTo, expiresAt],
+    });
+
+    // Clean up expired states opportunistically
+    await db.execute({
+      sql: `DELETE FROM oauth_states WHERE expires_at < datetime('now')`,
+      args: [],
+    });
+  } catch (e) {
+    console.error('[gcal/auth] OAuth state save failed:', e);
+    return NextResponse.redirect(new URL(`${redirectTo}?gcal=error`, request.url));
+  }
 
   return NextResponse.redirect(getGCalAuthUrl(state));
 }
