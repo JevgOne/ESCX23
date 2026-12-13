@@ -734,6 +734,9 @@ async function runMigrations(client: Client) {
       )
     `);
   } catch { /* OK */ }
+  // Older production table may lack these columns
+  try { await client.execute(`ALTER TABLE oauth_states ADD COLUMN girl_id INTEGER DEFAULT 0`); } catch { /* exists */ }
+  try { await client.execute(`ALTER TABLE oauth_states ADD COLUMN redirect_to TEXT DEFAULT '/booking/settings'`); } catch { /* exists */ }
 
   // Google Calendar sync tokens — for incremental sync per girl
   try {
