@@ -341,6 +341,29 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         </div>
       )}
 
+      {/* Location highlight */}
+      {locLabel && (
+        <div className="profile-location-highlight profile-desktop-only">
+          {scheduleLocationSlug ? (
+            <a href={`${localePrefix(locale)}/pobocka/${scheduleLocationSlug}`} className="profile-loc-badge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              {locLabel}
+            </a>
+          ) : (
+            <span className="profile-loc-badge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              {locLabel}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Pill badges (same as mobile) */}
       <div className="profile-stat-details profile-desktop-only">
         {girl.bust != null && (

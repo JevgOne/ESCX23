@@ -10610,20 +10610,24 @@ body {
 
 /* Visible hashtags on profile details — hidden on mobile (shown in ProfilHero instead) */
 .profile-hashtags-visible {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; margin-bottom: 12px; padding-top: 16px;
-  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin-top: 20px; margin-bottom: 12px; padding-top: 16px;
+  border-top: 1px solid rgba(255,255,255,0.04);
 }
 @media (max-width: 768px) {
   .profile-hashtags-visible { display: none; }
 }
 .profile-hashtag-link {
-  display: inline-flex; align-items: center;
-  padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 500;
-  background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.18);
-  color: #818cf8; text-decoration: none; transition: background 0.2s, border-color 0.2s, color 0.15s;
+  display: inline; padding: 0; font-size: 13px; font-weight: 400; letter-spacing: 0.03em;
+  font-style: italic; background: none; border: none;
+  color: rgba(255, 255, 255, 0.35); text-decoration: none;
+  transition: color 0.3s;
 }
 .profile-hashtag-link:hover {
-  background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.35); color: #a5b4fc;
+  color: #d4a574;
+}
+.profile-hashtags-visible .profile-hashtag-link + .profile-hashtag-link::before {
+  content: '·'; display: inline; margin-right: 14px;
+  color: rgba(255, 255, 255, 0.12); font-style: normal;
 }
 
 /* Style & Wardrobe chips (desktop) */
@@ -10715,6 +10719,12 @@ body {
 .pricing-row-pop .pricing-row-dots {
   border-bottom-color: rgba(242, 125, 141, 0.2);
 }
+.pricing-row-ctas {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
 .pricing-row-book {
   display: inline-flex;
   align-items: center;
@@ -10732,44 +10742,73 @@ body {
   white-space: nowrap;
 }
 .pricing-row-book:hover {
-  background: #2ee673;
   color: #fff;
 }
 .pricing-row-book svg {
   flex-shrink: 0;
 }
+.pricing-row-cta-label {
+  display: inline;
+}
+/* WhatsApp — green */
+.pricing-row-wa-btn { background: #25d366; }
+.pricing-row-wa-btn:hover { background: #2ee673; }
+/* Telegram — blue */
+.pricing-row-tg-btn { background: #229ed9; }
+.pricing-row-tg-btn:hover { background: #35b1ec; }
+/* Call — muted white/grey */
+.pricing-row-call-btn { background: rgba(255, 255, 255, 0.12); color: var(--color-text); }
+.pricing-row-call-btn:hover { background: rgba(255, 255, 255, 0.2); color: var(--color-text); }
+
+/* Hide desktop sticky bar — CTAs are now inline in pricing */
+@media (min-width: 769px) {
+  .profile-sticky-bar-desktop {
+    display: none !important;
+  }
+}
+
 @media (max-width: 480px) {
   .pricing-row {
     gap: 6px;
-    padding: 8px 10px;
-    margin: 0 -10px;
+    padding: 8px 8px;
+    margin: 0 -8px;
+    flex-wrap: nowrap;
   }
   .pricing-row-dur {
     font-size: 12px;
-    min-width: 44px;
+    min-width: 40px;
   }
   .pricing-row-name {
-    font-size: 11px;
+    display: none;
   }
   .pricing-row-price {
     font-size: 14px;
   }
   .pricing-row-dots {
-    min-width: 8px;
+    min-width: 4px;
+  }
+  .pricing-row-ctas {
+    gap: 3px;
   }
   .pricing-row-book {
-    padding: 3px 6px;
+    padding: 4px;
     font-size: 0;
+    min-width: 24px;
+    min-height: 24px;
+    justify-content: center;
+    border-radius: 6px;
+  }
+  .pricing-row-cta-label {
+    display: none;
   }
   .pricing-row-book svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
   }
   .pricing-row-star {
     font-size: 10px;
   }
   .profile-hashtag-link {
-    padding: 4px 10px;
     font-size: 11px;
   }
 }
@@ -11213,6 +11252,34 @@ body {
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--color-line);
+}
+
+/* Location highlight badge */
+.profile-location-highlight {
+  margin-bottom: 14px;
+}
+.profile-loc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: rgba(242, 125, 141, 0.08);
+  border: 1px solid rgba(242, 125, 141, 0.2);
+  color: var(--color-coral);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s, border-color 0.2s;
+}
+a.profile-loc-badge:hover {
+  background: rgba(242, 125, 141, 0.14);
+  border-color: rgba(242, 125, 141, 0.35);
+  color: var(--color-coral-hover);
+}
+.profile-loc-badge svg {
+  flex-shrink: 0;
+  color: var(--color-coral);
 }
 
 .profile-stat-details {
