@@ -1,121 +1,77 @@
 import { setRequestLocale } from 'next-intl/server';
-import type { ReactNode } from 'react';
 import { getAllGirlsForAdmin, type AdminGirlRow } from '@/lib/queries';
 import { relativeTime } from '@/lib/utils';
 import { restoreGirl } from '@/lib/admin-actions';
 import AdminTopbar from '@/components/admin/AdminTopbar';
-import DataTable, { type DataTableColumn } from '@/components/admin/DataTable';
+import StatCard from '@/components/admin/StatCard';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const STATUS_LABELS: Record<string, string> = {
-  active: 'active',
-  draft: 'draft',
-  paused: 'paused',
-  archived: 'archived',
-  pending: 'pending',
-  inactive: 'inactive',
-};
-
 function StatusBadge({ status }: { status: string }) {
-  const cls = STATUS_LABELS[status] ?? 'draft';
   const LABEL: Record<string, string> = {
-    active: 'Aktivní', inactive: 'Dočasně nedostupná', pending: 'Čekající',
+    active: 'Aktivni', inactive: 'Nedostupna', pending: 'Cekajici',
     archived: 'Archiv', draft: 'Draft', paused: 'Paused',
   };
-  return <span className={`status-badge ${cls}`}>{LABEL[status] ?? status}</span>;
+  return <span className={`status-badge ${status}`}>{LABEL[status] ?? status}</span>;
 }
 
 const STATUSES = ['all', 'active', 'inactive', 'pending', 'archived'];
 
-function getColumns(locale: string): DataTableColumn<AdminGirlRow>[] { // eslint-disable-line
-  return [
-  {
-    key: 'primaryPhoto',
-    label: 'Foto',
-    render: (row) =>
-      row.primaryPhoto ? (
-        <img src={row.primaryPhoto} alt={row.name} className="thumb" />
-      ) : (
-        <div className="thumb" style={{ background: 'var(--color-bg-elev)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', color: 'var(--color-text-dim)' }}>
-          —
+function GirlCard({ girl, locale }: { girl: AdminGirlRow; locale: string }) {
+  const isArchived = girl.status === 'archived';
+
+  return (
+    <div className="adg-card">
+      <a href={`/${locale}/admin/divky/${girl.id}`} className="adg-card-link">
+        <div className="adg-card-photo">
+          {girl.primaryPhoto ? (
+            <img src={girl.primaryPhoto} alt={girl.name} />
+          ) : (
+            <div className="adg-card-nophoto">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </div>
+          )}
+          <div className="adg-card-badges">
+            {girl.isNew && <span className="girl-badge new">NOVA</span>}
+            {girl.isTop && <span className="girl-badge top">TOP</span>}
+            {girl.isFeatured && <span className="girl-badge featured">VIP</span>}
+          </div>
         </div>
-      ),
-  },
-  {
-    key: 'name',
-    label: 'Jméno',
-    render: (row) => (
-      <div>
-        <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          {row.name}
-          {row.isNew && <span className="girl-badge new">NOVÁ</span>}
-          {row.isTop && <span className="girl-badge top">TOP</span>}
-          {row.isFeatured && <span className="girl-badge featured">VIP</span>}
+        <div className="adg-card-body">
+          <div className="adg-card-header">
+            <span className="adg-card-name">{girl.name}</span>
+            <StatusBadge status={girl.status} />
+          </div>
+          <div className="adg-card-meta">
+            <span>{girl.age} let</span>
+            <span className="adg-card-sep" />
+            <span>{girl.photoCount} fotek</span>
+            <span className="adg-card-sep" />
+            <span>{girl.updatedAt ? relativeTime(girl.updatedAt) : relativeTime(girl.createdAt)}</span>
+          </div>
+          <div className="adg-card-slug">/{girl.slug}</div>
         </div>
-        <div style={{ fontSize: '11px', color: 'var(--color-text-dim)', fontFamily: 'monospace' }}>{row.age} let</div>
-      </div>
-    ),
-  },
-  {
-    key: 'slug',
-    label: 'Slug',
-    render: (row) => (
-      <span style={{ fontFamily: 'monospace', fontSize: '12px', color: 'var(--color-text-muted)' }}>
-        /{row.slug}
-      </span>
-    ),
-  },
-  {
-    key: 'status',
-    label: 'Status',
-    render: (row) => <StatusBadge status={row.status} />,
-  },
-  {
-    key: 'photoCount',
-    label: 'Fotky',
-    render: (row) => <span>{row.photoCount}</span>,
-  },
-  {
-    key: 'updatedAt',
-    label: 'Upraveno',
-    render: (row) => (
-      <span style={{ fontSize: '12px', color: 'var(--color-text-dim)' }}>
-        {row.updatedAt ? relativeTime(row.updatedAt) : relativeTime(row.createdAt)}
-      </span>
-    ),
-  },
-  {
-    key: 'actions',
-    label: 'Akce',
-    render: (row) => (
-      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-        {row.status === 'archived' ? (
+      </a>
+      <div className="adg-card-actions">
+        {isArchived ? (
           <form action={restoreGirl} style={{ display: 'inline' }}>
-            <input type="hidden" name="id" value={row.id} />
+            <input type="hidden" name="id" value={girl.id} />
             <button type="submit" className="admin-action-btn edit">Obnovit</button>
           </form>
         ) : (
           <>
-            <a href={`/${locale}/admin/divky/${row.id}/edit`} className="admin-action-btn edit">
-              Edit
-            </a>
-            <a href={`/${locale}/admin/divky/${row.id}/dostupnost`} className="admin-action-btn">
-              Rozvrh
-            </a>
-            <a href={`/${locale}/admin/divky/${row.id}/fotky`} className="admin-action-btn">
-              Fotky
-            </a>
-            <a href={`/${locale}/admin/divky/${row.id}`} className="admin-action-btn">
-              Detail
-            </a>
+            <a href={`/${locale}/admin/divky/${girl.id}/edit`} className="admin-action-btn edit">Edit</a>
+            <a href={`/${locale}/admin/divky/${girl.id}/dostupnost`} className="admin-action-btn">Rozvrh</a>
+            <a href={`/${locale}/admin/divky/${girl.id}/fotky`} className="admin-action-btn">Fotky</a>
           </>
         )}
       </div>
-    ),
-  },
-  ];
+    </div>
+  );
 }
 
 export default async function AdminDivkyPage({
@@ -129,51 +85,110 @@ export default async function AdminDivkyPage({
   setRequestLocale(locale);
 
   const { q, status } = await searchParams;
-  const girls = await getAllGirlsForAdmin(q, status);
+  const hasFilters = !!(q || (status && status !== 'all'));
+  const allGirls = await getAllGirlsForAdmin();
+  const girls = hasFilters ? await getAllGirlsForAdmin(q, status) : allGirls;
 
   const activeStatus = status ?? 'all';
 
+  const counts = {
+    total: allGirls.length,
+    active: allGirls.filter(g => g.status === 'active').length,
+    pending: allGirls.filter(g => g.status === 'pending').length,
+    inactive: allGirls.filter(g => g.status === 'inactive').length,
+    archived: allGirls.filter(g => g.status === 'archived').length,
+  };
+
   return (
     <>
-      <AdminTopbar title="Dívky" />
+      <AdminTopbar title="Divky" />
 
-      <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap' }}>
-        <form method="GET" style={{ display: 'flex', gap: '8px', flex: 1, minWidth: '200px' }}>
+      {/* Stat cards */}
+      <div className="stat-cards-grid">
+        <StatCard
+          title="Celkem"
+          value={counts.total}
+          svgIcon="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"
+        />
+        <StatCard
+          title="Aktivni"
+          value={counts.active}
+          tone="good"
+          svgIcon="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3"
+        />
+        <StatCard
+          title="Cekajici"
+          value={counts.pending}
+          tone={counts.pending > 0 ? 'warn' : 'default'}
+          svgIcon="M12 2a10 10 0 1 0 10 10M12 6v6l4 2"
+        />
+        <StatCard
+          title="Archiv"
+          value={counts.archived}
+          svgIcon="M21 8v13H3V8M1 3h22v5H1zM10 12h4"
+        />
+      </div>
+
+      {/* Filter bar */}
+      <div className="adg-toolbar">
+        <form method="GET" className="adg-search-form">
           {activeStatus !== 'all' && <input type="hidden" name="status" value={activeStatus} />}
-          <input
-            type="search"
-            name="q"
-            defaultValue={q ?? ''}
-            placeholder="Hledat podle jména..."
-            className="admin-search"
-          />
-          <button type="submit" className="admin-btn-primary">Hledat</button>
+          <div className="adg-search-wrap">
+            <svg className="adg-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+            <input
+              type="search"
+              name="q"
+              defaultValue={q ?? ''}
+              placeholder="Hledat podle jmena..."
+              className="admin-search"
+            />
+          </div>
         </form>
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-          {STATUSES.map((s) => (
-            <a
-              key={s}
-              href={s === 'all' ? `/${locale}/admin/divky` : `/${locale}/admin/divky?status=${s}`}
-              className={`admin-filter-pill${activeStatus === s ? ' active' : ''}`}
-            >
-              {s === 'all' ? 'Vše' : s === 'active' ? 'Aktivní' : s === 'inactive' ? 'Dočasně nedostupné' : s === 'pending' ? 'Čekající' : 'Archiv'}
-            </a>
-          ))}
+        <div className="adg-filters">
+          {STATUSES.map((s) => {
+            const count = s === 'all' ? counts.total : counts[s as keyof typeof counts] ?? 0;
+            return (
+              <a
+                key={s}
+                href={s === 'all' ? `/${locale}/admin/divky` : `/${locale}/admin/divky?status=${s}`}
+                className={`admin-filter-pill${activeStatus === s ? ' active' : ''}`}
+              >
+                {s === 'all' ? 'Vse' : s === 'active' ? 'Aktivni' : s === 'inactive' ? 'Nedostupne' : s === 'pending' ? 'Cekajici' : 'Archiv'}
+                <span className="adg-pill-count">{count}</span>
+              </a>
+            );
+          })}
         </div>
         <a href={`/${locale}/admin/divky/nova`} className="admin-btn-primary" style={{ whiteSpace: 'nowrap' }}>
-          + Nová dívka
+          + Nova divka
         </a>
       </div>
 
-      <div style={{ marginBottom: '12px', fontSize: '13px', color: 'var(--color-text-dim)' }}>
-        {girls.length} {girls.length === 1 ? 'záznam' : girls.length < 5 ? 'záznamy' : 'záznamů'}
+      {/* Results count */}
+      <div className="adg-results-count">
+        {girls.length} {girls.length === 1 ? 'zaznam' : girls.length < 5 ? 'zaznamy' : 'zaznamu'}
+        {q && <> pro &quot;{q}&quot;</>}
       </div>
 
-      <DataTable
-        columns={getColumns(locale)}
-        rows={girls}
-        emptyText="Žádné dívky nenalezeny"
-      />
+      {/* Card grid */}
+      {girls.length === 0 ? (
+        <div className="adg-empty">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
+          <p>Zadne divky nenalezeny</p>
+        </div>
+      ) : (
+        <div className="adg-grid">
+          {girls.map((girl) => (
+            <GirlCard key={girl.id} girl={girl} locale={locale} />
+          ))}
+        </div>
+      )}
     </>
   );
 }

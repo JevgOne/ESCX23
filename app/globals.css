@@ -2927,6 +2927,202 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
   color: var(--color-text-muted);
 }
 
+/* ── Admin Divky Grid (adg-*) ────────────────────────────── */
+
+.adg-toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.adg-search-form {
+  flex: 1;
+  min-width: 200px;
+}
+
+.adg-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.adg-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--color-text-dim);
+  pointer-events: none;
+}
+
+.adg-search-wrap .admin-search {
+  padding-left: 36px;
+}
+
+.adg-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.adg-pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-dim);
+  line-height: 1;
+}
+
+.admin-filter-pill.active .adg-pill-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.adg-results-count {
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--color-text-dim);
+}
+
+.adg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.adg-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.adg-card:hover {
+  border-color: var(--color-line-mid);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  transform: translateY(-2px);
+}
+
+.adg-card-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.adg-card-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--color-bg-elev);
+}
+
+.adg-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+
+.adg-card:hover .adg-card-photo img {
+  transform: scale(1.03);
+}
+
+.adg-card-nophoto {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-dim);
+}
+
+.adg-card-badges {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.adg-card-body {
+  padding: 14px 16px 10px;
+}
+
+.adg-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.adg-card-name {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adg-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-dim);
+  margin-bottom: 4px;
+}
+
+.adg-card-sep {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--color-text-dim);
+  flex-shrink: 0;
+}
+
+.adg-card-slug {
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--color-text-dim);
+  opacity: 0.7;
+}
+
+.adg-card-actions {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 14px;
+  flex-wrap: wrap;
+}
+
+.adg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 24px;
+  color: var(--color-text-dim);
+  gap: 16px;
+}
+
+.adg-empty p {
+  font-size: 15px;
+  margin: 0;
+}
+
+/* ── /Admin Divky Grid ───────────────────────────────────── */
+
 .admin-quick-card {
   background: var(--color-bg-card);
   border: 1px solid var(--color-line);
@@ -10459,32 +10655,38 @@ body {
 .pricing-row {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  padding: 7px 0;
+  gap: 10px;
+  padding: 10px 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  margin: 0 -12px;
+  transition: background 0.15s;
 }
 .pricing-row:last-child { border-bottom: none; }
+.pricing-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
 .pricing-row-dur {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-text-muted);
-  min-width: 52px;
+  min-width: 56px;
   flex-shrink: 0;
 }
 .pricing-row-name {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.45);
   flex-shrink: 0;
 }
 .pricing-row-dots {
   flex: 1;
-  border-bottom: 1px dotted rgba(255, 255, 255, 0.1);
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.2);
   min-width: 16px;
   margin-bottom: 3px;
 }
 .pricing-row-price {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--color-text);
   white-space: nowrap;
@@ -10492,8 +10694,16 @@ body {
 }
 .pricing-row-star {
   color: var(--color-coral);
-  font-size: 11px;
+  font-size: 12px;
   flex-shrink: 0;
+}
+.pricing-row-pop {
+  background: rgba(242, 125, 141, 0.08);
+  border-left: 2px solid var(--color-coral);
+  border-bottom-color: rgba(242, 125, 141, 0.08);
+}
+.pricing-row-pop:hover {
+  background: rgba(242, 125, 141, 0.10);
 }
 .pricing-row-pop .pricing-row-price {
   color: var(--color-coral);
@@ -10501,6 +10711,9 @@ body {
 .pricing-row-pop .pricing-row-dur,
 .pricing-row-pop .pricing-row-name {
   color: var(--color-text);
+}
+.pricing-row-pop .pricing-row-dots {
+  border-bottom-color: rgba(242, 125, 141, 0.2);
 }
 
 /* Programs mini grid */
@@ -17582,6 +17795,31 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
     max-width: 100%;
     overflow-wrap: break-word;
   }
+
+  /* Admin Divky Grid — tablet */
+  .adg-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .adg-filters {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .adg-filters::-webkit-scrollbar { display: none; }
+  .adg-filters .admin-filter-pill { flex-shrink: 0; }
+  .adg-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .adg-card-photo {
+    aspect-ratio: 1 / 1;
+  }
+  .adg-search-wrap .admin-search {
+    padding-left: 40px;
+  }
 }
 
 /* ----- 480px: narrow phone ----- */
@@ -17656,6 +17894,27 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
     min-height: 48px;
     font-size: 16px !important;
     padding: 12px 16px;
+  }
+
+  /* Admin Divky Grid — phone */
+  .adg-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .adg-card-body {
+    padding: 10px 12px 8px;
+  }
+  .adg-card-name {
+    font-size: 13px;
+  }
+  .adg-card-meta {
+    font-size: 11px;
+  }
+  .adg-card-actions {
+    padding: 0 12px 10px;
+  }
+  .adg-card-slug {
+    display: none;
   }
 
   /* Admin form inputs — even bigger on narrow */
