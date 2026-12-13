@@ -832,7 +832,9 @@ export async function handleConfirm(
     startTime: draft.startTime,
     endTime: draft.endTime!,
     durationMinutes: draft.durationMinutes!,
-  }).catch(() => {});
+  }).catch((e) => {
+    console.error(`[booking-flow] GCal push failed for booking ${bookingId}:`, e);
+  });
 }
 
 // ---------------------------------------------------------------------------

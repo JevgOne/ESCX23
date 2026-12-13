@@ -554,6 +554,9 @@ export async function pushBookingToGCal(params: {
   const accessToken = await getValidAccessTokenByGirl(params.girlId);
   if (!accessToken) return null;
 
+  // Use per-girl calendar ID instead of default 'primary'
+  const calendarId = await getGirlCalendarId(params.girlId);
+
   try {
     const startDT = `${params.date}T${params.startTime}:00`;
     const endDT = `${params.date}T${params.endTime}:00`;
@@ -564,12 +567,12 @@ export async function pushBookingToGCal(params: {
       startDateTime: startDT,
       endDateTime: endDT,
       location: params.locationName,
-    });
+    }, calendarId);
 
-    // Save google_event_id to booking
+    // Save google_event_id AND calendar_id to booking for correct deletion later
     await db.execute({
-      sql: `UPDATE bookings_v2 SET google_event_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-      args: [eventId, params.bookingId],
+      sql: `UPDATE bookings_v2 SET google_event_id = ?, google_calendar_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      args: [eventId, calendarId, params.bookingId],
     });
 
     return eventId;
@@ -583,7 +586,7 @@ export async function pushBookingToGCal(params: {
 
 export async function removeBookingFromGCal(bookingId: number): Promise<void> {
   const result = await db.execute({
-    sql: `SELECT b.girl_id, b.google_event_id FROM bookings_v2 b WHERE b.id = ? AND b.google_event_id IS NOT NULL`,
+    sql: `SELECT b.girl_id, b.google_event_id, b.google_calendar_id FROM bookings_v2 b WHERE b.id = ? AND b.google_event_id IS NOT NULL`,
     args: [bookingId],
   });
 
@@ -591,13 +594,17 @@ export async function removeBookingFromGCal(bookingId: number): Promise<void> {
 
   const girlId = Number(result.rows[0].girl_id);
   const eventId = String(result.rows[0].google_event_id);
+  // Use stored calendar_id, fallback to per-girl lookup, then 'primary'
+  const calendarId = result.rows[0].google_calendar_id
+    ? String(result.rows[0].google_calendar_id)
+    : await getGirlCalendarId(girlId);
   const accessToken = await getValidAccessTokenByGirl(girlId);
   if (!accessToken) return;
 
   try {
-    await deleteCalendarEvent(accessToken, eventId);
+    await deleteCalendarEvent(accessToken, eventId, calendarId);
     await db.execute({
-      sql: `UPDATE bookings_v2 SET google_event_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      sql: `UPDATE bookings_v2 SET google_event_id = NULL, google_calendar_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       args: [bookingId],
     });
   } catch (e) {
