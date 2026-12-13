@@ -66,6 +66,9 @@ export async function GET(request: Request) {
       redirect_to TEXT DEFAULT '/booking/settings', expires_at DATETIME NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`);
+    // Table may already exist from before without these columns
+    await db.execute(`ALTER TABLE oauth_states ADD COLUMN girl_id INTEGER DEFAULT 0`).catch(() => {});
+    await db.execute(`ALTER TABLE oauth_states ADD COLUMN redirect_to TEXT DEFAULT '/booking/settings'`).catch(() => {});
 
     await db.execute({
       sql: `INSERT INTO oauth_states (state, user_id, girl_id, redirect_to, expires_at) VALUES (?, ?, ?, ?, ?)`,
