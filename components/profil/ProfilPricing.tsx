@@ -39,7 +39,8 @@ export default function ProfilPricing({ plans, locale, girlName, phone }: Profil
   if (plans.length === 0) return null;
   const cur = CUR[locale] ?? 'CZK';
   const titleKey = `title_${locale}` as keyof PricingPlan;
-  const waPhone = phone ? phone.replace(/\s+/g, '').replace(/^\+/, '') : null;
+  const FALLBACK_PHONE = '420734332131';
+  const waPhone = phone ? phone.replace(/\s+/g, '').replace(/^\+/, '') : FALLBACK_PHONE;
 
   return (
     <div className="profile-mini-block">

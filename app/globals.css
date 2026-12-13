@@ -10610,7 +10610,7 @@ body {
 
 /* Visible hashtags on profile details — hidden on mobile (shown in ProfilHero instead) */
 .profile-hashtags-visible {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding-top: 16px;
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; margin-bottom: 12px; padding-top: 16px;
   border-top: 1px solid rgba(255,255,255,0.06);
 }
 @media (max-width: 768px) {
@@ -10618,12 +10618,12 @@ body {
 }
 .profile-hashtag-link {
   display: inline-flex; align-items: center;
-  padding: 6px 14px; border-radius: 10px; font-size: 13px; font-weight: 500;
-  background: rgba(242,125,141,0.08); border: 1px solid rgba(242,125,141,0.18);
-  color: #f27d8d; text-decoration: none; transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 500;
+  background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.18);
+  color: #818cf8; text-decoration: none; transition: background 0.2s, border-color 0.2s, color 0.15s;
 }
 .profile-hashtag-link:hover {
-  background: rgba(242,125,141,0.15); border-color: rgba(242,125,141,0.35); transform: translateY(-1px);
+  background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.35); color: #a5b4fc;
 }
 
 /* Style & Wardrobe chips (desktop) */
@@ -10739,6 +10739,24 @@ body {
   flex-shrink: 0;
 }
 @media (max-width: 480px) {
+  .pricing-row {
+    gap: 6px;
+    padding: 8px 10px;
+    margin: 0 -10px;
+  }
+  .pricing-row-dur {
+    font-size: 12px;
+    min-width: 44px;
+  }
+  .pricing-row-name {
+    font-size: 11px;
+  }
+  .pricing-row-price {
+    font-size: 14px;
+  }
+  .pricing-row-dots {
+    min-width: 8px;
+  }
   .pricing-row-book {
     padding: 3px 6px;
     font-size: 0;
@@ -10746,6 +10764,13 @@ body {
   .pricing-row-book svg {
     width: 14px;
     height: 14px;
+  }
+  .pricing-row-star {
+    font-size: 10px;
+  }
+  .profile-hashtag-link {
+    padding: 4px 10px;
+    font-size: 11px;
   }
 }
 
