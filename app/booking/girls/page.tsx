@@ -20,7 +20,7 @@ export default async function GirlsPage() {
     `SELECT g.id, g.name, g.age, g.status, g.rating, g.reviews_count, g.nationality,
             (SELECT COUNT(*) FROM girl_schedules WHERE girl_id = g.id AND is_active = 1) AS schedule_count,
             (SELECT COUNT(*) FROM bookings_v2 WHERE girl_id = g.id AND status = 'confirmed' AND date >= date('now')) AS upcoming_bookings,
-            (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_primary = 1 LIMIT 1) AS photo_url
+            (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS photo_url
      FROM girls g
      WHERE g.status = 'active'
      ORDER BY g.name`

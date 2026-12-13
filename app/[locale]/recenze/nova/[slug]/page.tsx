@@ -103,7 +103,7 @@ export default async function RecenzeNovaPage({ params, searchParams }: Props) {
   try {
     girlRes = await db.execute({
       sql: `SELECT g.id, g.name, g.age, g.location,
-              (SELECT url FROM girl_photos WHERE girl_id=g.id AND is_primary=1 LIMIT 1) as photo
+              (SELECT url FROM girl_photos WHERE girl_id=g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) as photo
             FROM girls g WHERE g.slug = ? LIMIT 1`,
       args: [slug],
     });

@@ -342,7 +342,7 @@ export async function getClientGirlStats(
     sql: `
       SELECT g.name AS girl_name, g.slug, COUNT(*) AS cnt,
         (SELECT gp.url FROM girl_photos gp WHERE gp.girl_id = g.id
-         AND gp.is_primary = 1 LIMIT 1) AS photo_url
+         ORDER BY gp.is_primary DESC, gp.display_order ASC, gp.id ASC LIMIT 1) AS photo_url
       FROM bookings_v2 b
       JOIN girls g ON g.id = b.girl_id
       WHERE b.client_id = ?

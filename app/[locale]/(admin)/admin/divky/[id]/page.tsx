@@ -29,7 +29,7 @@ export default async function AdminGirlDetailPage({
 
   // Fetch primary photo from girl_photos table
   const photoResult = await db.execute({
-    sql: `SELECT url FROM girl_photos WHERE girl_id = ? AND is_primary = 1 LIMIT 1`,
+    sql: `SELECT url FROM girl_photos WHERE girl_id = ? ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1`,
     args: [girlId],
   });
   const primaryPhoto = photoResult.rows[0]?.url

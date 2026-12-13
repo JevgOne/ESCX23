@@ -2423,7 +2423,10 @@ export async function getAllSchedulesGrouped(): Promise<GirlScheduleGroup[]> {
   });
 
   const photoRes = await db.execute({
-    sql: `SELECT girl_id, url FROM girl_photos WHERE is_primary = 1 AND girl_id IN (${girlIds.map(() => '?').join(',')}) GROUP BY girl_id`,
+    sql: `SELECT girl_id, url FROM (
+        SELECT girl_id, url, ROW_NUMBER() OVER (PARTITION BY girl_id ORDER BY is_primary DESC, display_order ASC, id ASC) AS rn
+        FROM girl_photos WHERE girl_id IN (${girlIds.map(() => '?').join(',')})
+      ) WHERE rn = 1`,
     args: girlIds,
   });
 

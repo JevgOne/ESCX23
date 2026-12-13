@@ -122,7 +122,7 @@ async function getAvailableGirls(input: Record<string, unknown>, ctx: ClientCont
   for (const cg of working) {
     const detail = await db.execute({
       sql: `SELECT g.age, g.hair, g.nationality, g.rating, g.reviews_count,
-                   (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_primary = 1 LIMIT 1) AS photo_url
+                   (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS photo_url
             FROM girls g WHERE g.id = ? AND g.status = 'active' LIMIT 1`,
       args: [cg.id],
     });
@@ -597,7 +597,7 @@ async function handleSendGirlPhoto(
   // Get girl name + primary photo URL
   const result = await db.execute({
     sql: `SELECT g.name,
-                 (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_primary = 1 LIMIT 1) AS photo_url
+                 (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS photo_url
           FROM girls g
           WHERE g.id = ? AND g.status = 'active'
           LIMIT 1`,

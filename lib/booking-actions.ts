@@ -120,7 +120,7 @@ export async function getAvailableGirls(date: string): Promise<AvailableGirl[]> 
     sql: `
       SELECT
         g.id, g.name, g.girl_type, g.booking_allowed_durations,
-        (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_primary = 1 LIMIT 1) AS photo_url,
+        (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS photo_url,
         gs.start_time AS shift_start, gs.end_time AS shift_end,
         l.display_name AS location_name,
         se.exception_type AS exception_type, se.start_time AS ex_start, se.end_time AS ex_end
@@ -838,7 +838,7 @@ export async function getWeekSchedulesForAll(): Promise<{
   const girlsRes = await db.execute({
     sql: `
       SELECT g.id, g.name, g.booking_allowed_durations,
-        (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_primary = 1 LIMIT 1) AS photo_url
+        (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS photo_url
       FROM girls g WHERE g.status = 'active' ORDER BY g.name
     `,
     args: [],
