@@ -64,7 +64,12 @@ export async function GET(request: Request) {
   }
 
   // Shared time references for confirmation flow
-  const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  // IMPORTANT: confirmation_due_at is stored as ISO ('...T...Z') from JS toISOString(),
+  // but confirmation_sent_at uses SQLite CURRENT_TIMESTAMP ('YYYY-MM-DD HH:MM:SS').
+  // SQLite compares strings lexicographically — space (0x20) < 'T' (0x54), so mixing formats
+  // causes '2026-12-12 07:00:07' < '2026-12-12T06:55:07.000Z' = TRUE (always!).
+  // → Use ISO for comparing against confirmation_due_at, space-format for confirmation_sent_at.
+  const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 19);
   const nowUtc = new Date().toISOString();
   const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000);
   const cutoffTime = `${String(oneHourFromNow.getHours()).padStart(2, '0')}:${String(oneHourFromNow.getMinutes()).padStart(2, '0')}`;
