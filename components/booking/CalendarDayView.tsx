@@ -11,7 +11,8 @@ const GRID_START_HOUR = 10;
 const GRID_END_HOUR = 23;
 const SLOT_HEIGHT = 40; // px per 30 min
 const TOTAL_SLOTS = (GRID_END_HOUR - GRID_START_HOUR) * 2;
-const HEADER_HEIGHT = 44;
+const HEADER_HEIGHT = 60;
+const POINTS_BAR_HEIGHT = 28;
 
 function timeToSlotOffset(time: string): number {
   const [h, m] = time.split(':').map(Number);
@@ -228,7 +229,7 @@ const DAY_VIEW_STYLES = `
 /* Time column */
 .cal-time-col {
   width: 60px; min-width: 60px;
-  padding-top: ${HEADER_HEIGHT}px;
+  padding-top: ${HEADER_HEIGHT + POINTS_BAR_HEIGHT}px;
   flex-shrink: 0;
 }
 .cal-time-slot {
@@ -246,12 +247,13 @@ const DAY_VIEW_STYLES = `
   position: relative;
 }
 .cal-girl-header {
-  height: ${HEADER_HEIGHT}px;
+  min-height: ${HEADER_HEIGHT}px;
   display: flex; align-items: center; gap: 8px;
-  padding: 0 12px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--line);
   background: var(--bg-soft);
   position: sticky; top: 82px; z-index: 10;
+  overflow: hidden;
 }
 .cal-girl-avatar {
   width: 28px; height: 28px; border-radius: 50%;

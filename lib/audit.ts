@@ -15,7 +15,7 @@ export interface AuditParams {
   bookingId?: number;
   userId?: number;
   action: string;
-  actorType?: 'user' | 'bot' | 'system' | 'cron';
+  actorType?: 'user' | 'bot' | 'system' | 'cron' | 'girl';
   entityType?: string;
   entityId?: number;
   details?: Record<string, unknown>;

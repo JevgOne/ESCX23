@@ -4,6 +4,7 @@ import { sendMessage } from '@/lib/telegram';
 import { safeEncrypt } from '@/lib/crypto';
 import { type Lang, t } from '@/lib/telegram-i18n';
 import { createBookingNotification } from '@/lib/booking-notifications';
+import { getCalendarGirls } from '@/lib/booking-queries';
 import { getPragueNow } from '@/lib/date-utils';
 
 /**
@@ -500,6 +501,154 @@ export async function GET(request: Request) {
     console.error('[cron] antispam reminders error:', e);
   }
 
+  // ── Step 5b: Girl morning shift summary (1h before shift start) ──────
+  let girlSummariesSent = 0;
+  try {
+    // Get all working girls today with their shifts + TG links
+    const calGirls = await getCalendarGirls(todayStr);
+    for (const girl of calGirls) {
+      if (!girl.isWorking || !girl.shiftStart) continue;
+
+      // Check if summary should be sent: current time is within 1h before shift start
+      const [sh, sm] = girl.shiftStart.split(':').map(Number);
+      const summaryHour = sh - 1;
+      const summaryMin = sm;
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const summaryMins = summaryHour * 60 + summaryMin;
+      // Send if we're in the window: summaryTime <= now < shiftStart
+      if (nowMins < summaryMins || nowMins >= sh * 60 + sm) continue;
+
+      // Check if already sent today
+      const alreadySent = await db.execute({
+        sql: `SELECT 1 FROM girl_daily_summary WHERE girl_id = ? AND date = ? LIMIT 1`,
+        args: [girl.id, todayStr],
+      });
+      if (alreadySent.rows.length > 0) continue;
+
+      // Get girl's TG chat_id
+      const girlLink = await db.execute({
+        sql: `SELECT chat_id FROM telegram_links WHERE girl_id = ? AND is_active = 1 LIMIT 1`,
+        args: [girl.id],
+      });
+      if (girlLink.rows.length === 0) continue;
+      const girlChatId = String(girlLink.rows[0].chat_id);
+
+      // Get today's bookings for this girl
+      const bookings = await db.execute({
+        sql: `SELECT b.start_time, b.end_time, b.duration_minutes, b.status, b.booking_type,
+                     bc.nickname AS client_nickname
+              FROM bookings_v2 b
+              LEFT JOIN booking_clients bc ON bc.id = b.client_id
+              WHERE b.girl_id = ? AND b.date = ? AND b.status IN ('pending', 'confirmed')
+              ORDER BY b.start_time ASC`,
+        args: [girl.id, todayStr],
+      });
+
+      const lines: string[] = [
+        `\u2600\uFE0F <b>Dobry den ${girl.name}!</b>`,
+        '',
+        `\u{1F4C5} Dnes (${todayStr}) pracujes ${girl.shiftStart}\u2013${girl.shiftEnd}`,
+      ];
+
+      if (bookings.rows.length === 0) {
+        lines.push('', '\u{1F4CB} Zatim zadne rezervace. Budeme te informovat o novych.');
+      } else {
+        lines.push('', `\u{1F4CB} <b>Rezervace (${bookings.rows.length}):</b>`);
+        for (const b of bookings.rows) {
+          const st = String(b.start_time).substring(0, 5);
+          const et = String(b.end_time).substring(0, 5);
+          const client = b.client_nickname ? String(b.client_nickname) : 'Klient';
+          const isBreak = String(b.booking_type) === 'break';
+          const statusIcon = String(b.status) === 'confirmed' ? '\u2705' : '\u23F3';
+          if (isBreak) {
+            lines.push(`  \u2615 ${st}\u2013${et} Pauza`);
+          } else {
+            lines.push(`  ${statusIcon} ${st}\u2013${et} ${client} (${b.duration_minutes} min)`);
+          }
+        }
+      }
+
+      lines.push('', '\u{1F514} O novych rezervacich te budeme informovat az do 16:00.');
+
+      await sendMessage(girlChatId, lines.join('\n')).catch(() => {});
+
+      // Mark as sent
+      await db.execute({
+        sql: `INSERT INTO girl_daily_summary (girl_id, date) VALUES (?, ?)
+              ON CONFLICT(girl_id, date) DO NOTHING`,
+        args: [girl.id, todayStr],
+      });
+
+      girlSummariesSent++;
+    }
+  } catch (e) {
+    console.error('[cron] girl shift summary error:', e);
+  }
+
+  // ── Step 5c: Ask girl via Telegram if client arrived (at start_time) ──────
+  let girlArrivalAsked = 0;
+  try {
+    // Find confirmed bookings where start_time just passed and girl hasn't been asked yet
+    const girlAskBookings = await db.execute({
+      sql: `SELECT b.id, b.girl_id, b.date, b.start_time, b.end_time,
+                   g.name AS girl_name,
+                   bc.nickname AS client_nickname,
+                   tl.chat_id AS girl_chat_id
+            FROM bookings_v2 b
+            JOIN girls g ON g.id = b.girl_id
+            LEFT JOIN booking_clients bc ON bc.id = b.client_id
+            LEFT JOIN telegram_links tl ON tl.girl_id = b.girl_id AND tl.is_active = 1
+            WHERE b.status = 'confirmed'
+              AND b.date = ?
+              AND b.start_time <= ?
+              AND b.girl_arrival_sent = 0
+              AND b.booking_type != 'break'`,
+      args: [todayStr, nowTimeStr],
+    });
+
+    for (const row of girlAskBookings.rows) {
+      const bookingId = Number(row.id);
+      const girlChatId = row.girl_chat_id ? String(row.girl_chat_id) : null;
+      const girlName = String(row.girl_name);
+      const clientNickname = row.client_nickname ? String(row.client_nickname) : 'Klient';
+      const startTime = String(row.start_time).substring(0, 5);
+      const dateStr = String(row.date);
+
+      if (girlChatId) {
+        // Girl has Telegram linked — send ask message with buttons
+        // Girls always get Czech messages (internal communication)
+        const msg = [
+          `\u{1F464} <b>Klient ${clientNickname} ma prijit v ${startTime}</b>`,
+          '',
+          `\u{1F469} ${girlName}, ${dateStr}`,
+          '',
+          `Dorazil klient?`,
+        ].join('\n');
+
+        await sendMessage(girlChatId, msg, {
+          replyMarkup: {
+            inline_keyboard: [
+              [
+                { text: '\u2705 Ano, dorazil', callback_data: `bk_girl_arrived:${bookingId}` },
+                { text: '\u274C Ne, neprisel', callback_data: `bk_girl_noshow:${bookingId}` },
+              ],
+            ],
+          },
+        }).catch(() => {});
+      }
+
+      // Mark as sent regardless (so we don't retry)
+      await db.execute({
+        sql: `UPDATE bookings_v2 SET girl_arrival_sent = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        args: [bookingId],
+      });
+
+      girlArrivalAsked++;
+    }
+  } catch (e) {
+    console.error('[cron] girl arrival ask error:', e);
+  }
+
   // ── Step 6: Notify manager about unconfirmed client arrivals ──────
   let arrivalAlerts = 0;
   try {
@@ -624,6 +773,8 @@ export async function GET(request: Request) {
     bookingsCancelled,
     interestNotified,
     antispamSent,
+    girlSummariesSent,
+    girlArrivalAsked,
     arrivalAlerts,
     expiredReasons,
   });

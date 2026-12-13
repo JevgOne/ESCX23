@@ -677,6 +677,30 @@ async function runMigrations(client: Client) {
   try {
     await client.execute('ALTER TABLE bookings_v2 ADD COLUMN confirmation_step INTEGER NOT NULL DEFAULT 0');
   } catch { /* OK — column already exists */ }
+  // girl_arrival_sent: 0=not sent, 1=TG msg sent to girl asking if client arrived
+  try {
+    await client.execute('ALTER TABLE bookings_v2 ADD COLUMN girl_arrival_sent INTEGER NOT NULL DEFAULT 0');
+  } catch { /* OK — column already exists */ }
+  // girl_confirmed_arrival: null=not yet, 1=arrived, 0=no-show (confirmed by girl via TG)
+  try {
+    await client.execute('ALTER TABLE bookings_v2 ADD COLUMN girl_confirmed_arrival INTEGER');
+  } catch { /* OK — column already exists */ }
+  try {
+    await client.execute('ALTER TABLE bookings_v2 ADD COLUMN girl_confirmed_arrival_at DATETIME');
+  } catch { /* OK — column already exists */ }
+
+  // Girl daily shift summary — tracks if morning TG summary was sent
+  try {
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS girl_daily_summary (
+        girl_id INTEGER NOT NULL,
+        date TEXT NOT NULL,
+        sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (girl_id, date),
+        FOREIGN KEY (girl_id) REFERENCES girls(id) ON DELETE CASCADE
+      )
+    `);
+  } catch { /* OK */ }
 
   // Booking drafts (real-time bot → calendar sync)
   try {

@@ -161,6 +161,13 @@ const translations: Record<Lang, Record<string, string>> = {
     'confirm.first_ok': 'Prvni potvrzeni OK! Posleme ti jeste jedno 1 hodinu pred schuzkou.',
     'confirm.awaiting_step': 'Diky! Rezervace je evidovana. Posleme ti potvrzovaci zpravu pred schuzkou.',
     'confirm.not_found': 'Rezervace nenalezena.',
+    'girl.arrival_ask': '\u{1F464} <b>Klient {client} ma prijit v {time}</b>\n\n\u{1F469} {girl}, {date}\n\nDorazil klient?',
+    'girl.arrived_ok': '\u2705 Super! Klient {client} oznacen jako dorazil. Peknou schuzku!',
+    'girl.noshow_ok': '\u274C Klient {client} oznacen jako neprisel. Manager bude informovan.',
+    'girl.arrival_already': 'Tento prichod uz byl potvrzen.',
+    'girl.arrival_not_found': 'Rezervace nenalezena.',
+    'btn.girl_arrived': '\u2705 Ano, dorazil',
+    'btn.girl_noshow': '\u274C Ne, neprisel',
     'cancel.client_done': 'Rezervace zrusena. Napis kdykoliv pro novou rezervaci \u{1F60A}',
 
     // waitlist
@@ -292,6 +299,13 @@ const translations: Record<Lang, Record<string, string>> = {
     'confirm.first_ok': 'First confirmation OK! We\'ll send another one 1 hour before the appointment.',
     'confirm.awaiting_step': 'Thanks! Your reservation is noted. We\'ll send a confirmation message before your appointment.',
     'confirm.not_found': 'Reservation not found.',
+    'girl.arrival_ask': '\u{1F464} <b>Client {client} is expected at {time}</b>\n\n\u{1F469} {girl}, {date}\n\nDid the client arrive?',
+    'girl.arrived_ok': '\u2705 Great! Client {client} marked as arrived. Have a nice session!',
+    'girl.noshow_ok': '\u274C Client {client} marked as no-show. Manager will be notified.',
+    'girl.arrival_already': 'This arrival has already been confirmed.',
+    'girl.arrival_not_found': 'Booking not found.',
+    'btn.girl_arrived': '\u2705 Yes, arrived',
+    'btn.girl_noshow': '\u274C No, didn\'t come',
     'cancel.client_done': 'Reservation cancelled. Write anytime for a new booking \u{1F60A}',
 
     // waitlist
@@ -423,6 +437,13 @@ const translations: Record<Lang, Record<string, string>> = {
     'confirm.first_ok': 'Перше підтвердження OK! Надішлемо ще одне за 1 годину до зустрічі.',
     'confirm.awaiting_step': 'Дякуємо! Бронювання зафіксовано. Надішлемо підтвердження перед зустріччю.',
     'confirm.not_found': 'Бронювання не знайдено.',
+    'girl.arrival_ask': '\u{1F464} <b>Клієнт {client} має прийти о {time}</b>\n\n\u{1F469} {girl}, {date}\n\nЧи прийшов клієнт?',
+    'girl.arrived_ok': '\u2705 Чудово! Клієнт {client} позначений як прибув. Гарної зустрічі!',
+    'girl.noshow_ok': '\u274C Клієнт {client} позначений як не прийшов. Менеджер буде повідомлений.',
+    'girl.arrival_already': 'Цей прихід вже було підтверджено.',
+    'girl.arrival_not_found': 'Бронювання не знайдено.',
+    'btn.girl_arrived': '\u2705 Так, прийшов',
+    'btn.girl_noshow': '\u274C Ні, не прийшов',
     'cancel.client_done': 'Бронювання скасовано. Напишіть будь-коли для нового бронювання \u{1F60A}',
 
     // waitlist

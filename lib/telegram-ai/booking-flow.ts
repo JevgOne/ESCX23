@@ -857,30 +857,45 @@ async function sendBookingCreatedNotifications(params: {
     }
   } catch { /* silent */ }
 
-  // 2) Notify the girl — ONLY if she works on the booking date
+  // 2) Notify the girl — ONLY if she works on the booking date AND before 16:00 Prague time
   try {
-    const bookingDate = date;
-    const calGirlsForNotif = await getCalendarGirls(bookingDate);
-    const girlForNotif = calGirlsForNotif.find((g) => g.id === girlId);
-    const hasShift = girlForNotif?.isWorking ?? false;
+    const pragueNow = getPragueNow();
+    const pragueHour = pragueNow.getHours();
 
-    if (hasShift) {
-      const girlLink = await db.execute({
-        sql: `SELECT chat_id FROM telegram_links
-              WHERE girl_id = ? AND is_active = 1 LIMIT 1`,
-        args: [girlId],
-      });
+    // Quiet hours: don't notify girls after 16:00
+    if (pragueHour < 16) {
+      const bookingDate = date;
+      const calGirlsForNotif = await getCalendarGirls(bookingDate);
+      const girlForNotif = calGirlsForNotif.find((g) => g.id === girlId);
+      const hasShift = girlForNotif?.isWorking ?? false;
 
-      if (girlLink.rows.length > 0) {
-        sendMessage(String(girlLink.rows[0].chat_id), msg).catch(() => {});
-      } else {
-        const girlUser = await db.execute({
-          sql: `SELECT telegram_chat_id FROM users
-                WHERE girl_id = ? AND is_active = 1 AND telegram_chat_id IS NOT NULL LIMIT 1`,
+      if (hasShift) {
+        const girlLink = await db.execute({
+          sql: `SELECT chat_id FROM telegram_links
+                WHERE girl_id = ? AND is_active = 1 LIMIT 1`,
           args: [girlId],
         });
-        if (girlUser.rows.length > 0) {
-          sendMessage(String(girlUser.rows[0].telegram_chat_id), msg).catch(() => {});
+
+        const girlMsg = [
+          `\u{1F514} <b>Nova rezervace!</b>`,
+          '',
+          `\u{1F464} ${clientNickname}`,
+          `\u23F0 ${startTime}\u2013${endTime} (${durationMinutes} min)`,
+          `\u{1F4B0} ${price} CZK`,
+          `\u{1F4CB} ${statusText}`,
+        ].join('\n');
+
+        if (girlLink.rows.length > 0) {
+          sendMessage(String(girlLink.rows[0].chat_id), girlMsg).catch(() => {});
+        } else {
+          const girlUser = await db.execute({
+            sql: `SELECT telegram_chat_id FROM users
+                  WHERE girl_id = ? AND is_active = 1 AND telegram_chat_id IS NOT NULL LIMIT 1`,
+            args: [girlId],
+          });
+          if (girlUser.rows.length > 0) {
+            sendMessage(String(girlUser.rows[0].telegram_chat_id), girlMsg).catch(() => {});
+          }
         }
       }
     }
@@ -1762,7 +1777,132 @@ export async function handleBookingCallback(
     return true;
   }
 
+  // bk_girl_arrived:{bookingId} — girl confirms client arrived
+  if (callbackData.startsWith('bk_girl_arrived:')) {
+    const bookingId = parseInt(callbackData.slice(16), 10);
+    await handleGirlArrived(chatId, bookingId, true);
+    return true;
+  }
+
+  // bk_girl_noshow:{bookingId} — girl reports client no-show
+  if (callbackData.startsWith('bk_girl_noshow:')) {
+    const bookingId = parseInt(callbackData.slice(15), 10);
+    await handleGirlArrived(chatId, bookingId, false);
+    return true;
+  }
+
   return false;
+}
+
+// ---------------------------------------------------------------------------
+// My bookings — show client's active reservations with cancel buttons
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Girl arrival confirmation via Telegram
+// ---------------------------------------------------------------------------
+
+async function handleGirlArrived(chatId: string, bookingId: number, arrived: boolean): Promise<void> {
+  // Verify this chat belongs to the girl assigned to this booking
+  const result = await db.execute({
+    sql: `SELECT b.id, b.status, b.girl_id, b.date, b.start_time,
+                 g.name AS girl_name,
+                 bc.nickname AS client_nickname,
+                 tl.chat_id AS girl_chat_id
+          FROM bookings_v2 b
+          JOIN girls g ON g.id = b.girl_id
+          LEFT JOIN booking_clients bc ON bc.id = b.client_id
+          LEFT JOIN telegram_links tl ON tl.girl_id = b.girl_id AND tl.is_active = 1
+          WHERE b.id = ?`,
+    args: [bookingId],
+  });
+
+  if (result.rows.length === 0) {
+    await sendMessage(chatId, 'Rezervace nenalezena.');
+    return;
+  }
+
+  const booking = result.rows[0];
+  const girlChatId = booking.girl_chat_id ? String(booking.girl_chat_id) : null;
+
+  // Security: only the assigned girl can confirm
+  if (girlChatId !== chatId) {
+    await sendMessage(chatId, 'Rezervace nenalezena.');
+    return;
+  }
+
+  const status = String(booking.status);
+  if (status !== 'confirmed' && status !== 'in_progress') {
+    await sendMessage(chatId, 'Tento prichod uz byl potvrzen.');
+    return;
+  }
+
+  const clientNickname = booking.client_nickname ? String(booking.client_nickname) : 'Klient';
+
+  if (arrived) {
+    // Client arrived — mark booking as in_progress
+    await db.execute({
+      sql: `UPDATE bookings_v2 SET status = 'in_progress', girl_confirmed_arrival = 1,
+                                    girl_confirmed_arrival_at = CURRENT_TIMESTAMP,
+                                    updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?`,
+      args: [bookingId],
+    });
+
+    await sendMessage(chatId, `\u2705 Super! Klient ${clientNickname} oznacen jako dorazil. Peknou schuzku!`);
+
+    logAudit({
+      bookingId,
+      action: 'booking.girl_confirmed_arrival',
+      actorType: 'girl',
+      entityType: 'booking',
+      entityId: bookingId,
+      details: { chatId, clientNickname },
+    }).catch(() => {});
+  } else {
+    // Client no-show — mark and notify managers
+    await db.execute({
+      sql: `UPDATE bookings_v2 SET status = 'no_show',
+                                    girl_confirmed_arrival = 0,
+                                    girl_confirmed_arrival_at = CURRENT_TIMESTAMP,
+                                    updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?`,
+      args: [bookingId],
+    });
+
+    await sendMessage(chatId, `\u274C Klient ${clientNickname} oznacen jako neprisel. Manager bude informovan.`);
+
+    // Notify managers about no-show
+    const girlName = String(booking.girl_name);
+    const startTime = String(booking.start_time).substring(0, 5);
+    const noShowMsg = [
+      `\u274C <b>Klient neprisel!</b>`,
+      '',
+      `\u{1F464} ${clientNickname}`,
+      `\u{1F469} ${girlName}`,
+      `\u23F0 ${startTime}`,
+      '',
+      `Divka potvrdila ze klient nedorazil.`,
+    ].join('\n');
+
+    const staff = await db.execute({
+      sql: `SELECT telegram_chat_id FROM users
+            WHERE role IN ('manager', 'admin') AND is_active = 1 AND telegram_chat_id IS NOT NULL`,
+      args: [],
+    });
+    for (const op of staff.rows) {
+      sendMessage(String(op.telegram_chat_id), noShowMsg).catch(() => {});
+    }
+
+    logAudit({
+      bookingId,
+      action: 'booking.girl_confirmed_noshow',
+      actorType: 'girl',
+      entityType: 'booking',
+      entityId: bookingId,
+      details: { chatId, clientNickname },
+    }).catch(() => {});
+  }
 }
 
 // ---------------------------------------------------------------------------
