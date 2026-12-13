@@ -84,7 +84,15 @@ export async function GET(request: Request) {
     await db.execute(`ALTER TABLE google_calendar_tokens ADD COLUMN scope TEXT`).catch(() => {});
   } catch { /* ignore */ }
 
-  // Upsert token by girl_id — ON CONFLICT handles reconnection
+  // Upsert token — girl_id=0 is the shared account (no real girl row).
+  // Ensure a placeholder girls row exists so FK constraint doesn't fail.
+  if (girlId === 0) {
+    await db.execute({
+      sql: `INSERT OR IGNORE INTO girls (id, name, slug, status) VALUES (0, '_shared_gcal', '_shared_gcal', 'hidden')`,
+      args: [],
+    }).catch(() => {});
+  }
+
   try {
     await db.execute({
       sql: `INSERT INTO google_calendar_tokens (girl_id, user_id, access_token, refresh_token, token_type, expires_at, scope)
@@ -103,7 +111,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       error: 'Token save to DB failed',
       detail: String(e),
-      hint: 'google_calendar_tokens table may have schema mismatch',
+      hint: 'google_calendar_tokens table may have schema mismatch or FK constraint on girl_id',
     }, { status: 500 });
   }
 
