@@ -7,15 +7,15 @@ const SCOPES = ['https://www.googleapis.com/auth/calendar']; // full calendar ac
 const TIMEZONE = 'Europe/Prague';
 
 function getClientId(): string {
-  return process.env.GOOGLE_CLIENT_ID ?? '';
+  return (process.env.GOOGLE_CLIENT_ID ?? '').replace(/\\n|\n/g, '').trim();
 }
 
 function getClientSecret(): string {
-  return process.env.GOOGLE_CLIENT_SECRET ?? '';
+  return (process.env.GOOGLE_CLIENT_SECRET ?? '').replace(/\\n|\n/g, '').trim();
 }
 
 function getRedirectUri(): string {
-  return process.env.GOOGLE_REDIRECT_URI ?? 'http://localhost:3000/api/gcal/callback';
+  return (process.env.GOOGLE_REDIRECT_URI ?? 'http://localhost:3000/api/gcal/callback').replace(/\\n|\n/g, '').trim();
 }
 
 // --- OAuth helpers ---

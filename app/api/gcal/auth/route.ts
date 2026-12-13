@@ -9,6 +9,14 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL('/booking', request.url));
   }
 
+  const clientId = process.env.GOOGLE_CLIENT_ID?.replace(/\\n|\n/g, '').trim();
+  if (!clientId) {
+    return NextResponse.json(
+      { error: 'GOOGLE_CLIENT_ID not configured. Set it in Vercel Environment Variables.' },
+      { status: 500 },
+    );
+  }
+
   const url = new URL(request.url);
   const girlId = url.searchParams.get('girl_id');
   if (!girlId) {
@@ -40,8 +48,13 @@ export async function GET(request: Request) {
     });
   } catch (e) {
     console.error('[gcal/auth] OAuth state save failed:', e);
-    return NextResponse.redirect(new URL(`${redirectTo}?gcal=error`, request.url));
+    return NextResponse.json(
+      { error: 'OAuth state save failed', detail: String(e) },
+      { status: 500 },
+    );
   }
 
-  return NextResponse.redirect(getGCalAuthUrl(state));
+  const authUrl = getGCalAuthUrl(state);
+  console.log('[gcal/auth] Redirecting to Google OAuth:', authUrl.substring(0, 100) + '...');
+  return NextResponse.redirect(authUrl);
 }
