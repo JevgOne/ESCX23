@@ -554,6 +554,15 @@ export async function handleConfirm(
   }
 
   // Check slot is still available (bookings + active slot locks + other drafts at confirm)
+  // Include break buffer to prevent back-to-back collisions
+  const config = await getGirlBookingConfig(draft.girlId);
+  const [dsh, dsm] = draft.startTime.split(':').map(Number);
+  const [deh, dem] = draft.endTime.split(':').map(Number);
+  const bufStartMin = dsh * 60 + dsm - config.breakMinutes;
+  const bufEndMin = deh * 60 + dem + config.breakMinutes;
+  const bufStart = `${String(Math.floor(bufStartMin / 60)).padStart(2, '0')}:${String(bufStartMin % 60).padStart(2, '0')}`;
+  const bufEnd = `${String(Math.floor(bufEndMin / 60)).padStart(2, '0')}:${String(bufEndMin % 60).padStart(2, '0')}`;
+
   const conflictCheck = await db.execute({
     sql: `SELECT id, 'booking' AS src FROM bookings_v2
           WHERE girl_id = ? AND date = ?
@@ -568,12 +577,13 @@ export async function handleConfirm(
           SELECT id, 'draft' AS src FROM booking_drafts
           WHERE girl_id = ? AND date = ?
             AND session_id != ?
-            AND step = 'confirm' AND is_converted = 0 AND expires_at > datetime('now')
+            AND is_converted = 0 AND expires_at > datetime('now')
+            AND start_time IS NOT NULL
             AND start_time < ? AND end_time > ?`,
     args: [
-      draft.girlId, draft.date, draft.endTime, draft.startTime,
-      draft.girlId, draft.date, draft.endTime, draft.startTime,
-      draft.girlId, draft.date, sessionId, draft.endTime, draft.startTime,
+      draft.girlId, draft.date, bufEnd, bufStart,
+      draft.girlId, draft.date, bufEnd, bufStart,
+      draft.girlId, draft.date, sessionId, bufEnd, bufStart,
     ],
   });
 

@@ -347,17 +347,30 @@ export async function createBooking(input: CreateBookingInput): Promise<{ id: nu
   const bufEndMin2 = endMin + BREAK_MINUTES;
   const bufEnd = `${String(Math.floor(bufEndMin2 / 60)).padStart(2, '0')}:${String(bufEndMin2 % 60).padStart(2, '0')}`;
 
-  // Check for conflicts (including BREAK_MINUTES buffer)
+  // Check for conflicts (including BREAK_MINUTES buffer) — bookings + locks + drafts
   const conflicts = await db.execute({
     sql: `
       SELECT id FROM bookings_v2
       WHERE girl_id = ? AND date = ?
-        AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')
-        AND (
-          (start_time < ? AND end_time > ?)
-        )
+        AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl', 'declined')
+        AND start_time < ? AND end_time > ?
+      UNION ALL
+      SELECT id FROM slot_locks
+      WHERE girl_id = ? AND date = ?
+        AND expires_at > datetime('now')
+        AND start_time < ? AND end_time > ?
+      UNION ALL
+      SELECT id FROM booking_drafts
+      WHERE girl_id = ? AND date = ?
+        AND is_converted = 0 AND expires_at > datetime('now')
+        AND start_time IS NOT NULL
+        AND start_time < ? AND end_time > ?
     `,
-    args: [input.girlId, input.date, bufEnd, bufStart],
+    args: [
+      input.girlId, input.date, bufEnd, bufStart,
+      input.girlId, input.date, bufEnd, bufStart,
+      input.girlId, input.date, bufEnd, bufStart,
+    ],
   });
 
   if (conflicts.rows.length > 0) {
@@ -492,15 +505,30 @@ export async function createBreak(input: {
   const bufEndMin2 = endMin + BREAK_MINUTES;
   const bufEnd = `${String(Math.floor(bufEndMin2 / 60)).padStart(2, '0')}:${String(bufEndMin2 % 60).padStart(2, '0')}`;
 
-  // Check for conflicts (including BREAK_MINUTES buffer)
+  // Check for conflicts (including BREAK_MINUTES buffer) — bookings + locks + drafts
   const conflicts = await db.execute({
     sql: `
       SELECT id FROM bookings_v2
       WHERE girl_id = ? AND date = ?
-        AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')
-        AND (start_time < ? AND end_time > ?)
+        AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl', 'declined')
+        AND start_time < ? AND end_time > ?
+      UNION ALL
+      SELECT id FROM slot_locks
+      WHERE girl_id = ? AND date = ?
+        AND expires_at > datetime('now')
+        AND start_time < ? AND end_time > ?
+      UNION ALL
+      SELECT id FROM booking_drafts
+      WHERE girl_id = ? AND date = ?
+        AND is_converted = 0 AND expires_at > datetime('now')
+        AND start_time IS NOT NULL
+        AND start_time < ? AND end_time > ?
     `,
-    args: [input.girlId, input.date, bufEnd, bufStart],
+    args: [
+      input.girlId, input.date, bufEnd, bufStart,
+      input.girlId, input.date, bufEnd, bufStart,
+      input.girlId, input.date, bufEnd, bufStart,
+    ],
   });
 
   if (conflicts.rows.length > 0) {
