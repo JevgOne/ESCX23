@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getValidAccessTokenByGirl, incrementalSync } from '@/lib/gcal';
+import { getValidAccessTokenByGirl, getGirlCalendarId, incrementalSync } from '@/lib/gcal';
 import { getPragueNow } from '@/lib/date-utils';
 
 /**
@@ -35,14 +35,15 @@ export async function POST(request: Request) {
       return new NextResponse('No token', { status: 200 });
     }
 
-    // Get sync token
+    // Get per-girl calendar ID and sync token
+    const calendarId = await getGirlCalendarId(girlId);
     const syncState = await db.execute({
       sql: `SELECT sync_token FROM gcal_sync_state WHERE girl_id = ?`,
       args: [girlId],
     });
     const syncToken = syncState.rows[0]?.sync_token ? String(syncState.rows[0].sync_token) : null;
 
-    const result = await incrementalSync(accessToken, syncToken);
+    const result = await incrementalSync(accessToken, syncToken, calendarId);
 
     // Process new/updated events
     for (const event of result.events) {
@@ -88,10 +89,10 @@ export async function POST(request: Request) {
       await db.execute({
         sql: `INSERT INTO bookings_v2 (
                 girl_id, date, start_time, end_time, duration_minutes,
-                status, booking_type, channel, google_event_id,
+                status, booking_type, channel, google_event_id, google_calendar_id,
                 notes, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, 'confirmed', 'standard', 'gcal', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-        args: [girlId, startDate, startTime, endTime, durationMinutes, event.id, `Z Google Calendar: ${clientName}`],
+              ) VALUES (?, ?, ?, ?, ?, 'confirmed', 'standard', 'gcal', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+        args: [girlId, startDate, startTime, endTime, durationMinutes, event.id, calendarId, `Z Google Calendar: ${clientName}`],
       });
 
       console.log(`[gcal-webhook] Created booking: girl ${girlId}, ${startDate} ${startTime}-${endTime} "${event.summary}"`);

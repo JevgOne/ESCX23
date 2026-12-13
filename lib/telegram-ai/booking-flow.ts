@@ -25,7 +25,7 @@ import { safeEncrypt, hashForSearch } from '../crypto';
 import { type Lang, t } from '../telegram-i18n';
 import type { ClientContext } from './types';
 import { getPragueNow, getPragueToday } from '../date-utils';
-import { pushBookingToGCal } from '../gcal';
+import { pushBookingToGCal, getValidAccessTokenByGirl, getGirlCalendarId, getUpcomingEvents } from '../gcal';
 
 const BREAK_MINUTES = 15; // 15-min break between bookings (global default)
 
@@ -2321,6 +2321,50 @@ async function expireDraft(sessionId: string): Promise<void> {
 // Slot availability (reused logic from tool-handlers.checkAvailability)
 // ---------------------------------------------------------------------------
 
+// GCal live check cache (per girl+date, 60s TTL)
+const gcalCache = new Map<string, { ranges: Array<{ start: number; end: number }>; ts: number }>();
+const GCAL_CACHE_TTL = 60_000; // 60 seconds
+
+async function getGCalBlockedRangesCached(girlId: number, date: string): Promise<Array<{ start: number; end: number }>> {
+  const key = `${girlId}:${date}`;
+  const cached = gcalCache.get(key);
+  if (cached && Date.now() - cached.ts < GCAL_CACHE_TTL) return cached.ranges;
+
+  try {
+    const accessToken = await getValidAccessTokenByGirl(girlId);
+    if (!accessToken) return [];
+
+    const calendarId = await getGirlCalendarId(girlId);
+    const events = await getUpcomingEvents(accessToken, calendarId, 1);
+
+    // Get known GCal event IDs already in bookings_v2 (avoid double-counting)
+    const existingGcalIds = await db.execute({
+      sql: `SELECT google_event_id FROM bookings_v2
+            WHERE girl_id = ? AND date = ? AND google_event_id IS NOT NULL
+              AND status NOT IN ('cancelled_client', 'cancelled_girl', 'declined', 'expired')`,
+      args: [girlId, date],
+    });
+    const knownIds = new Set(existingGcalIds.rows.map(r => String(r.google_event_id)));
+
+    const ranges: Array<{ start: number; end: number }> = [];
+    for (const event of events) {
+      if (event.allDay) continue;
+      if (knownIds.has(event.id)) continue;
+      const eventDate = event.start.substring(0, 10);
+      if (eventDate !== date) continue;
+      const [sh, sm] = event.start.substring(11, 16).split(':').map(Number);
+      const [eh, em] = event.end.substring(11, 16).split(':').map(Number);
+      ranges.push({ start: sh * 60 + sm, end: eh * 60 + em });
+    }
+
+    gcalCache.set(key, { ranges, ts: Date.now() });
+    return ranges;
+  } catch (e) {
+    console.error(`[booking-flow] GCal live check failed for girl ${girlId}:`, e);
+    return []; // Fail open — don't block booking if GCal API is down
+  }
+}
+
 export async function getAvailableSlots(girlId: number, date: string, durationMinutes?: number): Promise<string[]> {
   // Use the same query as the calendar for consistency
   const calendarGirls = await getCalendarGirls(date);
@@ -2331,31 +2375,37 @@ export async function getAvailableSlots(girlId: number, date: string, durationMi
   // Per-girl booking config (Emily etc.)
   const config = await getGirlBookingConfig(girlId);
 
-  // Get occupied slots for this girl
-  const bookingsResult = await db.execute({
-    sql: `SELECT start_time, end_time FROM bookings_v2
-          WHERE girl_id = ? AND date = ?
-            AND status NOT IN ('cancelled_client', 'cancelled_girl', 'declined', 'expired')`,
-    args: [girlId, date],
-  });
-  const draftsResult = await db.execute({
-    sql: `SELECT start_time, end_time FROM booking_drafts
-          WHERE girl_id = ? AND date = ? AND is_converted = 0
-            AND expires_at > datetime('now')
-            AND start_time IS NOT NULL`,
-    args: [girlId, date],
-  });
-  const locksResult = await db.execute({
-    sql: `SELECT start_time, end_time FROM slot_locks
-          WHERE girl_id = ? AND date = ? AND expires_at > datetime('now')`,
-    args: [girlId, date],
-  });
+  // Get occupied slots from DB + live GCal check (parallel)
+  const [bookingsResult, draftsResult, locksResult, gcalBlocks] = await Promise.all([
+    db.execute({
+      sql: `SELECT start_time, end_time FROM bookings_v2
+            WHERE girl_id = ? AND date = ?
+              AND status NOT IN ('cancelled_client', 'cancelled_girl', 'declined', 'expired')`,
+      args: [girlId, date],
+    }),
+    db.execute({
+      sql: `SELECT start_time, end_time FROM booking_drafts
+            WHERE girl_id = ? AND date = ? AND is_converted = 0
+              AND expires_at > datetime('now')
+              AND start_time IS NOT NULL`,
+      args: [girlId, date],
+    }),
+    db.execute({
+      sql: `SELECT start_time, end_time FROM slot_locks
+            WHERE girl_id = ? AND date = ? AND expires_at > datetime('now')`,
+      args: [girlId, date],
+    }),
+    getGCalBlockedRangesCached(girlId, date),
+  ]);
 
   const blockedRanges = [...bookingsResult.rows, ...draftsResult.rows, ...locksResult.rows].map(row => {
     const [sh, sm] = String(row.start_time).substring(0, 5).split(':').map(Number);
     const [eh, em] = String(row.end_time).substring(0, 5).split(':').map(Number);
     return { start: sh * 60 + sm, end: eh * 60 + em };
   });
+
+  // Merge live GCal blocks (events not yet synced to bookings_v2)
+  blockedRanges.push(...gcalBlocks);
 
   return computeFreeSlots(girl.shiftStart, girl.shiftEnd, blockedRanges, config, date, durationMinutes);
 }

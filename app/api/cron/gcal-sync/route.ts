@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getValidAccessTokenByGirl, incrementalSync, watchCalendar } from '@/lib/gcal';
+import { getValidAccessTokenByGirl, getGirlCalendarId, incrementalSync, watchCalendar } from '@/lib/gcal';
 import { getPragueNow } from '@/lib/date-utils';
 
 /**
@@ -25,13 +25,18 @@ export async function GET(request: Request) {
   let errors = 0;
 
   try {
-    // Get all girls with Google Calendar connected
+    // Get all girls with Google Calendar connected (per-girl tokens + shared account)
     const girls = await db.execute({
-      sql: `SELECT gct.girl_id, g.name AS girl_name,
-                   gss.sync_token
+      sql: `SELECT gct.girl_id, g.name AS girl_name, gss.sync_token, gct.calendar_id AS cal_id
             FROM google_calendar_tokens gct
             JOIN girls g ON g.id = gct.girl_id AND g.status = 'active'
-            LEFT JOIN gcal_sync_state gss ON gss.girl_id = gct.girl_id`,
+            LEFT JOIN gcal_sync_state gss ON gss.girl_id = gct.girl_id
+            UNION ALL
+            SELECT g.id AS girl_id, g.name AS girl_name, gss.sync_token, g.gcal_calendar_id AS cal_id
+            FROM girls g
+            LEFT JOIN gcal_sync_state gss ON gss.girl_id = g.id
+            WHERE g.gcal_calendar_id IS NOT NULL AND g.status = 'active'
+              AND g.id NOT IN (SELECT girl_id FROM google_calendar_tokens)`,
       args: [],
     });
 
@@ -44,7 +49,8 @@ export async function GET(request: Request) {
         const accessToken = await getValidAccessTokenByGirl(girlId);
         if (!accessToken) continue;
 
-        const result = await incrementalSync(accessToken, syncToken);
+        const calendarId = await getGirlCalendarId(girlId);
+        const result = await incrementalSync(accessToken, syncToken, calendarId);
 
         // Process new/updated events
         for (const event of result.events) {
@@ -93,12 +99,12 @@ export async function GET(request: Request) {
           await db.execute({
             sql: `INSERT INTO bookings_v2 (
                     girl_id, date, start_time, end_time, duration_minutes,
-                    status, booking_type, channel, google_event_id,
+                    status, booking_type, channel, google_event_id, google_calendar_id,
                     notes, created_at, updated_at
-                  ) VALUES (?, ?, ?, ?, ?, 'confirmed', 'standard', 'gcal', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+                  ) VALUES (?, ?, ?, ?, ?, 'confirmed', 'standard', 'gcal', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
             args: [
               girlId, startDate, startTime, endTime, durationMinutes,
-              event.id,
+              event.id, calendarId,
               `Z Google Calendar: ${clientName}`,
             ],
           });
@@ -150,9 +156,13 @@ export async function GET(request: Request) {
     // Renew expiring watches (Google watch max ~7 days)
     const expiringWatches = await db.execute({
       sql: `SELECT gss.girl_id FROM gcal_sync_state gss
-            JOIN google_calendar_tokens gct ON gct.girl_id = gss.girl_id
-            WHERE gss.watch_expires_at IS NULL
-               OR gss.watch_expires_at < datetime('now', '+1 day')`,
+            WHERE gss.girl_id IN (
+              SELECT girl_id FROM google_calendar_tokens
+              UNION
+              SELECT id FROM girls WHERE gcal_calendar_id IS NOT NULL AND status = 'active'
+            )
+            AND (gss.watch_expires_at IS NULL
+               OR gss.watch_expires_at < datetime('now', '+1 day'))`,
       args: [],
     });
 
@@ -160,7 +170,8 @@ export async function GET(request: Request) {
       const gId = Number(row.girl_id);
       const token = await getValidAccessTokenByGirl(gId);
       if (token) {
-        await watchCalendar(token, gId).catch(() => {});
+        const watchCalId = await getGirlCalendarId(gId);
+        await watchCalendar(token, gId, watchCalId).catch(() => {});
       }
     }
   } catch (e) {
