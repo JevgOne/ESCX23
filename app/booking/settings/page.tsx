@@ -3,6 +3,7 @@
  * Promo codes CRUD, notification settings, booking config, Telegram bot status.
  */
 
+import { redirect } from 'next/navigation';
 import { requireBookingAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import {
@@ -13,6 +14,18 @@ import {
 } from '@/lib/admin-actions';
 
 export const dynamic = 'force-dynamic';
+
+async function disconnectGirlCalendar(formData: FormData) {
+  'use server';
+  await requireBookingAdmin();
+  const girlId = Number(formData.get('girl_id'));
+  if (!girlId) return;
+  await db.execute({
+    sql: `UPDATE girls SET gcal_calendar_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+    args: [girlId],
+  });
+  redirect('/booking/settings?gcal=disconnected');
+}
 
 export default async function SettingsPage() {
   await requireBookingAdmin();
@@ -358,7 +371,8 @@ export default async function SettingsPage() {
       <div className="st-section">
         <div className="st-section-head">
           <h2 className="st-section-title">Google Calendar</h2>
-          <span className="st-badge" style={{ background: hasGoogleAccount ? '#22c55e' : 'var(--dim)' }}>
+          <span className={`st-dot ${hasGoogleAccount ? 'green' : 'dim'}`} />
+          <span style={{ fontSize: 12, color: 'var(--muted)' }}>
             {hasGoogleAccount ? 'Propojeno' : 'Nepropojeno'}
           </span>
         </div>
@@ -368,68 +382,49 @@ export default async function SettingsPage() {
             <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
               Propoj Google ucet a prirad kalendare k divkam pro obousmerny sync.
             </p>
-            <a
-              href={`/api/gcal/auth?girl_id=0&redirect=/booking/settings`}
-              className="st-btn-gold"
-            >
+            <a href="/api/gcal/auth?girl_id=0&redirect=/booking/settings" className="st-btn-primary">
               Propojit Google ucet
             </a>
           </div>
         ) : (
           <div>
-            <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
-              Prirad Google Calendar kazdé dívce. Rezervace se budou automaticky synchronizovat.
-            </p>
-
-            <table className="st-table" style={{ width: '100%' }}>
-              <thead>
-                <tr>
-                  <th>Divka</th>
-                  <th>Kalendar</th>
-                  <th>Akce</th>
-                </tr>
-              </thead>
-              <tbody>
-                {gcalGirls.map((g) => {
-                  const calId = g.gcal_calendar_id ? String(g.gcal_calendar_id) : '';
-                  return (
-                    <tr key={Number(g.id)}>
-                      <td style={{ fontWeight: 600 }}>{String(g.name)}</td>
-                      <td>
-                        {calId ? (
-                          <span style={{ fontSize: '12px', color: '#22c55e' }}>
-                            {calId.length > 40 ? calId.substring(0, 37) + '...' : calId}
-                          </span>
-                        ) : (
-                          <span style={{ fontSize: '12px', color: 'var(--dim)' }}>Neprirazeno</span>
-                        )}
-                      </td>
-                      <td>
-                        {calId ? (
-                          <form action={`/api/gcal/assign`} method="POST" style={{ display: 'inline' }}>
-                            <input type="hidden" name="girlId" value={Number(g.id)} />
-                            <input type="hidden" name="calendarId" value="" />
-                            <button type="submit" className="st-btn-small" style={{ color: '#ef4444' }}>
-                              Odpojit
-                            </button>
-                          </form>
-                        ) : (
-                          <a href={`/booking/settings/gcal-assign?girl_id=${Number(g.id)}`} className="st-btn-gold" style={{ fontSize: '11px', padding: '3px 8px' }}>
-                            Prirazit
-                          </a>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-
-            <div style={{ marginTop: '12px' }}>
-              <a href={`/api/gcal/auth?girl_id=0&redirect=/booking/settings`} className="st-link" style={{ fontSize: '12px' }}>
-                Znovu propojit Google ucet
-              </a>
+            <div className="st-sub-title">Prirazeni kalendaru</div>
+            <div className="st-notif-list">
+              {gcalGirls.map((g) => {
+                const calId = g.gcal_calendar_id ? String(g.gcal_calendar_id) : '';
+                return (
+                  <div key={Number(g.id)} className="st-notif-row">
+                    <div className="st-notif-info">
+                      <span className="st-notif-name">{String(g.name)}</span>
+                      {calId ? (
+                        <span className="st-tag st-tag-green" style={{ marginLeft: 6 }}>
+                          {calId.length > 30 ? calId.substring(0, 27) + '...' : calId}
+                        </span>
+                      ) : (
+                        <span className="st-tag st-tag-dim" style={{ marginLeft: 6 }}>Neprirazeno</span>
+                      )}
+                    </div>
+                    <div className="st-notif-status">
+                      {calId ? (
+                        <form action={disconnectGirlCalendar}>
+                          <input type="hidden" name="girl_id" value={Number(g.id)} />
+                          <button type="submit" className="st-btn-sm st-btn-danger">Odpojit</button>
+                        </form>
+                      ) : (
+                        <a href={`/booking/settings/gcal-assign?girl_id=${Number(g.id)}`} className="st-btn-sm st-btn-assign">
+                          Prirazit
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              {gcalGirls.length === 0 && <div className="st-empty">Zadne divky</div>}
             </div>
+
+            <a href="/api/gcal/auth?girl_id=0&redirect=/booking/settings" className="st-link" style={{ marginTop: 12, display: 'inline-block' }}>
+              Znovu propojit Google ucet
+            </a>
           </div>
         )}
       </div>
@@ -577,6 +572,19 @@ const STYLES = `
   color: var(--coral); text-decoration: none; font-size: 13px; font-weight: 600;
 }
 .st-link:hover { text-decoration: underline; }
+.st-btn-primary {
+  display: inline-block; padding: 8px 18px;
+  background: var(--coral); color: #fff;
+  border: none; border-radius: 8px;
+  font-size: 13px; font-weight: 700;
+  text-decoration: none; cursor: pointer;
+}
+.st-btn-primary:hover { opacity: 0.9; }
+.st-btn-assign {
+  background: rgba(74,222,128,0.1); border-color: rgba(74,222,128,0.3);
+  color: var(--green); text-decoration: none;
+}
+.st-btn-assign:hover { background: rgba(74,222,128,0.18); border-color: var(--green); }
 
 @media (max-width: 1024px) {
   .st-form-row { flex-direction: column; }
