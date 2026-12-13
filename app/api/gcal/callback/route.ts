@@ -7,24 +7,36 @@ export async function GET(request: Request) {
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   const error = url.searchParams.get('error');
+  const debug = url.searchParams.get('debug') === '1';
 
   // User denied consent
   if (error) {
+    if (debug) return NextResponse.json({ step: 'consent', error });
     return NextResponse.redirect(new URL('/booking/settings?gcal=denied', request.url));
   }
 
   if (!code || !state) {
-    return NextResponse.redirect(new URL('/booking/settings?gcal=error', request.url));
+    return NextResponse.json({ error: 'Missing code or state', code: !!code, state: !!state }, { status: 400 });
   }
 
-  // Verify state
-  const stateResult = await db.execute({
-    sql: `SELECT user_id, girl_id, redirect_to FROM oauth_states WHERE state = ? AND expires_at > datetime('now')`,
-    args: [state],
-  });
+  // Verify state — ensure columns exist first
+  try {
+    await db.execute(`ALTER TABLE oauth_states ADD COLUMN girl_id INTEGER DEFAULT 0`).catch(() => {});
+    await db.execute(`ALTER TABLE oauth_states ADD COLUMN redirect_to TEXT DEFAULT '/booking/settings'`).catch(() => {});
+  } catch { /* ignore */ }
+
+  let stateResult;
+  try {
+    stateResult = await db.execute({
+      sql: `SELECT user_id, girl_id, redirect_to FROM oauth_states WHERE state = ? AND expires_at > datetime('now')`,
+      args: [state],
+    });
+  } catch (e) {
+    return NextResponse.json({ error: 'State lookup failed', detail: String(e) }, { status: 500 });
+  }
 
   if (stateResult.rows.length === 0) {
-    return NextResponse.redirect(new URL('/booking/settings?gcal=expired', request.url));
+    return NextResponse.json({ error: 'State expired or not found', state: state.substring(0, 8) + '...' }, { status: 400 });
   }
 
   const userId = Number(stateResult.rows[0].user_id);
@@ -32,32 +44,68 @@ export async function GET(request: Request) {
   const redirectTo = String(stateResult.rows[0].redirect_to || '/booking/settings');
 
   // Delete used state
-  await db.execute({ sql: `DELETE FROM oauth_states WHERE state = ?`, args: [state] });
+  await db.execute({ sql: `DELETE FROM oauth_states WHERE state = ?`, args: [state] }).catch(() => {});
 
   // Exchange code for tokens
   let tokens;
   try {
     tokens = await exchangeCodeForTokens(code);
-  } catch {
-    return NextResponse.redirect(new URL(`${redirectTo}?gcal=error`, request.url));
+  } catch (e) {
+    return NextResponse.json({
+      error: 'Token exchange failed',
+      detail: String(e),
+      hint: 'Check GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI in Vercel env vars',
+    }, { status: 500 });
+  }
+
+  if (debug) {
+    return NextResponse.json({
+      step: 'token-exchange-ok',
+      hasAccessToken: !!tokens.access_token,
+      hasRefreshToken: !!tokens.refresh_token,
+      expiresIn: tokens.expires_in,
+      scope: tokens.scope,
+      girlId,
+      userId,
+    });
   }
 
   const expiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString();
 
+  // Ensure google_calendar_tokens table has all needed columns
+  try {
+    await db.execute(`CREATE TABLE IF NOT EXISTS google_calendar_tokens (
+      girl_id INTEGER NOT NULL UNIQUE, access_token TEXT NOT NULL, refresh_token TEXT NOT NULL,
+      token_type TEXT DEFAULT 'Bearer', expires_at DATETIME NOT NULL,
+      scope TEXT, calendar_id TEXT DEFAULT 'primary',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+    await db.execute(`ALTER TABLE google_calendar_tokens ADD COLUMN user_id INTEGER`).catch(() => {});
+    await db.execute(`ALTER TABLE google_calendar_tokens ADD COLUMN scope TEXT`).catch(() => {});
+  } catch { /* ignore */ }
+
   // Upsert token by girl_id — ON CONFLICT handles reconnection
-  await db.execute({
-    sql: `INSERT INTO google_calendar_tokens (girl_id, user_id, access_token, refresh_token, token_type, expires_at, scope)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(girl_id) DO UPDATE SET
-            user_id = excluded.user_id,
-            access_token = excluded.access_token,
-            refresh_token = excluded.refresh_token,
-            token_type = excluded.token_type,
-            expires_at = excluded.expires_at,
-            scope = excluded.scope,
-            updated_at = CURRENT_TIMESTAMP`,
-    args: [girlId, userId, tokens.access_token, tokens.refresh_token, tokens.token_type, expiresAt, tokens.scope],
-  });
+  try {
+    await db.execute({
+      sql: `INSERT INTO google_calendar_tokens (girl_id, user_id, access_token, refresh_token, token_type, expires_at, scope)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(girl_id) DO UPDATE SET
+              user_id = excluded.user_id,
+              access_token = excluded.access_token,
+              refresh_token = excluded.refresh_token,
+              token_type = excluded.token_type,
+              expires_at = excluded.expires_at,
+              scope = excluded.scope,
+              updated_at = CURRENT_TIMESTAMP`,
+      args: [girlId, userId, tokens.access_token, tokens.refresh_token, tokens.token_type, expiresAt, tokens.scope],
+    });
+  } catch (e) {
+    return NextResponse.json({
+      error: 'Token save to DB failed',
+      detail: String(e),
+      hint: 'google_calendar_tokens table may have schema mismatch',
+    }, { status: 500 });
+  }
 
   // Setup push notifications (webhook) for real-time sync
   watchCalendar(tokens.access_token, girlId).catch((e) => {
