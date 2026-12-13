@@ -25,6 +25,7 @@ export default async function SettingsPage() {
     botBookingsWeek,
     msgCountToday,
     gcalGirlsResult,
+    sharedTokenResult,
   ] = await Promise.all([
     // All discount codes
     db.execute(
@@ -70,6 +71,8 @@ export default async function SettingsPage() {
        WHERE g.status IN ('active', 'inactive')
        ORDER BY g.name`
     ),
+    // Shared Google Calendar token
+    db.execute(`SELECT id FROM gcal_shared_token WHERE id = 1 LIMIT 1`).catch(() => ({ rows: [] })),
   ]);
 
   const codes = codesResult.rows;
@@ -79,7 +82,8 @@ export default async function SettingsPage() {
   const todayMessages = Number(msgCountToday.rows[0]?.cnt ?? 0);
   const botConfigured = !!process.env.TELEGRAM_BOT_TOKEN;
   const gcalGirls = gcalGirlsResult.rows;
-  const hasGoogleAccount = gcalGirls.some((r) => r.has_token != null);
+  const hasSharedToken = sharedTokenResult.rows.length > 0;
+  const hasGoogleAccount = hasSharedToken || gcalGirls.some((r) => r.has_token != null);
 
   return (
     <div>
