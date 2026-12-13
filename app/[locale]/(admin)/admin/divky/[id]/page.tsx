@@ -98,7 +98,7 @@ export default async function AdminGirlDetailPage({
 
   const cardStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-line)', borderRadius: '12px', padding: '20px', marginBottom: '20px' };
   const sectionTitle = { fontSize: '12px', color: 'var(--color-coral)', fontWeight: 600 as const, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: '16px' };
-  const inputStyle = { width: '100%', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: '9px 12px', color: '#fff', fontSize: '14px', boxSizing: 'border-box' as const };
+  const inputStyle = { width: '100%', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: '9px 12px', color: '#fff', fontSize: '16px', boxSizing: 'border-box' as const };
 
   return (
     <>
