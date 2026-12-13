@@ -19,7 +19,6 @@ const MANAGER_ALLOWED_PATHS = [
   '/admin/divky',
   '/admin/schedules',
   '/admin/recenze',
-  '/admin/rezervace',
   '/admin/stories',
 ];
 

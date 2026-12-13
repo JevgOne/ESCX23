@@ -406,7 +406,8 @@ export default async function BookingDashboardPage({
       }
     }
 
-    return { id: girl.id, name: girl.name, shiftStart: girl.shiftStart, shiftEnd: girl.shiftEnd, bookingCount, slots };
+    const isShiftOver = isSelectedToday && shiftEndMin <= minTime;
+    return { id: girl.id, name: girl.name, shiftStart: girl.shiftStart, shiftEnd: girl.shiftEnd, bookingCount, slots, isShiftOver };
   });
 
   const formatCZK = (n: number) => n.toLocaleString('cs-CZ') + ' Kc';
@@ -524,7 +525,9 @@ export default async function BookingDashboardPage({
                     })}
                   </div>
                 ) : (
-                  <div className="dg-full">PLNO</div>
+                  <div className="dg-full" style={girl.isShiftOver ? { background: 'var(--dim)', color: 'var(--muted)' } : undefined}>
+                    {girl.isShiftOver ? 'Skončila' : 'PLNO'}
+                  </div>
                 )}
               </div>
             ))}

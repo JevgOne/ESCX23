@@ -3,7 +3,7 @@ import { db } from './db';
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
-const SCOPES = ['https://www.googleapis.com/auth/calendar.events']; // read + write
+const SCOPES = ['https://www.googleapis.com/auth/calendar']; // full calendar access (events + calendarList)
 const TIMEZONE = 'Europe/Prague';
 
 function getClientId(): string {

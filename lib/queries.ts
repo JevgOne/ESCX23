@@ -1617,65 +1617,6 @@ export async function getStoryById(id: number): Promise<PublicStory | null> {
   };
 }
 
-// ─── BOOKINGS ────────────────────────────────────────────────────────────────
-
-export interface AdminBookingRow {
-  id: number;
-  girlId: number;
-  girlName: string | null;
-  girlPhoto: string | null;
-  channel: string | null;
-  clientContact: string | null;
-  proposedDate: string;
-  startTime: string;
-  status: string;
-  createdAt: string;
-}
-
-export async function getBookings(statusFilter?: string): Promise<AdminBookingRow[]> {
-  let sql = `
-    SELECT
-      b.id, b.girl_id, b.date, b.start_time, b.status,
-      b.client_phone, b.client_email, b.communication_type, b.created_at,
-      g.name AS girl_name,
-      (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS girl_photo
-    FROM bookings b
-    LEFT JOIN girls g ON g.id = b.girl_id
-    WHERE 1=1
-  `;
-  const args: string[] = [];
-
-  if (statusFilter && statusFilter !== 'all') {
-    sql += ` AND b.status = ?`;
-    args.push(statusFilter);
-  }
-
-  sql += ` ORDER BY b.created_at DESC LIMIT 50`;
-
-  const result = await db.execute({ sql, args });
-  return result.rows.map((r) => {
-    const phone = r.client_phone ? String(r.client_phone) : null;
-    const email = r.client_email ? String(r.client_email) : null;
-    const contact = phone
-      ? phone.slice(0, -4).replace(/./g, '*') + phone.slice(-4)
-      : email
-        ? email.replace(/(.{2}).*(@)/, '$1***$2')
-        : null;
-    return {
-      id: Number(r.id),
-      girlId: Number(r.girl_id),
-      girlName: r.girl_name ? String(r.girl_name) : null,
-      girlPhoto: r.girl_photo ? String(r.girl_photo) : null,
-      channel: r.communication_type ? String(r.communication_type) : null,
-      clientContact: contact,
-      proposedDate: String(r.date),
-      startTime: String(r.start_time),
-      status: String(r.status ?? 'pending'),
-      createdAt: String(r.created_at),
-    };
-  });
-}
-
 export interface ServiceItem {
   id: number;
   slug: string | null;

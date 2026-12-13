@@ -10,11 +10,11 @@ export async function GET(request: Request) {
 
   // User denied consent
   if (error) {
-    return NextResponse.redirect(new URL('/cs/admin/rezervace?gcal=denied', request.url));
+    return NextResponse.redirect(new URL('/booking/settings?gcal=denied', request.url));
   }
 
   if (!code || !state) {
-    return NextResponse.redirect(new URL('/cs/admin/rezervace?gcal=error', request.url));
+    return NextResponse.redirect(new URL('/booking/settings?gcal=error', request.url));
   }
 
   // Verify state
@@ -24,12 +24,12 @@ export async function GET(request: Request) {
   });
 
   if (stateResult.rows.length === 0) {
-    return NextResponse.redirect(new URL('/cs/admin/rezervace?gcal=expired', request.url));
+    return NextResponse.redirect(new URL('/booking/settings?gcal=expired', request.url));
   }
 
   const userId = Number(stateResult.rows[0].user_id);
   const girlId = Number(stateResult.rows[0].girl_id);
-  const redirectTo = String(stateResult.rows[0].redirect_to || '/cs/admin/rezervace');
+  const redirectTo = String(stateResult.rows[0].redirect_to || '/booking/settings');
 
   // Delete used state
   await db.execute({ sql: `DELETE FROM oauth_states WHERE state = ?`, args: [state] });

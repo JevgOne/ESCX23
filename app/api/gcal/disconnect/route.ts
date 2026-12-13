@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   });
 
   const referer = request.headers.get('referer');
-  const redirectUrl = referer ?? '/cs/admin/rezervace';
+  const redirectUrl = referer ?? '/booking/settings';
 
   return NextResponse.redirect(new URL(redirectUrl, request.url));
 }

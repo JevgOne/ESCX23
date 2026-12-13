@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'girl_id is required' }, { status: 400 });
   }
 
-  const redirectTo = url.searchParams.get('redirect') ?? '/cs/admin/rezervace';
+  const redirectTo = url.searchParams.get('redirect') ?? '/booking/settings';
 
   const state = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();

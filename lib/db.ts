@@ -699,6 +699,42 @@ async function runMigrations(client: Client) {
     await client.execute('ALTER TABLE girls ADD COLUMN gcal_calendar_id TEXT');
   } catch { /* OK — column already exists */ }
 
+  // Google Calendar OAuth tokens — per-girl or shared account tokens
+  try {
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS google_calendar_tokens (
+        girl_id INTEGER NOT NULL UNIQUE,
+        user_id INTEGER,
+        access_token TEXT NOT NULL,
+        refresh_token TEXT NOT NULL,
+        token_type TEXT DEFAULT 'Bearer',
+        expires_at DATETIME NOT NULL,
+        scope TEXT,
+        calendar_id TEXT DEFAULT 'primary',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+  } catch { /* OK */ }
+  // Add user_id column if table was created before shared-account flow
+  try {
+    await client.execute('ALTER TABLE google_calendar_tokens ADD COLUMN user_id INTEGER');
+  } catch { /* OK — column already exists */ }
+
+  // OAuth state storage for Google Calendar auth flow
+  try {
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS oauth_states (
+        state TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL,
+        girl_id INTEGER NOT NULL,
+        redirect_to TEXT DEFAULT '/booking/settings',
+        expires_at DATETIME NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+  } catch { /* OK */ }
+
   // Google Calendar sync tokens — for incremental sync per girl
   try {
     await client.execute(`
