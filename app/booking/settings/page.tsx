@@ -24,6 +24,7 @@ export default async function SettingsPage() {
     girlLinksResult,
     botBookingsWeek,
     msgCountToday,
+    gcalGirlsResult,
   ] = await Promise.all([
     // All discount codes
     db.execute(
@@ -60,6 +61,15 @@ export default async function SettingsPage() {
             WHERE created_at >= date('now') AND role IN ('user', 'assistant')`,
       args: [],
     }),
+    // Girls with GCal assignment
+    db.execute(
+      `SELECT g.id, g.name, g.gcal_calendar_id,
+              gct.girl_id AS has_token
+       FROM girls g
+       LEFT JOIN google_calendar_tokens gct ON gct.girl_id = g.id
+       WHERE g.status IN ('active', 'inactive')
+       ORDER BY g.name`
+    ),
   ]);
 
   const codes = codesResult.rows;
@@ -68,6 +78,8 @@ export default async function SettingsPage() {
   const weekBookings = Number(botBookingsWeek.rows[0]?.cnt ?? 0);
   const todayMessages = Number(msgCountToday.rows[0]?.cnt ?? 0);
   const botConfigured = !!process.env.TELEGRAM_BOT_TOKEN;
+  const gcalGirls = gcalGirlsResult.rows;
+  const hasGoogleAccount = gcalGirls.some((r) => r.has_token != null);
 
   return (
     <div>
@@ -324,10 +336,6 @@ export default async function SettingsPage() {
               <span>{weekBookings}</span>
             </div>
             <div className="st-setting">
-              <span className="st-setting-label">AI model:</span>
-              <span>Claude (Anthropic)</span>
-            </div>
-            <div className="st-setting">
               <span className="st-setting-label">Webhook:</span>
               <span style={{ color: process.env.TELEGRAM_WEBHOOK_SECRET ? 'var(--green)' : 'var(--red)' }}>
                 {process.env.TELEGRAM_WEBHOOK_SECRET ? 'Nastaven' : 'Nenastaveno'}
@@ -338,6 +346,88 @@ export default async function SettingsPage() {
             Podrobny prehled bota →
           </a>
         </div>
+      </div>
+
+      {/* ============================================================ */}
+      {/* SECTION 5: Google Calendar sync */}
+      {/* ============================================================ */}
+      <div className="st-section">
+        <div className="st-section-head">
+          <h2 className="st-section-title">Google Calendar</h2>
+          <span className="st-badge" style={{ background: hasGoogleAccount ? '#22c55e' : 'var(--dim)' }}>
+            {hasGoogleAccount ? 'Propojeno' : 'Nepropojeno'}
+          </span>
+        </div>
+
+        {!hasGoogleAccount ? (
+          <div>
+            <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
+              Propoj Google ucet a prirad kalendare k divkam pro obousmerny sync.
+            </p>
+            <a
+              href={`/api/gcal/auth?girl_id=0&redirect=/booking/settings`}
+              className="st-btn-gold"
+            >
+              Propojit Google ucet
+            </a>
+          </div>
+        ) : (
+          <div>
+            <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
+              Prirad Google Calendar kazdé dívce. Rezervace se budou automaticky synchronizovat.
+            </p>
+
+            <table className="st-table" style={{ width: '100%' }}>
+              <thead>
+                <tr>
+                  <th>Divka</th>
+                  <th>Kalendar</th>
+                  <th>Akce</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gcalGirls.map((g) => {
+                  const calId = g.gcal_calendar_id ? String(g.gcal_calendar_id) : '';
+                  return (
+                    <tr key={Number(g.id)}>
+                      <td style={{ fontWeight: 600 }}>{String(g.name)}</td>
+                      <td>
+                        {calId ? (
+                          <span style={{ fontSize: '12px', color: '#22c55e' }}>
+                            {calId.length > 40 ? calId.substring(0, 37) + '...' : calId}
+                          </span>
+                        ) : (
+                          <span style={{ fontSize: '12px', color: 'var(--dim)' }}>Neprirazeno</span>
+                        )}
+                      </td>
+                      <td>
+                        {calId ? (
+                          <form action={`/api/gcal/assign`} method="POST" style={{ display: 'inline' }}>
+                            <input type="hidden" name="girlId" value={Number(g.id)} />
+                            <input type="hidden" name="calendarId" value="" />
+                            <button type="submit" className="st-btn-small" style={{ color: '#ef4444' }}>
+                              Odpojit
+                            </button>
+                          </form>
+                        ) : (
+                          <a href={`/booking/settings/gcal-assign?girl_id=${Number(g.id)}`} className="st-btn-gold" style={{ fontSize: '11px', padding: '3px 8px' }}>
+                            Prirazit
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <div style={{ marginTop: '12px' }}>
+              <a href={`/api/gcal/auth?girl_id=0&redirect=/booking/settings`} className="st-link" style={{ fontSize: '12px' }}>
+                Znovu propojit Google ucet
+              </a>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

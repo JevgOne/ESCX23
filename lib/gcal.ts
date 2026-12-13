@@ -85,22 +85,121 @@ async function refreshAccessToken(refreshToken: string): Promise<{ access_token:
 // --- Token management ---
 
 export async function getValidAccessTokenByGirl(girlId: number): Promise<string | null> {
+  // First try per-girl token (legacy)
   const result = await db.execute({
     sql: `SELECT access_token, refresh_token, expires_at FROM google_calendar_tokens WHERE girl_id = ?`,
     args: [girlId],
   });
 
+  if (result.rows.length > 0) {
+    const row = result.rows[0];
+    const expiresAt = new Date(String(row.expires_at));
+    const bufferMs = 5 * 60 * 1000;
+
+    if (expiresAt.getTime() > Date.now() + bufferMs) {
+      return String(row.access_token);
+    }
+
+    try {
+      const refreshed = await refreshAccessToken(String(row.refresh_token));
+      const newExpiresAt = new Date(Date.now() + refreshed.expires_in * 1000).toISOString();
+
+      await db.execute({
+        sql: `UPDATE google_calendar_tokens
+              SET access_token = ?, expires_at = ?, updated_at = CURRENT_TIMESTAMP
+              WHERE girl_id = ?`,
+        args: [refreshed.access_token, newExpiresAt, girlId],
+      });
+
+      return refreshed.access_token;
+    } catch {
+      return null;
+    }
+  }
+
+  // Fallback: shared account token (girl has gcal_calendar_id assigned)
+  const girlCal = await db.execute({
+    sql: `SELECT gcal_calendar_id FROM girls WHERE id = ? AND gcal_calendar_id IS NOT NULL`,
+    args: [girlId],
+  });
+  if (girlCal.rows.length === 0) return null;
+
+  const shared = await getSharedAccessToken();
+  return shared?.token ?? null;
+}
+
+export async function getGirlCalendarId(girlId: number): Promise<string> {
+  const result = await db.execute({
+    sql: `SELECT gcal_calendar_id FROM girls WHERE id = ? AND gcal_calendar_id IS NOT NULL`,
+    args: [girlId],
+  });
+  if (result.rows.length > 0 && result.rows[0].gcal_calendar_id) {
+    return String(result.rows[0].gcal_calendar_id);
+  }
+
+  // Legacy: check google_calendar_tokens.calendar_id
+  const legacy = await db.execute({
+    sql: `SELECT calendar_id FROM google_calendar_tokens WHERE girl_id = ?`,
+    args: [girlId],
+  });
+  if (legacy.rows.length > 0 && legacy.rows[0].calendar_id) {
+    return String(legacy.rows[0].calendar_id);
+  }
+
+  return 'primary';
+}
+
+// --- List calendars in account ---
+
+export interface GCalCalendarInfo {
+  id: string;
+  summary: string;
+  primary: boolean;
+  backgroundColor?: string;
+}
+
+export async function listCalendars(accessToken: string): Promise<GCalCalendarInfo[]> {
+  const res = await fetch(
+    `${GOOGLE_CALENDAR_API}/users/me/calendarList`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+
+  if (!res.ok) {
+    throw new Error(`Calendar list failed: ${res.status}`);
+  }
+
+  const data = await res.json() as { items?: Array<Record<string, unknown>> };
+  return (data.items ?? []).map((item) => ({
+    id: String(item.id),
+    summary: String(item.summary ?? ''),
+    primary: Boolean(item.primary),
+    backgroundColor: item.backgroundColor ? String(item.backgroundColor) : undefined,
+  }));
+}
+
+// --- Token management (shared account) ---
+
+export async function getSharedAccessToken(): Promise<{ token: string; userId: number } | null> {
+  // Get the first available token (shared Google account)
+  const result = await db.execute({
+    sql: `SELECT user_id, access_token, refresh_token, expires_at
+          FROM google_calendar_tokens
+          ORDER BY updated_at DESC LIMIT 1`,
+    args: [],
+  });
+
   if (result.rows.length === 0) return null;
 
   const row = result.rows[0];
+  const userId = Number(row.user_id);
   const expiresAt = new Date(String(row.expires_at));
-  const bufferMs = 5 * 60 * 1000; // 5 min buffer
+  const bufferMs = 5 * 60 * 1000;
 
   if (expiresAt.getTime() > Date.now() + bufferMs) {
-    return String(row.access_token);
+    return { token: String(row.access_token), userId };
   }
 
-  // Token expired or expiring soon — refresh
+  // Refresh
   try {
     const refreshed = await refreshAccessToken(String(row.refresh_token));
     const newExpiresAt = new Date(Date.now() + refreshed.expires_in * 1000).toISOString();
@@ -108,13 +207,12 @@ export async function getValidAccessTokenByGirl(girlId: number): Promise<string 
     await db.execute({
       sql: `UPDATE google_calendar_tokens
             SET access_token = ?, expires_at = ?, updated_at = CURRENT_TIMESTAMP
-            WHERE girl_id = ?`,
-      args: [refreshed.access_token, newExpiresAt, girlId],
+            WHERE user_id = ?`,
+      args: [refreshed.access_token, newExpiresAt, userId],
     });
 
-    return refreshed.access_token;
+    return { token: refreshed.access_token, userId };
   } catch {
-    // Refresh token revoked — caller should show reconnect UI
     return null;
   }
 }

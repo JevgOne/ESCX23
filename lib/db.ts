@@ -694,6 +694,11 @@ async function runMigrations(client: Client) {
     await client.execute('ALTER TABLE bookings_v2 ADD COLUMN google_event_id TEXT');
   } catch { /* OK — column already exists */ }
 
+  // Google Calendar ID per girl (assigned from shared Google account)
+  try {
+    await client.execute('ALTER TABLE girls ADD COLUMN gcal_calendar_id TEXT');
+  } catch { /* OK — column already exists */ }
+
   // Google Calendar sync tokens — for incremental sync per girl
   try {
     await client.execute(`
