@@ -112,7 +112,8 @@ export async function getValidAccessTokenByGirl(girlId: number): Promise<string 
       });
 
       return refreshed.access_token;
-    } catch {
+    } catch (e) {
+      console.error('[gcal] Per-girl token refresh failed for girl', girlId, ':', e);
       return null;
     }
   }
@@ -194,6 +195,10 @@ export async function getSharedAccessToken(): Promise<{ token: string; userId: n
         return { token: String(row.access_token), userId };
       }
       // Refresh
+      if (!row.refresh_token) {
+        console.error('[gcal] Shared token has no refresh_token — re-auth required');
+        return null;
+      }
       try {
         const refreshed = await refreshAccessToken(String(row.refresh_token));
         const newExpiresAt = new Date(Date.now() + refreshed.expires_in * 1000).toISOString();
@@ -202,7 +207,10 @@ export async function getSharedAccessToken(): Promise<{ token: string; userId: n
           args: [refreshed.access_token, newExpiresAt],
         });
         return { token: refreshed.access_token, userId };
-      } catch { return null; }
+      } catch (e) {
+        console.error('[gcal] Shared token refresh failed:', e);
+        return null;
+      }
     }
   } catch { /* table may not exist yet — fall through to legacy */ }
 
