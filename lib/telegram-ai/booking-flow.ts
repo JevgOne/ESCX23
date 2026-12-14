@@ -2042,6 +2042,14 @@ async function handleClientConfirm(chatId: string, bookingId: number, lang: Lang
   }
 
   if (bookingStatus !== 'pending') {
+    // Clean up stale confirmation flags for already-confirmed bookings
+    if (needsConfirmation) {
+      await db.execute({
+        sql: `UPDATE bookings_v2 SET needs_confirmation = 0, confirmation_step = 4,
+              updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        args: [bookingId],
+      });
+    }
     const label = bookingStatus === 'confirmed' ? t(lang, 'status.already_confirmed') : t(lang, 'status.not_active');
     await sendMessage(chatId, t(lang, 'status.booking_is', { label }));
     return;
