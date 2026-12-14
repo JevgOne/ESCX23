@@ -552,7 +552,10 @@ export async function pushBookingToGCal(params: {
   locationName?: string;
 }): Promise<string | null> {
   const accessToken = await getValidAccessTokenByGirl(params.girlId);
-  if (!accessToken) return null;
+  if (!accessToken) {
+    console.warn(`[gcal] No access token for girl ${params.girlId} — skipping GCal push`);
+    return null;
+  }
 
   // Use per-girl calendar ID instead of default 'primary'
   const calendarId = await getGirlCalendarId(params.girlId);

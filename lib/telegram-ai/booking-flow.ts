@@ -832,6 +832,12 @@ export async function handleConfirm(
     startTime: draft.startTime,
     endTime: draft.endTime!,
     durationMinutes: draft.durationMinutes!,
+  }).then((eventId) => {
+    if (eventId) {
+      console.log(`[booking-flow] GCal push OK for booking ${bookingId}: eventId=${eventId}`);
+    } else {
+      console.warn(`[booking-flow] GCal push returned null for booking ${bookingId} (no token or no calendar)`);
+    }
   }).catch((e) => {
     console.error(`[booking-flow] GCal push failed for booking ${bookingId}:`, e);
   });
