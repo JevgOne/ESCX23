@@ -683,8 +683,7 @@ export async function handleConfirm(
   // Compute confirmation_due_at = booking start - 2h (triggers first cron reminder).
   // Cron compares against new Date().toISOString() (UTC), so we store UTC ISO string.
   // Use Intl to resolve Prague offset correctly (handles CET +01:00 / CEST +02:00).
-  // TG bot bookings never need cron confirmation — client already confirmed by clicking through the flow
-  const needsConfirmation = 0;
+  const needsConfirmation = isNewClient ? 1 : 0;
   const bookingStartUtc = (() => {
     const [bh, bm] = draft.startTime!.split(':').map(Number);
     const refDate = new Date(`${draft.date}T12:00:00Z`);
