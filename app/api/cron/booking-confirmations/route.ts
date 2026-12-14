@@ -75,7 +75,7 @@ export async function GET(request: Request) {
   // SQLite compares strings lexicographically — space (0x20) < 'T' (0x54), so mixing formats
   // causes '2026-12-12 07:00:07' < '2026-12-12T06:55:07.000Z' = TRUE (always!).
   // → Use ISO for comparing against confirmation_due_at, space-format for confirmation_sent_at.
-  const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 19);
+  const thirtyMinAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 19);
   const nowUtc = new Date().toISOString();
   const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000);
   const cutoffTime = `${String(oneHourFromNow.getHours()).padStart(2, '0')}:${String(oneHourFromNow.getMinutes()).padStart(2, '0')}`;
@@ -123,7 +123,7 @@ export async function GET(request: Request) {
             AND b.confirmation_sent_at <= ?
             AND b.status = 'pending'
             AND bc.telegram_id IS NOT NULL`,
-    args: [fiveMinAgo],
+    args: [thirtyMinAgo],
   });
 
   for (const row of unconfirmed2h.rows) {
@@ -174,7 +174,7 @@ export async function GET(request: Request) {
             AND b.confirmation_sent_at <= ?
             AND b.status = 'pending'
             AND bc.telegram_id IS NOT NULL`,
-    args: [fiveMinAgo],
+    args: [thirtyMinAgo],
   });
 
   for (const row of unconfirmed1h.rows) {

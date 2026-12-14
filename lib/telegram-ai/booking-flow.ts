@@ -558,8 +558,8 @@ export async function handleConfirm(
   const config = await getGirlBookingConfig(draft.girlId);
   const [dsh, dsm] = draft.startTime.split(':').map(Number);
   const [deh, dem] = draft.endTime.split(':').map(Number);
-  const bufStartMin = dsh * 60 + dsm - config.breakMinutes;
-  const bufEndMin = deh * 60 + dem + config.breakMinutes;
+  const bufStartMin = Math.max(0, dsh * 60 + dsm - config.breakMinutes);
+  const bufEndMin = Math.min(24 * 60 - 1, deh * 60 + dem + config.breakMinutes);
   const bufStart = `${String(Math.floor(bufStartMin / 60)).padStart(2, '0')}:${String(bufStartMin % 60).padStart(2, '0')}`;
   const bufEnd = `${String(Math.floor(bufEndMin / 60)).padStart(2, '0')}:${String(bufEndMin % 60).padStart(2, '0')}`;
 

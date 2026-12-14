@@ -663,6 +663,10 @@ export async function updateBookingStatus(
     args.push(cancelReason ?? null, safeEncrypt(cancelReason ?? null));
   }
 
+  if (newStatus === 'confirmed') {
+    setClauses.push('needs_confirmation = 0', 'confirmation_step = 4', 'confirmed_at = CURRENT_TIMESTAMP');
+  }
+
   if (newStatus === 'completed') {
     setClauses.push('completed_at = CURRENT_TIMESTAMP');
   }
