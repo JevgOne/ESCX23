@@ -23,6 +23,7 @@ export async function GET(request: Request) {
   let eventsCreated = 0;
   let eventsCancelled = 0;
   let errors = 0;
+  const errorDetails: string[] = [];
 
   try {
     // Get all girls with Google Calendar connected (per-girl tokens + shared account)
@@ -150,6 +151,7 @@ export async function GET(request: Request) {
         synced++;
       } catch (e) {
         console.error(`[gcal-sync] Error syncing girl ${girlName} (${girlId}):`, e);
+        errorDetails.push(`${girlName}: ${String(e)}`);
         errors++;
       }
     }
@@ -185,5 +187,6 @@ export async function GET(request: Request) {
     eventsCreated,
     eventsCancelled,
     errors,
+    errorDetails,
   });
 }
