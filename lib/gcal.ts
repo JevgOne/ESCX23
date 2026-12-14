@@ -117,15 +117,15 @@ export async function getValidAccessTokenByGirl(girlId: number): Promise<string 
     }
   }
 
-  // Fallback: shared account token (girl has gcal_calendar_id assigned)
-  const girlCal = await db.execute({
-    sql: `SELECT gcal_calendar_id FROM girls WHERE id = ? AND gcal_calendar_id IS NOT NULL`,
-    args: [girlId],
-  });
-  if (girlCal.rows.length === 0) return null;
-
+  // Fallback: shared account token (always try — calendarId selection handled by getGirlCalendarId)
   const shared = await getSharedAccessToken();
-  return shared?.token ?? null;
+  if (shared) {
+    console.log(`[gcal] Using shared token for girl ${girlId}`);
+    return shared.token;
+  }
+
+  console.log(`[gcal] No token available for girl ${girlId} (no per-girl token, no shared token)`);
+  return null;
 }
 
 export async function getGirlCalendarId(girlId: number): Promise<string> {
