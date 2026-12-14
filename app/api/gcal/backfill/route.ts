@@ -18,7 +18,7 @@ export async function POST() {
   const bookings = await db.execute({
     sql: `SELECT b.id, b.girl_id, b.date, b.start_time, b.end_time, b.duration_minutes,
                  b.notes, g.name AS girl_name,
-                 COALESCE(c.nickname, c.name, 'Klient') AS client_nickname,
+                 COALESCE(c.nickname, 'Klient') AS client_nickname,
                  l.name AS location_name
           FROM bookings_v2 b
           JOIN girls g ON g.id = b.girl_id
