@@ -316,7 +316,7 @@ const DAY_VIEW_STYLES = `
   width: 2px; background: var(--yellow); border-radius: 1px;
 }
 
-.cal-girl-slots { position: relative; }
+.cal-girl-slots { position: relative; isolation: isolate; }
 .cal-slot-row {
   height: ${SLOT_HEIGHT}px;
   border-bottom: 1px solid rgba(42, 34, 48, 0.3);
