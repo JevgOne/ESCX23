@@ -122,11 +122,6 @@ export async function getCalendarGirls(date: string): Promise<CalendarGirl[]> {
     };
   });
 
-  // Fallback: if no girls found, use demo data (only in dev, never for API consumers)
-  if (girls.length === 0 && process.env.NODE_ENV !== 'production') {
-    return getDemoGirls();
-  }
-
   return girls;
 }
 
@@ -230,11 +225,6 @@ export async function getCalendarBookings(
       isDraft: true,
       bookingType: 'booking',
     });
-  }
-
-  // Fallback: if DB is empty, use demo data for visual development
-  if (bookings.length === 0 && draftsResult.rows.length === 0) {
-    return getDemoBookings(dateFrom, dateTo);
   }
 
   return bookings;
