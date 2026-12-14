@@ -38,8 +38,7 @@ export async function GET(request: Request) {
   let bookingsCancelled = 0;
   let interestNotified = 0;
 
-  // ── Step 0: Expire all past-date pending/unconfirmed bookings ────
-  // Catch any bookings from previous days that were never expired
+  // ── Step 0: Expire past-date pending bookings + complete past confirmed ────
   const pastExpired = await db.execute({
     sql: `UPDATE bookings_v2
           SET status = 'expired',
@@ -47,9 +46,15 @@ export async function GET(request: Request) {
               cancel_reason_encrypted = ?,
               cancelled_at = CURRENT_TIMESTAMP,
               updated_at = CURRENT_TIMESTAMP
-          WHERE status IN ('pending', 'confirmed')
+          WHERE status = 'pending'
             AND date < ?`,
     args: [safeEncrypt('Automaticky expirovano - datum v minulosti'), todayStr],
+  });
+  // Auto-complete past confirmed bookings (they happened)
+  await db.execute({
+    sql: `UPDATE bookings_v2 SET status = 'completed', updated_at = CURRENT_TIMESTAMP
+          WHERE status = 'confirmed' AND date < ?`,
+    args: [todayStr],
   });
   if (pastExpired.rowsAffected > 0) {
     bookingsCancelled += pastExpired.rowsAffected;
@@ -106,6 +111,7 @@ export async function GET(request: Request) {
   }
 
   // ── Step 1b: Cancel if 2h reminder not confirmed within 5 min (step=1) ──
+  // Only cancel 'pending' bookings — 'confirmed' bookings were explicitly approved
   const unconfirmed2h = await db.execute({
     sql: `SELECT b.id, b.girl_id, b.date, b.start_time, b.end_time,
                  g.name AS girl_name, bc.telegram_id AS chat_id, bc.language
@@ -115,7 +121,7 @@ export async function GET(request: Request) {
           WHERE b.needs_confirmation = 1
             AND b.confirmation_step = 1
             AND b.confirmation_sent_at <= ?
-            AND b.status IN ('pending', 'confirmed')
+            AND b.status = 'pending'
             AND bc.telegram_id IS NOT NULL`,
     args: [fiveMinAgo],
   });
@@ -156,6 +162,7 @@ export async function GET(request: Request) {
   }
 
   // ── Step 1d: Cancel if 1h reminder not confirmed within 5 min (step=3) ──
+  // Only cancel 'pending' bookings — 'confirmed' bookings were explicitly approved
   const unconfirmed1h = await db.execute({
     sql: `SELECT b.id, b.girl_id, b.date, b.start_time, b.end_time,
                  g.name AS girl_name, bc.telegram_id AS chat_id, bc.language
@@ -165,7 +172,7 @@ export async function GET(request: Request) {
           WHERE b.needs_confirmation = 1
             AND b.confirmation_step = 3
             AND b.confirmation_sent_at <= ?
-            AND b.status IN ('pending', 'confirmed')
+            AND b.status = 'pending'
             AND bc.telegram_id IS NOT NULL`,
     args: [fiveMinAgo],
   });
@@ -292,12 +299,13 @@ export async function GET(request: Request) {
     const endTime = String(row.end_time).substring(0, 5);
     const lang = (row.language === 'en' || row.language === 'uk' ? row.language : 'cs') as Lang;
 
+    // Only expire 'pending' bookings — 'confirmed' means explicitly approved
     await db.execute({
       sql: `UPDATE bookings_v2
             SET status = 'expired', cancel_reason = 'Nepotvrzeno novym klientem',
                 cancel_reason_encrypted = ?,
                 cancelled_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-            WHERE id = ? AND status IN ('pending', 'confirmed')`,
+            WHERE id = ? AND status = 'pending'`,
       args: [safeEncrypt('Nepotvrzeno novym klientem'), bookingId],
     });
 
@@ -347,7 +355,7 @@ export async function GET(request: Request) {
                       cancel_reason_encrypted = ?,
                       cancelled_at = CURRENT_TIMESTAMP,
                       updated_at = CURRENT_TIMESTAMP
-                  WHERE client_id = ? AND status IN ('pending', 'confirmed') AND date >= ?`,
+                  WHERE client_id = ? AND status = 'pending' AND date >= ?`,
             args: [
               safeEncrypt('Automaticky zruseno — klient nepotvrdil predchozi rezervaci'),
               clientId,
