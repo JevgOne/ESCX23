@@ -22,7 +22,7 @@ export async function POST() {
                  l.name AS location_name
           FROM bookings_v2 b
           JOIN girls g ON g.id = b.girl_id
-          LEFT JOIN clients c ON c.id = b.client_id
+          LEFT JOIN booking_clients c ON c.id = b.client_id
           LEFT JOIN locations l ON l.id = b.location_id
           WHERE b.date >= ?
             AND b.status IN ('pending', 'confirmed')
