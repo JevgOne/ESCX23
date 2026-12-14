@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { exchangeCodeForTokens, watchCalendar } from '@/lib/gcal';
+import { exchangeCodeForTokens, watchCalendar, pushBookingToGCal } from '@/lib/gcal';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -139,5 +139,43 @@ export async function GET(request: Request) {
     console.error(`[gcal] Watch setup after OAuth failed for girl ${girlId}:`, e);
   });
 
+  // Auto-backfill: push all future bookings without google_event_id to GCal
+  backfillBookingsToGCal().catch((e) => {
+    console.error('[gcal] Auto-backfill after OAuth failed:', e);
+  });
+
   return NextResponse.redirect(new URL(`${redirectTo}?gcal=connected`, request.url));
+}
+
+/** Push all future bookings (without google_event_id) to GCal — runs in background after OAuth */
+async function backfillBookingsToGCal() {
+  const today = new Date().toISOString().substring(0, 10);
+  const bookings = await db.execute({
+    sql: `SELECT b.id, b.girl_id, b.date, b.start_time, b.end_time, b.duration_minutes,
+                 COALESCE(c.nickname, 'Klient') AS client_nickname,
+                 l.name AS location_name
+          FROM bookings_v2 b
+          LEFT JOIN booking_clients c ON c.id = b.client_id
+          LEFT JOIN locations l ON l.id = b.location_id
+          WHERE b.date >= ?
+            AND b.status IN ('pending', 'confirmed')
+            AND b.google_event_id IS NULL
+            AND b.booking_type != 'break'
+          ORDER BY b.date, b.start_time`,
+    args: [today],
+  });
+
+  for (const row of bookings.rows) {
+    await pushBookingToGCal({
+      girlId: Number(row.girl_id),
+      bookingId: Number(row.id),
+      clientNickname: String(row.client_nickname),
+      date: String(row.date),
+      startTime: String(row.start_time),
+      endTime: String(row.end_time),
+      durationMinutes: Number(row.duration_minutes),
+      locationName: row.location_name ? String(row.location_name) : undefined,
+    }).catch(() => {});
+  }
+  console.log(`[gcal] Auto-backfill: pushed ${bookings.rows.length} bookings to GCal`);
 }
