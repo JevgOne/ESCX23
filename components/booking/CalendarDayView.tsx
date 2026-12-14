@@ -252,7 +252,7 @@ const DAY_VIEW_STYLES = `
   padding: 6px 12px;
   border-bottom: 1px solid var(--line);
   background: var(--bg-soft);
-  position: sticky; top: 82px; z-index: 10;
+  position: sticky; top: 82px; z-index: 30;
   overflow: hidden;
 }
 .cal-girl-avatar {
@@ -294,6 +294,7 @@ const DAY_VIEW_STYLES = `
   border-bottom: 1px solid var(--line);
   background: var(--bg-soft);
   font-size: 10px;
+  position: relative; z-index: 25;
 }
 .cal-pts-track {
   flex: 1; height: 6px; border-radius: 3px;
