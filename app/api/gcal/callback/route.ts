@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { db } from '@/lib/db';
 import { exchangeCodeForTokens, watchCalendar, pushBookingToGCal } from '@/lib/gcal';
 
@@ -140,8 +140,9 @@ export async function GET(request: Request) {
   });
 
   // Auto-backfill: push all future bookings without google_event_id to GCal
-  backfillBookingsToGCal().catch((e) => {
-    console.error('[gcal] Auto-backfill after OAuth failed:', e);
+  // Uses after() to ensure backfill completes even after response is sent (Vercel serverless)
+  after(async () => {
+    await backfillBookingsToGCal();
   });
 
   return NextResponse.redirect(new URL(`${redirectTo}?gcal=connected`, request.url));
@@ -175,7 +176,9 @@ async function backfillBookingsToGCal() {
       endTime: String(row.end_time),
       durationMinutes: Number(row.duration_minutes),
       locationName: row.location_name ? String(row.location_name) : undefined,
-    }).catch(() => {});
+    }).catch((e) => {
+      console.error(`[gcal-backfill] Failed booking #${row.id}:`, e);
+    });
   }
   console.log(`[gcal] Auto-backfill: pushed ${bookings.rows.length} bookings to GCal`);
 }
