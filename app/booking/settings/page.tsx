@@ -12,6 +12,7 @@ import {
   deleteDiscountCode,
   unlinkGirlTelegram,
 } from '@/lib/admin-actions';
+import GcalBackfillButton from '@/components/booking/GcalBackfillButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -422,9 +423,12 @@ export default async function SettingsPage() {
               {gcalGirls.length === 0 && <div className="st-empty">Zadne divky</div>}
             </div>
 
-            <a href="/api/gcal/auth?girl_id=0&redirect=/booking/settings" className="st-link" style={{ marginTop: 12, display: 'inline-block' }}>
-              Znovu propojit Google ucet
-            </a>
+            <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <a href="/api/gcal/auth?girl_id=0&redirect=/booking/settings" className="st-link">
+                Znovu propojit Google ucet
+              </a>
+              <GcalBackfillButton />
+            </div>
           </div>
         )}
       </div>
