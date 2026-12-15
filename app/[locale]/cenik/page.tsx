@@ -261,6 +261,54 @@ export default async function CenikPage({
             {locale === 'en' ? 'Choose your program' : locale === 'de' ? 'Wählen Sie Ihr Programm' : locale === 'uk' ? 'Оберіть програму' : 'Vyberte si program'}
           </h2>
           <ProgramsGrid programs={programs} locale={locale} />
+
+          {/* Escort — wide program-card style */}
+          <article className="program-card escort-card">
+            <div className="program-card-duration">
+              <span className="program-card-duration-num">Escort</span>
+            </div>
+            <div className="program-card-name">
+              {locale === 'en' ? 'Companion to your location'
+                : locale === 'de' ? 'Begleitung zu Ihrem Standort'
+                : locale === 'uk' ? 'Супровід до вашої локації'
+                : 'Společnice na vaši adresu'}
+            </div>
+            <div className="program-card-price">
+              <span className="program-card-price-num">
+                {locale === 'cs' ? (4000).toLocaleString('cs-CZ') : (4000).toLocaleString('en-GB')}
+              </span>
+              <span className="program-card-price-cur">
+                {locale === 'cs' ? 'Kč' : 'CZK'} / {locale === 'en' ? 'hour' : locale === 'de' ? 'Stunde' : locale === 'uk' ? 'год' : 'hod'}
+              </span>
+            </div>
+            <div className="program-card-price-eur">~{Math.round(4000 / 22 / 5) * 5} € / {locale === 'en' ? 'hour' : locale === 'de' ? 'Std.' : locale === 'uk' ? 'год' : 'hod'}</div>
+            <div className="program-card-incl">
+              + {locale === 'cs' ? '500 Kč' : '500 CZK'} {locale === 'en' ? 'transport' : locale === 'de' ? 'Transport' : locale === 'uk' ? 'транспорт' : 'doprava'}
+            </div>
+            <div className="escort-card-rule">
+              {locale === 'en'
+                ? 'Min. duration = round-trip travel time (e.g. 30 min there + back → min. 1 hour)'
+                : locale === 'de'
+                  ? 'Min. Dauer = Gesamtfahrzeit (z. B. 30 Min. hin + zurück → min. 1 Std.)'
+                  : locale === 'uk'
+                    ? 'Мін. тривалість = час дороги туди й назад (напр. 30 хв туди + назад → мін. 1 год)'
+                    : 'Min. doba = celková cesta tam i zpět (např. 30 min tam + zpět → min. 1 hodina)'}
+            </div>
+            <a
+              href={`https://wa.me/420734332131?text=${encodeURIComponent(
+                locale === 'en' ? 'Hi, I\'m interested in the Escort service.'
+                  : locale === 'de' ? 'Hallo, ich interessiere mich für den Escort-Service.'
+                  : locale === 'uk' ? 'Вітаю, мене цікавить послуга Ескорт.'
+                  : 'Dobrý den, mám zájem o Escort.'
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="program-card-cta"
+            >
+              {locale === 'en' ? 'Book escort' : locale === 'de' ? 'Escort buchen' : locale === 'uk' ? 'Замовити ескорт' : 'Rezervovat escort'}
+            </a>
+          </article>
+
           <NightPricingNote locale={locale} />
 
           <h2 className="section-h2" style={{ fontSize: '28px', margin: '48px 0 16px' }}>
@@ -269,23 +317,6 @@ export default async function CenikPage({
           <ExtrasGrid locale={locale} />
 
           <PricingNotes locale={locale} />
-
-          {/* Escort note — same visual style as NightPricingNote */}
-          <div className="night-pricing-note" style={{ marginTop: '32px' }}>
-            <span className="night-pricing-icon" aria-hidden="true">&#128663;</span>
-            <div>
-              <h4>Escort</h4>
-              <p>
-                {locale === 'en'
-                  ? '4,000 CZK / hour + 500 CZK transport. The escort duration must be at least equal to the round-trip travel time (e.g. 30 min there + 30 min back = 1 hour travel → min. 1 hour escort).'
-                  : locale === 'de'
-                    ? '4.000 CZK / Stunde + 500 CZK Transport. Die Escort-Dauer muss mindestens so lang sein wie die gesamte Reisezeit (z. B. 30 Min. hin + 30 Min. zurück = 1 Std. Fahrt → min. 1 Std. Escort).'
-                    : locale === 'uk'
-                      ? '4 000 CZK / година + 500 CZK транспорт. Тривалість ескорту має бути щонайменше рівною загальному часу дороги (напр. 30 хв туди + 30 хв назад = 1 год дороги → мін. 1 година ескорту).'
-                      : '4 000 Kč / hodina + 500 Kč doprava. Doba escortu musí být minimálně stejně dlouhá jako celková doba cesty (např. 30 min tam + 30 min zpět = 1 hodina cesty → min. 1 hodina escortu).'}
-              </p>
-            </div>
-          </div>
 
           <div style={{ marginTop: '64px' }}>
             <h2 className="section-h2 faq-section-title" style={{ fontSize: '28px', marginBottom: '16px' }}>

@@ -5407,6 +5407,28 @@ html.lightbox-active .profile-sticky-bar-desktop {
   box-shadow: 0 10px 22px -8px rgba(242,125,141,0.42);
 }
 
+/* Escort card — wider variant of program-card */
+.escort-card {
+  margin-top: 18px;
+  width: 100%;
+  max-width: 420px;
+}
+.escort-card .program-card-duration-num {
+  font-size: 28px;
+  letter-spacing: 0.02em;
+}
+.escort-card-rule {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+@media (max-width: 480px) {
+  .escort-card { max-width: 100%; }
+}
+
 /* =========================================================
    Experience flow — pulse timeline of how a visit unfolds.
    Currently used on /cenik (ExperienceFlow.tsx). Generic block,
