@@ -90,21 +90,41 @@ export async function GET(request: Request) {
           const durationMinutes = (eh * 60 + em) - (sh * 60 + sm);
           if (durationMinutes <= 0 || durationMinutes > 300) continue; // Skip invalid
 
-          // Extract client name from event summary
+          // Extract client name from event summary (strip our prefix if present)
           const clientName = event.summary
             .replace(/^Rezervace:\s*/i, '')
             .replace(/^Booking:\s*/i, '')
             .trim() || 'Google Calendar';
 
+          // Find or create client in booking_clients (client_id is NOT NULL)
+          let clientId: number;
+          const existingClient = await db.execute({
+            sql: `SELECT id FROM booking_clients WHERE nickname = ? LIMIT 1`,
+            args: [clientName],
+          });
+
+          if (existingClient.rows.length > 0) {
+            clientId = Number(existingClient.rows[0].id);
+          } else {
+            // Create new client for this GCal event
+            const clientNum = `GCAL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+            const newClient = await db.execute({
+              sql: `INSERT INTO booking_clients (client_number, nickname, source, trust_level, created_at)
+                    VALUES (?, ?, 'web', 'new', CURRENT_TIMESTAMP)`,
+              args: [clientNum, clientName],
+            });
+            clientId = Number(newClient.lastInsertRowid);
+          }
+
           // Create booking from GCal event
           await db.execute({
             sql: `INSERT INTO bookings_v2 (
-                    girl_id, date, start_time, end_time, duration_minutes,
-                    status, booking_type, channel, google_event_id, google_calendar_id,
+                    girl_id, client_id, date, start_time, end_time, duration_minutes,
+                    status, booking_type, channel, source, google_event_id, google_calendar_id,
                     notes, created_at, updated_at
-                  ) VALUES (?, ?, ?, ?, ?, 'confirmed', 'standard', 'gcal', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+                  ) VALUES (?, ?, ?, ?, ?, ?, 'confirmed', 'booking', 'admin', 'gcal_import', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
             args: [
-              girlId, startDate, startTime, endTime, durationMinutes,
+              girlId, clientId, startDate, startTime, endTime, durationMinutes,
               event.id, calendarId,
               `Z Google Calendar: ${clientName}`,
             ],
