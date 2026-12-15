@@ -270,69 +270,20 @@ export default async function CenikPage({
 
           <PricingNotes locale={locale} />
 
-          {/* Escort section */}
-          <h2 className="section-h2" style={{ fontSize: '28px', margin: '48px 0 16px' }}>
-            {locale === 'en' ? 'Escort' : locale === 'de' ? 'Escort' : locale === 'uk' ? 'Ескорт' : 'Escort'}
-          </h2>
-          <div className="escort-pricing-block">
-            <div className="escort-pricing-rows">
-              <div className="escort-pricing-row">
-                <span className="escort-pricing-label">
-                  {locale === 'en' ? 'Escort rate' : locale === 'de' ? 'Escort-Tarif' : locale === 'uk' ? 'Тариф ескорту' : 'Sazba za escort'}
-                </span>
-                <span className="escort-pricing-dots" />
-                <span className="escort-pricing-value">
-                  {locale === 'cs' ? '4 000 Kč' : '4,000 CZK'}{' '}
-                  <span className="escort-pricing-unit">
-                    / {locale === 'en' ? 'hour' : locale === 'de' ? 'Stunde' : locale === 'uk' ? 'година' : 'hodina'}
-                  </span>
-                </span>
-              </div>
-              <div className="escort-pricing-row">
-                <span className="escort-pricing-label">
-                  {locale === 'en' ? 'Transport' : locale === 'de' ? 'Transport' : locale === 'uk' ? 'Транспорт' : 'Doprava'}
-                </span>
-                <span className="escort-pricing-dots" />
-                <span className="escort-pricing-value">
-                  + {locale === 'cs' ? '500 Kč' : '500 CZK'}
-                </span>
-              </div>
-            </div>
-            <div className="escort-pricing-rule">
-              <span className="escort-pricing-rule-icon">ℹ</span>
-              <div>
-                <p className="escort-pricing-rule-text">
-                  {locale === 'en'
-                    ? 'The escort duration must be at least equal to the total travel time (there and back).'
-                    : locale === 'de'
-                      ? 'Die Escort-Dauer muss mindestens so lang sein wie die gesamte Reisezeit (Hin- und Rückfahrt).'
-                      : locale === 'uk'
-                        ? 'Тривалість ескорту має бути щонайменше рівною загальному часу дороги (туди і назад).'
-                        : 'Doba escortu musí být minimálně stejně dlouhá jako celková doba cesty (tam i zpět).'}
-                </p>
-                <div className="escort-pricing-examples">
-                  <p>
-                    <strong>{locale === 'en' ? 'Example' : locale === 'de' ? 'Beispiel' : locale === 'uk' ? 'Приклад' : 'Příklad'}:</strong>{' '}
-                    {locale === 'en'
-                      ? '30 min there + 30 min back = 1 hour travel → escort min. 1 hour'
-                      : locale === 'de'
-                        ? '30 Min. hin + 30 Min. zurück = 1 Std. Fahrt → Escort min. 1 Std.'
-                        : locale === 'uk'
-                          ? '30 хв туди + 30 хв назад = 1 год дороги → ескорт мін. 1 година'
-                          : '30 min tam + 30 min zpět = 1 hodina cesty → escort min. 1 hodina'}
-                  </p>
-                  <p>
-                    <strong>{locale === 'en' ? 'Example' : locale === 'de' ? 'Beispiel' : locale === 'uk' ? 'Приклад' : 'Příklad'}:</strong>{' '}
-                    {locale === 'en'
-                      ? '1 hour there + 1 hour back = 2 hours travel → escort min. 2 hours'
-                      : locale === 'de'
-                        ? '1 Std. hin + 1 Std. zurück = 2 Std. Fahrt → Escort min. 2 Std.'
-                        : locale === 'uk'
-                          ? '1 год туди + 1 год назад = 2 год дороги → ескорт мін. 2 години'
-                          : '1 hodina tam + 1 hodina zpět = 2 hodiny cesty → escort min. 2 hodiny'}
-                  </p>
-                </div>
-              </div>
+          {/* Escort note — same visual style as NightPricingNote */}
+          <div className="night-pricing-note" style={{ marginTop: '32px' }}>
+            <span className="night-pricing-icon" aria-hidden="true">&#128663;</span>
+            <div>
+              <h4>Escort</h4>
+              <p>
+                {locale === 'en'
+                  ? '4,000 CZK / hour + 500 CZK transport. The escort duration must be at least equal to the round-trip travel time (e.g. 30 min there + 30 min back = 1 hour travel → min. 1 hour escort).'
+                  : locale === 'de'
+                    ? '4.000 CZK / Stunde + 500 CZK Transport. Die Escort-Dauer muss mindestens so lang sein wie die gesamte Reisezeit (z. B. 30 Min. hin + 30 Min. zurück = 1 Std. Fahrt → min. 1 Std. Escort).'
+                    : locale === 'uk'
+                      ? '4 000 CZK / година + 500 CZK транспорт. Тривалість ескорту має бути щонайменше рівною загальному часу дороги (напр. 30 хв туди + 30 хв назад = 1 год дороги → мін. 1 година ескорту).'
+                      : '4 000 Kč / hodina + 500 Kč doprava. Doba escortu musí být minimálně stejně dlouhá jako celková doba cesty (např. 30 min tam + 30 min zpět = 1 hodina cesty → min. 1 hodina escortu).'}
+              </p>
             </div>
           </div>
 
