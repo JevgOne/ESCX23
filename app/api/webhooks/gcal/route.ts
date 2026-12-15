@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getValidAccessTokenByGirl, getGirlCalendarId, incrementalSync } from '@/lib/gcal';
 import { getPragueNow } from '@/lib/date-utils';
+import { notifyGirlNewBooking, notifyGirlBookingCancelled } from '@/lib/telegram';
 
 /**
  * Google Calendar Push Notification webhook.
@@ -123,18 +124,23 @@ export async function POST(request: Request) {
       console.log(`[gcal-webhook] Created booking #${newBookingId}: girl ${girlId}, ${startDate} ${startTime}-${endTime} "${event.summary}"`);
 
       // Notify girl via Telegram
-      import('@/lib/telegram').then(async ({ notifyGirlNewBooking }) => {
+      try {
         const chatRes = await db.execute({
           sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
           args: [girlId],
         });
         if (chatRes.rows[0]?.telegram_chat_id) {
-          notifyGirlNewBooking(
+          await notifyGirlNewBooking(
             String(chatRes.rows[0].telegram_chat_id),
             newBookingId, startDate, startTime, endTime, durationMinutes,
-          ).catch(() => {});
+          );
+          console.log(`[gcal-webhook] TG notification sent to girl ${girlId}`);
+        } else {
+          console.log(`[gcal-webhook] Girl ${girlId} has no telegram_chat_id`);
         }
-      }).catch(() => {});
+      } catch (e) {
+        console.error(`[gcal-webhook] TG notification failed for girl ${girlId}:`, e);
+      }
     }
 
     // Process deleted events
@@ -156,18 +162,20 @@ export async function POST(request: Request) {
         });
 
         // Notify girl via Telegram
-        import('@/lib/telegram').then(async ({ notifyGirlBookingCancelled }) => {
+        try {
           const chatRes = await db.execute({
             sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
             args: [girlId],
           });
           if (chatRes.rows[0]?.telegram_chat_id) {
-            notifyGirlBookingCancelled(
+            await notifyGirlBookingCancelled(
               String(chatRes.rows[0].telegram_chat_id),
               cancelledBookingId, 'Smazáno z Google Calendar',
-            ).catch(() => {});
+            );
           }
-        }).catch(() => {});
+        } catch (e) {
+          console.error(`[gcal-webhook] TG cancel notification failed:`, e);
+        }
       }
     }
 
