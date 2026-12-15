@@ -68,6 +68,10 @@ export async function GET(request: Request) {
         for (const event of result.events) {
           if (event.allDay) continue; // Skip all-day events
 
+          // Skip notes/memos — not real bookings (prefix ! or # or keywords)
+          const summary = (event.summary ?? '').trim();
+          if (/^[!#]/.test(summary) || /\b(dluh|dlužn|poznamk|memo|note|penale|penále)\b/i.test(summary)) continue;
+
           // Check if this event already exists as a booking
           const existing = await db.execute({
             sql: `SELECT id FROM bookings_v2 WHERE google_event_id = ? LIMIT 1`,
