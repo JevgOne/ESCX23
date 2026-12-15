@@ -294,7 +294,7 @@ const DAY_VIEW_STYLES = `
   border-bottom: 1px solid var(--line);
   background: var(--bg-soft);
   font-size: 10px;
-  position: relative; z-index: 25;
+  position: sticky; top: ${82 + HEADER_HEIGHT}px; z-index: 25;
 }
 .cal-pts-track {
   flex: 1; height: 6px; border-radius: 3px;

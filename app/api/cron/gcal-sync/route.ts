@@ -26,6 +26,17 @@ export async function GET(request: Request) {
   const errorDetails: string[] = [];
 
   try {
+    // One-time cleanup: strip girl names from GCAL- client nicknames
+    await db.execute(`
+      UPDATE booking_clients SET nickname = TRIM(SUBSTR(nickname, LENGTH(g.name) + 1)),
+                                  updated_at = CURRENT_TIMESTAMP
+      FROM bookings_v2 b
+      JOIN girls g ON g.id = b.girl_id
+      WHERE booking_clients.id = b.client_id
+        AND booking_clients.client_number LIKE 'GCAL-%'
+        AND booking_clients.nickname LIKE g.name || ' %'
+    `).catch(() => {});
+
     // Get all girls with Google Calendar connected (per-girl tokens + shared account)
     const girls = await db.execute({
       sql: `SELECT gct.girl_id, g.name AS girl_name, gss.sync_token, gct.calendar_id AS cal_id
