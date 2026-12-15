@@ -448,16 +448,16 @@ export default function QuickBookingPanel({ girls, weekSchedules, pricingPlans, 
               <div className="qb-loading">Nacitam...</div>
             ) : (
               <div className="qb-times">
-                {slots.map((s) => (
+                {slots.filter((s) => s.available).map((s) => (
                   <button
                     key={s.time}
-                    className={`qb-time${selectedTime === s.time ? ' active' : ''}${!s.available ? ' unavail' : ''}`}
-                    onClick={() => s.available && setSelectedTime(s.time)}
-                    disabled={!s.available}
+                    className={`qb-time${selectedTime === s.time ? ' active' : ''}`}
+                    onClick={() => setSelectedTime(s.time)}
                   >
                     {s.time}
                   </button>
                 ))}
+                {slots.length > 0 && slots.every((s) => !s.available) && <div className="qb-loading">Zadne volne sloty</div>}
                 {slots.length === 0 && <div className="qb-loading">Zadne volne sloty</div>}
               </div>
             )}
