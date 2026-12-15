@@ -75,7 +75,7 @@ export default async function BookingDashboardPage({
     // Today's bookings count
     db.execute({
       sql: `SELECT COUNT(*) AS cnt FROM bookings_v2
-            WHERE date = ? AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')`,
+            WHERE date = ? AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl', 'declined')`,
       args: [today],
     }),
     // Upcoming today (not yet started)

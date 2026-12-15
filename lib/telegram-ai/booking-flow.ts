@@ -2181,6 +2181,11 @@ async function handleClientCancel(chatId: string, bookingId: number, lang: Lang 
     args: [`booking:${bookingId}`],
   }).catch(() => {});
 
+  // Remove from Google Calendar
+  import('../gcal').then(({ removeBookingFromGCal }) => {
+    removeBookingFromGCal(bookingId).catch(() => {});
+  }).catch(() => {});
+
   await sendMessage(chatId, t(lang, 'cancel.client_done'));
 
   logAudit({

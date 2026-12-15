@@ -488,6 +488,11 @@ async function cancelBooking(
     args: [`booking:${bookingId}`],
   }).catch(() => {});
 
+  // Remove from Google Calendar
+  import('../gcal').then(({ removeBookingFromGCal }) => {
+    removeBookingFromGCal(bookingId).catch(() => {});
+  }).catch(() => {});
+
   // Audit
   logAudit({
     bookingId,
