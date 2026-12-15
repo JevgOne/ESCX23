@@ -49,6 +49,10 @@ export async function POST(request: Request) {
     for (const event of result.events) {
       if (event.allDay) continue;
 
+      // Skip notes (! prefix = not a booking)
+      const summary = (event.summary ?? '').trim();
+      if (summary.startsWith('!')) continue;
+
       const existing = await db.execute({
         sql: `SELECT id FROM bookings_v2 WHERE google_event_id = ? LIMIT 1`,
         args: [event.id],
