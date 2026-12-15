@@ -192,6 +192,20 @@ export async function GET(request: Request) {
             });
             eventsCancelled++;
             console.log(`[gcal-sync] Cancelled booking #${bookingId} (GCal event deleted)`);
+
+            // Notify girl via Telegram
+            import('@/lib/telegram').then(async ({ notifyGirlBookingCancelled }) => {
+              const chatRes = await db.execute({
+                sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
+                args: [girlId],
+              });
+              if (chatRes.rows[0]?.telegram_chat_id) {
+                notifyGirlBookingCancelled(
+                  String(chatRes.rows[0].telegram_chat_id),
+                  bookingId, 'Smazáno z Google Calendar',
+                ).catch(() => {});
+              }
+            }).catch(() => {});
           }
         }
 

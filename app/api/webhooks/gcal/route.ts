@@ -145,14 +145,29 @@ export async function POST(request: Request) {
       });
 
       if (existing.rows.length > 0) {
+        const cancelledBookingId = Number(existing.rows[0].id);
         await db.execute({
           sql: `UPDATE bookings_v2 SET status = 'cancelled_client',
                                       cancel_reason = 'Smazano z Google Calendar',
                                       cancelled_at = CURRENT_TIMESTAMP,
                                       updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?`,
-          args: [Number(existing.rows[0].id)],
+          args: [cancelledBookingId],
         });
+
+        // Notify girl via Telegram
+        import('@/lib/telegram').then(async ({ notifyGirlBookingCancelled }) => {
+          const chatRes = await db.execute({
+            sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
+            args: [girlId],
+          });
+          if (chatRes.rows[0]?.telegram_chat_id) {
+            notifyGirlBookingCancelled(
+              String(chatRes.rows[0].telegram_chat_id),
+              cancelledBookingId, 'Smazáno z Google Calendar',
+            ).catch(() => {});
+          }
+        }).catch(() => {});
       }
     }
 
