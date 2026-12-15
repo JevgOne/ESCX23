@@ -11,7 +11,7 @@ const GRID_START_HOUR = 10;
 const GRID_END_HOUR = 23;
 const SLOT_HEIGHT = 40; // px per 30 min
 const TOTAL_SLOTS = (GRID_END_HOUR - GRID_START_HOUR) * 2;
-const HEADER_HEIGHT = 60;
+const HEADER_HEIGHT = 72;
 const POINTS_BAR_HEIGHT = 28;
 
 function timeToSlotOffset(time: string): number {
@@ -249,7 +249,7 @@ const DAY_VIEW_STYLES = `
 .cal-girl-header {
   min-height: ${HEADER_HEIGHT}px;
   display: flex; align-items: center; gap: 8px;
-  padding: 6px 12px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--line);
   background: var(--bg-soft);
   position: sticky; top: 82px; z-index: 30;

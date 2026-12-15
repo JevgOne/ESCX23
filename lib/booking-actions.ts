@@ -1016,12 +1016,19 @@ export async function rescheduleBooking(
     args: [newDate, newStartTime, newEndTime, duration, user.id, bookingId],
   });
 
-  // Update Google Calendar event if synced
+  // Update Google Calendar: remove old event, push new one
   if (booking.google_event_id) {
-    import('./gcal').then(async ({ updateGCalEvent }) => {
-      if (typeof updateGCalEvent === 'function') {
-        await updateGCalEvent(bookingId, newDate, newStartTime, newEndTime).catch(() => {});
-      }
+    import('./gcal').then(async ({ removeBookingFromGCal, pushBookingToGCal }) => {
+      await removeBookingFromGCal(bookingId).catch(() => {});
+      const clientRes = await db.execute({
+        sql: `SELECT bc.nickname FROM bookings_v2 b LEFT JOIN booking_clients bc ON bc.id = b.client_id WHERE b.id = ?`,
+        args: [bookingId],
+      });
+      const nickname = clientRes.rows[0]?.nickname ? String(clientRes.rows[0].nickname) : 'Klient';
+      await pushBookingToGCal({
+        girlId: Number(booking.girl_id), bookingId, clientNickname: nickname,
+        date: newDate, startTime: newStartTime, endTime: newEndTime, durationMinutes: duration,
+      }).catch(() => {});
     }).catch(() => {});
   }
 
