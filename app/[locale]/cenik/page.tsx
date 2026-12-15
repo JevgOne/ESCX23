@@ -262,52 +262,55 @@ export default async function CenikPage({
           </h2>
           <ProgramsGrid programs={programs} locale={locale} />
 
-          {/* Escort — wide program-card style */}
-          <article className="program-card escort-card">
-            <div className="program-card-duration">
-              <span className="program-card-duration-num">Escort</span>
+          <h2 className="section-h2" style={{ fontSize: '28px', margin: '48px 0 24px' }}>
+            {locale === 'en' ? 'Escort' : locale === 'de' ? 'Escort' : locale === 'uk' ? 'Ескорт' : 'Escort'}
+          </h2>
+          <div className="escort-card">
+            <div className="escort-card-left">
+              <div className="escort-card-title">Escort</div>
+              <div className="escort-card-subtitle">
+                {locale === 'en' ? 'Companion to your location'
+                  : locale === 'de' ? 'Begleitung zu Ihrem Standort'
+                  : locale === 'uk' ? 'Супровід до вашої локації'
+                  : 'Společnice na vaši adresu'}
+              </div>
             </div>
-            <div className="program-card-name">
-              {locale === 'en' ? 'Companion to your location'
-                : locale === 'de' ? 'Begleitung zu Ihrem Standort'
-                : locale === 'uk' ? 'Супровід до вашої локації'
-                : 'Společnice na vaši adresu'}
+            <div className="escort-card-center">
+              <div className="escort-card-price">
+                {locale === 'cs' ? '4 000 Kč' : '4,000 CZK'}
+                <span className="escort-card-unit">
+                  {' '}/ {locale === 'en' ? 'hour' : locale === 'de' ? 'Stunde' : locale === 'uk' ? 'година' : 'hodina'}
+                </span>
+              </div>
+              <div className="escort-card-transport">
+                + {locale === 'cs' ? '500 Kč' : '500 CZK'} {locale === 'en' ? 'transport' : locale === 'de' ? 'Transport' : locale === 'uk' ? 'транспорт' : 'doprava'}
+              </div>
+              <div className="escort-card-rule">
+                {locale === 'en'
+                  ? 'Min. duration = round-trip travel time (e.g. 30 min there + back → min. 1 hour)'
+                  : locale === 'de'
+                    ? 'Min. Dauer = Gesamtfahrzeit (z. B. 30 Min. hin + zurück → min. 1 Std.)'
+                    : locale === 'uk'
+                      ? 'Мін. тривалість = час дороги туди й назад (напр. 30 хв туди + назад → мін. 1 год)'
+                      : 'Min. doba = celková cesta tam i zpět (např. 30 min tam + zpět → min. 1 hodina)'}
+              </div>
             </div>
-            <div className="program-card-price">
-              <span className="program-card-price-num">
-                {locale === 'cs' ? (4000).toLocaleString('cs-CZ') : (4000).toLocaleString('en-GB')}
-              </span>
-              <span className="program-card-price-cur">
-                {locale === 'cs' ? 'Kč' : 'CZK'} / {locale === 'en' ? 'hour' : locale === 'de' ? 'Stunde' : locale === 'uk' ? 'год' : 'hod'}
-              </span>
+            <div className="escort-card-right">
+              <a
+                href={`https://wa.me/420734332131?text=${encodeURIComponent(
+                  locale === 'en' ? 'Hi, I\'m interested in the Escort service.'
+                    : locale === 'de' ? 'Hallo, ich interessiere mich für den Escort-Service.'
+                    : locale === 'uk' ? 'Вітаю, мене цікавить послуга Ескорт.'
+                    : 'Dobrý den, mám zájem o Escort.'
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="escort-card-cta"
+              >
+                {locale === 'en' ? 'Book escort' : locale === 'de' ? 'Escort buchen' : locale === 'uk' ? 'Замовити ескорт' : 'Rezervovat escort'}
+              </a>
             </div>
-            <div className="program-card-price-eur">~{Math.round(4000 / 22 / 5) * 5} € / {locale === 'en' ? 'hour' : locale === 'de' ? 'Std.' : locale === 'uk' ? 'год' : 'hod'}</div>
-            <div className="program-card-incl">
-              + {locale === 'cs' ? '500 Kč' : '500 CZK'} {locale === 'en' ? 'transport' : locale === 'de' ? 'Transport' : locale === 'uk' ? 'транспорт' : 'doprava'}
-            </div>
-            <div className="escort-card-rule">
-              {locale === 'en'
-                ? 'Min. duration = round-trip travel time (e.g. 30 min there + back → min. 1 hour)'
-                : locale === 'de'
-                  ? 'Min. Dauer = Gesamtfahrzeit (z. B. 30 Min. hin + zurück → min. 1 Std.)'
-                  : locale === 'uk'
-                    ? 'Мін. тривалість = час дороги туди й назад (напр. 30 хв туди + назад → мін. 1 год)'
-                    : 'Min. doba = celková cesta tam i zpět (např. 30 min tam + zpět → min. 1 hodina)'}
-            </div>
-            <a
-              href={`https://wa.me/420734332131?text=${encodeURIComponent(
-                locale === 'en' ? 'Hi, I\'m interested in the Escort service.'
-                  : locale === 'de' ? 'Hallo, ich interessiere mich für den Escort-Service.'
-                  : locale === 'uk' ? 'Вітаю, мене цікавить послуга Ескорт.'
-                  : 'Dobrý den, mám zájem o Escort.'
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="program-card-cta"
-            >
-              {locale === 'en' ? 'Book escort' : locale === 'de' ? 'Escort buchen' : locale === 'uk' ? 'Замовити ескорт' : 'Rezervovat escort'}
-            </a>
-          </article>
+          </div>
 
           <NightPricingNote locale={locale} />
 
