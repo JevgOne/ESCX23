@@ -154,7 +154,7 @@ export default async function BookingDashboardPage({
             LEFT JOIN girls g ON g.id = b.girl_id
             LEFT JOIN booking_clients bc ON bc.id = b.client_id
             LEFT JOIN locations l ON l.id = b.location_id
-            WHERE b.date >= ? AND b.status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')
+            WHERE b.date >= ? AND b.status NOT IN ('expired', 'cancelled_client', 'cancelled_girl', 'declined')
             ORDER BY b.created_at DESC
             LIMIT 5`,
       args: [today],
@@ -171,7 +171,7 @@ export default async function BookingDashboardPage({
             LEFT JOIN booking_clients bc ON bc.id = b.client_id
             LEFT JOIN locations l ON l.id = b.location_id
             WHERE b.date = ?
-              AND b.status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')
+              AND b.status NOT IN ('expired', 'cancelled_client', 'cancelled_girl', 'declined')
             ORDER BY b.start_time, g.name`,
       args: [today],
     }),

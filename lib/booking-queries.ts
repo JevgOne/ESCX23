@@ -150,7 +150,7 @@ export async function getCalendarBookings(
       LEFT JOIN girls g ON g.id = b.girl_id
       LEFT JOIN locations l ON l.id = b.location_id
       WHERE b.date >= ? AND b.date <= ?
-        AND b.status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')
+        AND b.status NOT IN ('expired', 'cancelled_client', 'cancelled_girl', 'declined')
         AND NOT (b.date < ? AND b.status IN ('pending', 'confirmed'))
       ORDER BY b.date, b.start_time
     `,

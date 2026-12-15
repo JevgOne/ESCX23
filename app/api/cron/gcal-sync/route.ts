@@ -94,7 +94,8 @@ export async function GET(request: Request) {
             await db.execute({
               sql: `UPDATE bookings_v2 SET date = ?, start_time = ?, end_time = ?,
                                           updated_at = CURRENT_TIMESTAMP
-                    WHERE id = ? AND (date != ? OR start_time != ? OR end_time != ?)`,
+                    WHERE id = ? AND (date != ? OR start_time != ? OR end_time != ?)
+                      AND status NOT IN ('cancelled_client', 'cancelled_girl', 'expired', 'declined')`,
               args: [startDate, startTime, endTime, bookingId, startDate, startTime, endTime],
             });
             continue;
