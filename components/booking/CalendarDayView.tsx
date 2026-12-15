@@ -35,10 +35,13 @@ function getSourceClass(channel: string): string {
   }
 }
 
-function getStatusClass(status: string): string {
+function getStatusClass(status: string, isPast: boolean): string {
+  if (status === 'in_progress') return 'cal-bk-inprogress';
+  if (status === 'completed') return 'cal-bk-completed';
   if (status === 'pending') return 'cal-bk-pending';
   if (status === 'no_show') return 'cal-bk-noshow';
   if (status === 'draft') return 'cal-bk-draft';
+  if (isPast) return 'cal-bk-past';
   return '';
 }
 
@@ -71,6 +74,7 @@ export default function CalendarDayView({ girls, bookings, date, pragueHour, pra
   // Now line position
   const nowOffset = ((pragueHour - GRID_START_HOUR) * 2 + pragueMinute / 30) * SLOT_HEIGHT;
   const showNow = pragueHour >= GRID_START_HOUR && pragueHour < GRID_END_HOUR;
+  const nowMinutes = pragueHour * 60 + pragueMinute;
 
   // Group bookings by girl + compute points per girl
   const bookingsByGirl = new Map<number, CalendarBooking[]>();
@@ -180,7 +184,9 @@ export default function CalendarDayView({ girls, bookings, date, pragueHour, pra
                   const height = durationToHeight(b.startTime, b.endTime) - 4;
                   const isBreak = b.bookingType === 'break';
                   const srcCls = isBreak ? 'cal-bk-break' : getSourceClass(b.channel);
-                  const statusCls = isBreak ? '' : getStatusClass(b.status);
+                  const [eh, em] = b.endTime.split(':').map(Number);
+                  const isPast = (eh * 60 + em) <= nowMinutes;
+                  const statusCls = isBreak ? '' : getStatusClass(b.status, isPast);
                   const badge = isBreak ? null : getTrustBadge(b.clientTrustLevel);
 
                   return (
@@ -195,6 +201,8 @@ export default function CalendarDayView({ girls, bookings, date, pragueHour, pra
                         {isBreak ? 'Pauza' : b.clientNickname}
                         {badge && <span className={`cal-bk-badge ${badge.cls}`}>{badge.label}</span>}
                         {b.status === 'pending' && !isBreak && <span className="cal-bk-badge cal-badge-pending">Ceka</span>}
+                        {b.status === 'in_progress' && !isBreak && <span className="cal-bk-badge cal-badge-inprogress">Probiha</span>}
+                        {b.status === 'completed' && !isBreak && <span className="cal-bk-badge cal-badge-completed">Hotovo</span>}
                       </div>
                       <div className="cal-bk-meta">
                         {b.startTime} - {b.endTime} ({b.durationMinutes} min)
@@ -434,6 +442,24 @@ const DAY_VIEW_STYLES = `
 .cal-badge-vip { background: rgba(251, 191, 36, 0.2); color: var(--yellow); }
 .cal-badge-new { background: rgba(74, 222, 128, 0.2); color: var(--green); }
 .cal-badge-pending { background: rgba(251, 191, 36, 0.2); color: var(--yellow); }
+
+/* In-progress / completed / past */
+.cal-bk-inprogress {
+  background: rgba(96, 165, 250, 0.25) !important;
+  border-left-color: var(--blue) !important;
+  border-left-width: 4px;
+}
+.cal-bk-completed {
+  background: rgba(74, 222, 128, 0.12) !important;
+  border-left-color: var(--green) !important;
+  opacity: 0.65;
+}
+.cal-bk-past {
+  opacity: 0.45;
+  filter: grayscale(0.3);
+}
+.cal-badge-inprogress { background: rgba(96,165,250,0.2); color: var(--blue); }
+.cal-badge-completed { background: rgba(74,222,128,0.2); color: var(--green); }
 
 /* Current time line */
 .cal-now-line {
