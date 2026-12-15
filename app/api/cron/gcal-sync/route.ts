@@ -141,7 +141,7 @@ export async function GET(request: Request) {
           }
 
           // Create booking from GCal event
-          await db.execute({
+          const insertRes = await db.execute({
             sql: `INSERT INTO bookings_v2 (
                     girl_id, client_id, date, start_time, end_time, duration_minutes,
                     status, booking_type, channel, source, google_event_id, google_calendar_id,
@@ -153,9 +153,24 @@ export async function GET(request: Request) {
               `Z Google Calendar: ${clientName}`,
             ],
           });
+          const newBookingId = Number(insertRes.lastInsertRowid);
 
           eventsCreated++;
-          console.log(`[gcal-sync] Created booking from GCal: ${girlName}, ${startDate} ${startTime}-${endTime} "${event.summary}"`);
+          console.log(`[gcal-sync] Created booking #${newBookingId} from GCal: ${girlName}, ${startDate} ${startTime}-${endTime} "${event.summary}"`);
+
+          // Notify girl via Telegram
+          import('@/lib/telegram').then(async ({ notifyGirlNewBooking }) => {
+            const chatRes = await db.execute({
+              sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
+              args: [girlId],
+            });
+            if (chatRes.rows[0]?.telegram_chat_id) {
+              notifyGirlNewBooking(
+                String(chatRes.rows[0].telegram_chat_id),
+                newBookingId, startDate, startTime, endTime, durationMinutes,
+              ).catch(() => {});
+            }
+          }).catch(() => {});
         }
 
         // Process deleted events

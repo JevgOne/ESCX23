@@ -110,7 +110,7 @@ export async function POST(request: Request) {
         clientId = Number(newClient.lastInsertRowid);
       }
 
-      await db.execute({
+      const insertRes = await db.execute({
         sql: `INSERT INTO bookings_v2 (
                 girl_id, client_id, date, start_time, end_time, duration_minutes,
                 status, booking_type, channel, source, google_event_id, google_calendar_id,
@@ -118,8 +118,23 @@ export async function POST(request: Request) {
               ) VALUES (?, ?, ?, ?, ?, ?, 'confirmed', 'booking', 'admin', 'gcal_import', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         args: [girlId, clientId, startDate, startTime, endTime, durationMinutes, event.id, calendarId, `Z Google Calendar: ${clientName}`],
       });
+      const newBookingId = Number(insertRes.lastInsertRowid);
 
-      console.log(`[gcal-webhook] Created booking: girl ${girlId}, ${startDate} ${startTime}-${endTime} "${event.summary}"`);
+      console.log(`[gcal-webhook] Created booking #${newBookingId}: girl ${girlId}, ${startDate} ${startTime}-${endTime} "${event.summary}"`);
+
+      // Notify girl via Telegram
+      import('@/lib/telegram').then(async ({ notifyGirlNewBooking }) => {
+        const chatRes = await db.execute({
+          sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
+          args: [girlId],
+        });
+        if (chatRes.rows[0]?.telegram_chat_id) {
+          notifyGirlNewBooking(
+            String(chatRes.rows[0].telegram_chat_id),
+            newBookingId, startDate, startTime, endTime, durationMinutes,
+          ).catch(() => {});
+        }
+      }).catch(() => {});
     }
 
     // Process deleted events
