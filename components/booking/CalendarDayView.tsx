@@ -222,7 +222,7 @@ export default function CalendarDayView({ girls, bookings, date, pragueHour, pra
 const DAY_VIEW_STYLES = `
 .cal-day-wrapper {
   display: flex;
-  overflow-x: auto;
+  overflow-x: clip;
   padding-bottom: 20px;
 }
 
