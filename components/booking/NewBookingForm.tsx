@@ -435,12 +435,11 @@ export default function NewBookingForm({ initialDate, initialGirlId, initialTime
                 <div className="nbf-group">
                   <label className="nbf-label">Dostupne casy (obsazene preskoceny)</label>
                   <div className="nbf-time-slots">
-                    {slots.map((s) => (
+                    {slots.filter((s) => s.available).map((s) => (
                       <button
                         key={s.time}
-                        className={`nbf-time-btn${selectedTime === s.time ? ' selected' : ''}${!s.available ? ' taken' : ''}`}
-                        onClick={() => s.available && setSelectedTime(s.time)}
-                        disabled={!s.available}
+                        className={`nbf-time-btn${selectedTime === s.time ? ' selected' : ''}`}
+                        onClick={() => setSelectedTime(s.time)}
                       >
                         {s.time}
                       </button>
