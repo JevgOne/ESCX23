@@ -660,13 +660,10 @@ export async function GET(request: Request) {
   // ── Step 6: Notify manager about unconfirmed client arrivals ──────
   let arrivalAlerts = 0;
   try {
-    const TEN_MIN_AGO = new Date(now.getTime() - 10 * 60 * 1000);
-    const tenMinTimeStr = `${String(TEN_MIN_AGO.getHours()).padStart(2, '0')}:${String(TEN_MIN_AGO.getMinutes()).padStart(2, '0')}`;
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
-    const TWENTY_MIN_AGO = new Date(now.getTime() - 20 * 60 * 1000);
-    const twentyMinTimeStr = `${String(TWENTY_MIN_AGO.getHours()).padStart(2, '0')}:${String(TWENTY_MIN_AGO.getMinutes()).padStart(2, '0')}`;
-
-    // Find bookings where start_time was 10+ min ago but still 'confirmed' (not in_progress)
+    // Find bookings where start_time has passed and still 'confirmed' (not in_progress)
+    // Use nowTimeStr (not subtracted time) to avoid midnight wrap-around bug
     const unconfirmedArrivals = await db.execute({
       sql: `SELECT b.id, b.booking_code, b.girl_id, b.date, b.start_time, b.end_time,
                    b.duration_minutes, b.arrival_reminder_sent,
@@ -679,7 +676,7 @@ export async function GET(request: Request) {
               AND b.date = ?
               AND b.start_time <= ?
               AND b.arrival_reminder_sent < 2`,
-      args: [todayStr, tenMinTimeStr],
+      args: [todayStr, nowTimeStr],
     });
 
     for (const row of unconfirmedArrivals.rows) {
@@ -690,8 +687,13 @@ export async function GET(request: Request) {
       const clientNickname = row.client_nickname ? String(row.client_nickname) : 'Neznamy';
       const bookingCode = row.booking_code ? String(row.booking_code) : `#${bookingId}`;
 
+      // Calculate actual minutes since start (safe from midnight wrap-around)
+      const [sh, sm] = startTime.split(':').map(Number);
+      const startMinutes = sh * 60 + sm;
+      const minutesSinceStart = nowMinutes - startMinutes;
+
       // Level 0 → first reminder (10 min), Level 1 → second reminder (20 min)
-      if (reminderLevel === 0 || (reminderLevel === 1 && startTime <= twentyMinTimeStr)) {
+      if ((reminderLevel === 0 && minutesSinceStart >= 10) || (reminderLevel === 1 && minutesSinceStart >= 20)) {
         const isEscalation = reminderLevel === 1;
         const msg = [
           isEscalation
