@@ -1881,6 +1881,27 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
 
     await sendMessage(chatId, `\u2705 Super! Klient ${clientNickname} oznacen jako dorazil. Peknou schuzku!`);
 
+    // Update GCal event with 👍
+    try {
+      const gcalRes = await db.execute({
+        sql: `SELECT google_event_id, google_calendar_id FROM bookings_v2 WHERE id = ?`,
+        args: [bookingId],
+      });
+      const gcalRow = gcalRes.rows[0];
+      if (gcalRow?.google_event_id) {
+        const { getValidAccessTokenByGirl, updateCalendarEvent, getGirlCalendarId } = await import('@/lib/gcal');
+        const token = await getValidAccessTokenByGirl(Number(booking.girl_id));
+        if (token) {
+          const calId = gcalRow.google_calendar_id ? String(gcalRow.google_calendar_id) : await getGirlCalendarId(Number(booking.girl_id));
+          await updateCalendarEvent(token, String(gcalRow.google_event_id), {
+            summary: `👍 ${clientNickname}`,
+          }, calId);
+        }
+      }
+    } catch (e) {
+      console.error(`[gcal] Failed to update event with 👍:`, e);
+    }
+
     logAudit({
       bookingId,
       action: 'booking.girl_confirmed_arrival',
@@ -1901,6 +1922,27 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
     });
 
     await sendMessage(chatId, `\u274C Klient ${clientNickname} oznacen jako neprisel. Manager bude informovan.`);
+
+    // Update GCal event with 👎
+    try {
+      const gcalRes = await db.execute({
+        sql: `SELECT google_event_id, google_calendar_id FROM bookings_v2 WHERE id = ?`,
+        args: [bookingId],
+      });
+      const gcalRow = gcalRes.rows[0];
+      if (gcalRow?.google_event_id) {
+        const { getValidAccessTokenByGirl, updateCalendarEvent, getGirlCalendarId } = await import('@/lib/gcal');
+        const token = await getValidAccessTokenByGirl(Number(booking.girl_id));
+        if (token) {
+          const calId = gcalRow.google_calendar_id ? String(gcalRow.google_calendar_id) : await getGirlCalendarId(Number(booking.girl_id));
+          await updateCalendarEvent(token, String(gcalRow.google_event_id), {
+            summary: `👎 ${clientNickname}`,
+          }, calId);
+        }
+      }
+    } catch (e) {
+      console.error(`[gcal] Failed to update event with 👎:`, e);
+    }
 
     // Notify managers about no-show
     const girlName = String(booking.girl_name);
