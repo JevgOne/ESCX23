@@ -340,7 +340,7 @@ export default async function BookingDashboardPage({
   }
 
   type SlotStatus = 'free' | 'booked' | 'pending';
-  type SlotInfo = { time: string; status: SlotStatus; bookingId?: number };
+  type SlotInfo = { time: string; status: SlotStatus; bookingId?: number; clientNickname?: string; endTime?: string; durationMinutes?: number };
 
   const selectedDayGirlOverview = selectedDayWorkingGirls.map((girl) => {
     const allGirlBookings = (selectedDayBookingsByGirl.get(girl.id) ?? [])
@@ -393,7 +393,17 @@ export default async function BookingDashboardPage({
       const overlapping = blockedRanges.find(b => m >= b.start && m < b.end);
       if (overlapping) {
         const slotStatus: SlotStatus = overlapping.status === 'pending' ? 'pending' : 'booked';
-        slots.push({ time: timeStr, status: slotStatus, bookingId: overlapping.bookingId });
+        if (m === overlapping.start) {
+          const booking = allGirlBookings.find(b => b.id === overlapping.bookingId);
+          slots.push({
+            time: timeStr,
+            status: slotStatus,
+            bookingId: overlapping.bookingId,
+            clientNickname: booking?.clientNickname,
+            endTime: booking?.endTime,
+            durationMinutes: booking?.durationMinutes,
+          });
+        }
         continue;
       }
 
@@ -508,7 +518,9 @@ export default async function BookingDashboardPage({
                             className="dg-slot dg-slot-pending"
                             title={`Ceka na potvrzeni ${slot.time}`}
                           >
-                            {slot.time}
+                            <span className="dg-slot-time">{slot.time}</span>
+                            {slot.clientNickname && <span className="dg-slot-client">{slot.clientNickname}</span>}
+                            {slot.durationMinutes && <span className="dg-slot-dur">{slot.durationMinutes}m</span>}
                           </a>
                         );
                       }
@@ -519,7 +531,9 @@ export default async function BookingDashboardPage({
                           className="dg-slot dg-slot-booked"
                           title={`Obsazeno ${slot.time}`}
                         >
-                          {slot.time}
+                          <span className="dg-slot-time">{slot.time}</span>
+                          {slot.clientNickname && <span className="dg-slot-client">{slot.clientNickname}</span>}
+                          {slot.durationMinutes && <span className="dg-slot-dur">{slot.durationMinutes}m</span>}
                         </a>
                       );
                     })}
@@ -1471,6 +1485,7 @@ const DASHBOARD_STYLES = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 3px;
     padding: 3px 10px;
     border-radius: 6px;
     font-size: 13px;
@@ -1481,6 +1496,13 @@ const DASHBOARD_STYLES = `
     min-width: 48px;
   }
   .dg-slot:hover { filter: brightness(1.2); }
+  .dg-slot-client {
+    font-weight: 500; font-size: 11px; margin-left: 4px;
+    max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dg-slot-dur {
+    font-size: 10px; opacity: 0.6; margin-left: 2px;
+  }
   .dg-slot-free {
     background: rgba(74,222,128,0.12);
     color: var(--green);
