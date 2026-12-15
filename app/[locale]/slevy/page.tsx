@@ -10,6 +10,7 @@ import DiscountsGrid from '@/components/slevy/DiscountsGrid';
 import LoyaltyExplainer from '@/components/slevy/LoyaltyExplainer';
 import HowToUse from '@/components/slevy/HowToUse';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
+import { Link } from '@/i18n/navigation';
 
 
 type DiscountRow = Record<string, unknown>;
@@ -215,7 +216,7 @@ export default async function SlevyPage({
         locale={locale}
       />
 
-      <section className="page-header">
+      <section className="page-header slevy-header">
         <div className="container">
           <h1>
             {locale === 'en' ? (
@@ -264,6 +265,28 @@ export default async function SlevyPage({
                 </details>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="container">
+          <h2 className="section-h2" style={{ fontSize: '22px', marginBottom: '16px' }}>
+            {locale === 'en' ? 'See also' : locale === 'de' ? 'Siehe auch' : locale === 'uk' ? 'Дивіться також' : 'Podívejte se také'}
+          </h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+            <Link href="/cenik" className="btn btn-ghost btn-sm">
+              {locale === 'en' ? 'Pricing' : locale === 'de' ? 'Preise' : locale === 'uk' ? 'Ціни' : 'Ceník'}
+            </Link>
+            <Link href="/divky" className="btn btn-ghost btn-sm">
+              {locale === 'en' ? 'Companions' : locale === 'de' ? 'Begleiterinnen' : locale === 'uk' ? 'Дівчата' : 'Dívky'}
+            </Link>
+            <Link href="/rozvrh" className="btn btn-ghost btn-sm">
+              {locale === 'en' ? 'Schedule' : locale === 'de' ? 'Zeitplan' : locale === 'uk' ? 'Розклад' : 'Rozvrh'}
+            </Link>
+            <Link href="/faq" className="btn btn-ghost btn-sm">
+              {locale === 'en' ? 'FAQ' : locale === 'de' ? 'FAQ' : locale === 'uk' ? 'Питання' : 'Časté dotazy'}
+            </Link>
           </div>
         </div>
       </section>

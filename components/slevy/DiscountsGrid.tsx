@@ -21,6 +21,17 @@ function getIcon(slug: string): string {
   return '✨';
 }
 
+const CLAIM_LABEL: Record<string, string> = {
+  cs: 'Uplatnit', en: 'Claim', de: 'Einlösen', uk: 'Отримати',
+};
+const CLAIM_MSG: Record<string, (name: string) => string> = {
+  cs: (n) => `Dobrý den, chtěl bych uplatnit slevu „${n}".`,
+  en: (n) => `Hi, I'd like to claim the "${n}" discount.`,
+  de: (n) => `Hallo, ich möchte den Rabatt „${n}" einlösen.`,
+  uk: (n) => `Вітаю, хочу скористатися знижкою «${n}».`,
+};
+const WA_NUMBER = '420734332131';
+
 const CURRENCY: Record<string, string> = { cs: 'Kč', en: 'CZK', de: 'CZK', uk: 'CZK' };
 
 function formatAmount(row: Row, locale: string): string {
@@ -50,7 +61,7 @@ function getConditions(row: Row): string[] {
 export default function DiscountsGrid({ discounts, locale }: DiscountsGridProps) {
   const fallbackName = locale === 'cs' ? 'Sleva' : locale === 'de' ? 'Rabatt' : locale === 'uk' ? 'Знижка' : 'Discount';
   return (
-    <div className="discounts-grid">
+    <div className={`discounts-grid${discounts.some(d => Number(d.is_featured)) ? ' has-featured' : ''}`}>
       {discounts.map((d) => {
         const nameKey = `name_${locale}` as keyof typeof d;
         const name = String(d[nameKey] ?? d.name_cs ?? d.name_en ?? d.name ?? fallbackName);
@@ -78,6 +89,14 @@ export default function DiscountsGrid({ discounts, locale }: DiscountsGridProps)
                 ))}
               </ul>
             )}
+            <a
+              href={`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent((CLAIM_MSG[locale] ?? CLAIM_MSG.en)(name))}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="discount-card-cta"
+            >
+              {CLAIM_LABEL[locale] ?? CLAIM_LABEL.en}
+            </a>
           </div>
         );
       })}

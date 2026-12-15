@@ -5109,6 +5109,23 @@ html.lightbox-active .profile-sticky-bar-desktop {
   z-index: -1;
   pointer-events: none;
 }
+.slevy-header h1 {
+  position: relative;
+}
+.slevy-header h1::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  height: 280%;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(ellipse 55% 70% at 50% 45%, rgba(242,125,141,0.34) 0%, transparent 68%);
+  filter: blur(34px);
+  z-index: -1;
+  pointer-events: none;
+}
 .page-header p {
   color: var(--color-text-muted);
   font-size: 17px;
@@ -5758,6 +5775,8 @@ html.lightbox-active .profile-sticky-bar-desktop {
 @media (max-width: 900px) { .discounts-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .discounts-grid { grid-template-columns: 1fr; } }
 .discount-card {
+  display: flex;
+  flex-direction: column;
   background: var(--color-bg-card);
   border: 1px solid var(--color-line-mid);
   border-radius: 18px;
@@ -5862,6 +5881,25 @@ html.lightbox-active .profile-sticky-bar-desktop {
   font-size: 14px;
 }
 
+.discount-card-cta {
+  display: block;
+  margin-top: auto;
+  padding: 10px 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fff;
+  background: var(--color-coral);
+  border-radius: 10px;
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.discount-card-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -4px rgba(242,125,141,0.35);
+}
+
 /* Loyalty tiers — horizontal progress */
 .loyalty-section { margin-top: 64px; }
 .loyalty-section-head {
@@ -5957,7 +5995,7 @@ html.lightbox-active .profile-sticky-bar-desktop {
   border: 1px solid var(--color-line);
   border-radius: 16px;
   padding: 28px 32px;
-  margin-top: 48px;
+  margin: 48px auto 0;
   max-width: 640px;
   position: relative;
 }
