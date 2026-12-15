@@ -90,10 +90,12 @@ export async function GET(request: Request) {
           const durationMinutes = (eh * 60 + em) - (sh * 60 + sm);
           if (durationMinutes <= 0 || durationMinutes > 300) continue; // Skip invalid
 
-          // Extract client name from event summary (strip our prefix if present)
+          // Extract client name from event summary
+          // Strip common prefixes and the girl's own name (events often named "Kristýna Klient123")
           const clientName = event.summary
             .replace(/^Rezervace:\s*/i, '')
             .replace(/^Booking:\s*/i, '')
+            .replace(new RegExp(`^${girlName}\\s*`, 'i'), '')
             .trim() || 'Google Calendar';
 
           // Find or create client in booking_clients (client_id is NOT NULL)

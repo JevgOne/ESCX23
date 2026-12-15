@@ -160,13 +160,7 @@ export async function getCalendarBookings(
   const bookings: CalendarBooking[] = bookingsResult.rows.map((r) => ({
     id: Number(r.id),
     clientId: r.client_id != null ? Number(r.client_id) : null,
-    clientNickname: (() => {
-      if (String(r.source) === 'gcal_import') {
-        const n = safeDecrypt(r.notes_encrypted ? String(r.notes_encrypted) : null) ?? (r.notes ? String(r.notes) : null);
-        if (n) return n;
-      }
-      return r.client_nickname ? String(r.client_nickname) : 'Neznámý';
-    })(),
+    clientNickname: r.client_nickname ? String(r.client_nickname) : 'Neznámý',
     clientTrustLevel: r.client_trust ? String(r.client_trust) : 'new',
     girlId: Number(r.girl_id),
     girlName: r.girl_name ? String(r.girl_name) : '?',
