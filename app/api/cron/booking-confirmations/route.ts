@@ -271,6 +271,7 @@ export async function GET(request: Request) {
       sql: `UPDATE bookings_v2
             SET status = 'expired', cancel_reason = 'Nepotvrzeno novym klientem',
                 cancel_reason_encrypted = ?,
+                girl_arrival_sent = 1, arrival_reminder_sent = 2,
                 cancelled_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
             WHERE id = ? AND status = 'pending'`,
       args: [safeEncrypt('Nepotvrzeno novym klientem'), bookingId],
@@ -304,6 +305,7 @@ export async function GET(request: Request) {
       sql: `UPDATE bookings_v2
             SET status = 'expired', cancel_reason = 'Nepotvrzeno novym klientem',
                 cancel_reason_encrypted = ?,
+                girl_arrival_sent = 1, arrival_reminder_sent = 2,
                 cancelled_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
             WHERE id = ? AND status = 'pending'`,
       args: [safeEncrypt('Nepotvrzeno novym klientem'), bookingId],
@@ -677,6 +679,7 @@ export async function GET(request: Request) {
               AND b.date = ?
               AND b.start_time <= ?
               AND b.arrival_reminder_sent < 2
+              AND b.booking_type != 'break'
               AND COALESCE(b.source, '') != 'gcal_import'`,
       args: [todayStr, nowTimeStr],
     });

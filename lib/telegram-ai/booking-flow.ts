@@ -2169,6 +2169,7 @@ async function handleClientCancel(chatId: string, bookingId: number, lang: Lang 
     sql: `UPDATE bookings_v2 SET status = 'cancelled_client',
           cancel_reason = 'Klient zrusil pres Telegram',
           cancel_reason_encrypted = ?,
+          girl_arrival_sent = 1, arrival_reminder_sent = 2,
           cancelled_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
           WHERE id = ? AND status IN ('pending', 'confirmed')`,
     args: [safeEncrypt('Klient zrusil pres Telegram'), bookingId],

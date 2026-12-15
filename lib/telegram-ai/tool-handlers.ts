@@ -472,6 +472,7 @@ async function cancelBooking(
           SET status = 'cancelled_client', cancelled_at = CURRENT_TIMESTAMP,
               cancel_reason = 'Klient zrusil pres AI bota',
               cancel_reason_encrypted = ?,
+              girl_arrival_sent = 1, arrival_reminder_sent = 2,
               updated_at = CURRENT_TIMESTAMP
           WHERE id = ? AND client_id = ? AND status IN ('confirmed', 'pending')`,
     args: [safeEncrypt('Klient zrusil pres AI bota'), bookingId, ctx.clientId],

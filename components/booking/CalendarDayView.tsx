@@ -229,7 +229,7 @@ const DAY_VIEW_STYLES = `
 /* Time column */
 .cal-time-col {
   width: 60px; min-width: 60px;
-  padding-top: ${HEADER_HEIGHT + POINTS_BAR_HEIGHT}px;
+  padding-top: ${HEADER_HEIGHT + POINTS_BAR_HEIGHT + 20}px;
   flex-shrink: 0;
 }
 .cal-time-slot {
@@ -317,7 +317,7 @@ const DAY_VIEW_STYLES = `
   width: 2px; background: var(--yellow); border-radius: 1px;
 }
 
-.cal-girl-slots { position: relative; isolation: isolate; }
+.cal-girl-slots { position: relative; isolation: isolate; padding-top: 20px; }
 .cal-slot-row {
   height: ${SLOT_HEIGHT}px;
   border-bottom: 1px solid rgba(42, 34, 48, 0.3);

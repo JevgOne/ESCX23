@@ -28,13 +28,17 @@ export async function GET(request: Request) {
   try {
     // One-time cleanup: strip girl names from GCAL- client nicknames
     await db.execute(`
-      UPDATE booking_clients SET nickname = TRIM(SUBSTR(nickname, LENGTH(g.name) + 1)),
-                                  updated_at = CURRENT_TIMESTAMP
-      FROM bookings_v2 b
-      JOIN girls g ON g.id = b.girl_id
-      WHERE booking_clients.id = b.client_id
-        AND booking_clients.client_number LIKE 'GCAL-%'
+      UPDATE booking_clients
+      SET nickname = TRIM(SUBSTR(booking_clients.nickname, LENGTH(
+        (SELECT g.name FROM girls g JOIN bookings_v2 b ON b.girl_id = g.id WHERE b.client_id = booking_clients.id LIMIT 1)
+      ) + 1)),
+      updated_at = CURRENT_TIMESTAMP
+      WHERE booking_clients.client_number LIKE 'GCAL-%'
+      AND EXISTS (
+        SELECT 1 FROM bookings_v2 b JOIN girls g ON g.id = b.girl_id
+        WHERE b.client_id = booking_clients.id
         AND booking_clients.nickname LIKE g.name || ' %'
+      )
     `).catch(() => {});
 
     // Get all girls with Google Calendar connected (per-girl tokens + shared account)
@@ -51,6 +55,8 @@ export async function GET(request: Request) {
               AND g.id NOT IN (SELECT girl_id FROM google_calendar_tokens)`,
       args: [],
     });
+
+    console.log(`[gcal-sync] Found ${girls.rows.length} girls with GCal connected`);
 
     for (const row of girls.rows) {
       const girlId = Number(row.girl_id);
@@ -186,6 +192,7 @@ export async function GET(request: Request) {
         }
 
         synced++;
+        console.log(`[gcal-sync] Synced ${girlName}: ${result.events.length} events processed`);
       } catch (e) {
         console.error(`[gcal-sync] Error syncing girl ${girlName} (${girlId}):`, e);
         errorDetails.push(`${girlName}: ${String(e)}`);
