@@ -660,6 +660,7 @@ export async function updateBookingStatus(
 
   if (['cancelled_client', 'cancelled_girl', 'declined'].includes(newStatus)) {
     setClauses.push('cancel_reason = ?', 'cancel_reason_encrypted = ?', 'cancelled_at = CURRENT_TIMESTAMP');
+    setClauses.push('girl_arrival_sent = 1', 'arrival_reminder_sent = 2');
     args.push(cancelReason ?? null, safeEncrypt(cancelReason ?? null));
   }
 

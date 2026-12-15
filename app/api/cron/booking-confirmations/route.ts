@@ -610,7 +610,8 @@ export async function GET(request: Request) {
               AND b.date = ?
               AND b.start_time <= ?
               AND b.girl_arrival_sent = 0
-              AND b.booking_type != 'break'`,
+              AND b.booking_type != 'break'
+              AND COALESCE(b.source, '') != 'gcal_import'`,
       args: [todayStr, nowTimeStr],
     });
 
@@ -675,7 +676,8 @@ export async function GET(request: Request) {
             WHERE b.status = 'confirmed'
               AND b.date = ?
               AND b.start_time <= ?
-              AND b.arrival_reminder_sent < 2`,
+              AND b.arrival_reminder_sent < 2
+              AND COALESCE(b.source, '') != 'gcal_import'`,
       args: [todayStr, nowTimeStr],
     });
 
