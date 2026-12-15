@@ -8,6 +8,7 @@ import { db } from '@/lib/db';
 import { requireBooking } from '@/lib/auth';
 import { getCalendarGirls, getCalendarBookings } from '@/lib/booking-queries';
 import type { CalendarGirl, CalendarBooking } from '@/lib/booking-queries';
+import AutoRefresh from '@/components/booking/AutoRefresh';
 
 export const dynamic = 'force-dynamic';
 
@@ -454,6 +455,7 @@ export default async function BookingDashboardPage({
 
   return (
     <div>
+      <AutoRefresh interval={30} />
       <style dangerouslySetInnerHTML={{ __html: DASHBOARD_STYLES }} />
 
       <div className="db-header">

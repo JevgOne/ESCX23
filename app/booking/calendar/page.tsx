@@ -13,6 +13,7 @@ import {
   computeDayStats,
 } from '@/lib/booking-queries';
 import CalendarDayView from '@/components/booking/CalendarDayView';
+import AutoRefresh from '@/components/booking/AutoRefresh';
 import CalendarWeekView from '@/components/booking/CalendarWeekView';
 import CalendarMobileList from '@/components/booking/CalendarMobileList';
 import BookingDetailOverlay from '@/components/booking/BookingDetailOverlay';
@@ -133,6 +134,7 @@ export default async function BookingCalendarPage({ searchParams }: Props) {
 
   return (
     <>
+      <AutoRefresh interval={30} />
       <style dangerouslySetInnerHTML={{ __html: PAGE_STYLES }} />
 
       {/* Top bar */}
