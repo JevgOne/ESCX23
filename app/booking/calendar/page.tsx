@@ -284,7 +284,17 @@ export default async function BookingCalendarPage({ searchParams }: Props) {
       </div>
 
       {/* Right-click context menu */}
-      <CalendarContextMenu date={dateParam} />
+      <CalendarContextMenu
+        date={dateParam}
+        girls={girls.map((g) => ({
+          id: g.id,
+          name: g.name,
+          locationName: g.locationName,
+          shiftStart: g.shiftStart,
+          shiftEnd: g.shiftEnd,
+          isWorking: g.isWorking,
+        }))}
+      />
 
       {/* Booking detail overlay */}
       {detailBooking && (
