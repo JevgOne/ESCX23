@@ -114,7 +114,7 @@ export default function CalendarDayView({ girls, bookings, date, pragueHour, pra
           const ptsUnder = girlPoints < DAILY_POINTS_TARGET;
 
           return (
-            <div key={girl.id} className="cal-girl-col">
+            <div key={girl.id} className="cal-girl-col" data-girl-id={girl.id} data-girl-name={girl.name}>
               {/* Header */}
               <div className="cal-girl-header">
                 <div className="cal-girl-avatar">

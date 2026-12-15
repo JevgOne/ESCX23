@@ -970,3 +970,60 @@ export async function getWeekSchedulesForAll(): Promise<{
 
   return { girls, schedules };
 }
+
+// ---------------------------------------------------------------------------
+// Reschedule booking (move to new time/date)
+// ---------------------------------------------------------------------------
+
+export async function rescheduleBooking(
+  bookingId: number,
+  newDate: string,
+  newStartTime: string,
+  newDurationMinutes?: number,
+): Promise<{ ok: true } | { error: string }> {
+  const user = await requireBooking();
+
+  const current = await db.execute({
+    sql: `SELECT id, girl_id, date, start_time, end_time, duration_minutes, status, google_event_id
+          FROM bookings_v2 WHERE id = ?`,
+    args: [bookingId],
+  });
+  if (current.rows.length === 0) return { error: 'Rezervace nenalezena' };
+
+  const booking = current.rows[0];
+  const duration = newDurationMinutes ?? Number(booking.duration_minutes);
+
+  // Calculate new end time
+  const [h, m] = newStartTime.split(':').map(Number);
+  const endMin = h * 60 + m + duration;
+  const newEndTime = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
+
+  // Check conflicts at new time
+  const conflicts = await db.execute({
+    sql: `SELECT id FROM bookings_v2
+          WHERE girl_id = ? AND date = ? AND id != ?
+            AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl', 'declined')
+            AND start_time < ? AND end_time > ?`,
+    args: [Number(booking.girl_id), newDate, bookingId, newEndTime, newStartTime],
+  });
+  if (conflicts.rows.length > 0) return { error: 'Casovy konflikt s jinou rezervaci' };
+
+  await db.execute({
+    sql: `UPDATE bookings_v2 SET date = ?, start_time = ?, end_time = ?,
+                                  duration_minutes = ?, updated_at = CURRENT_TIMESTAMP,
+                                  updated_by = ?
+          WHERE id = ?`,
+    args: [newDate, newStartTime, newEndTime, duration, user.id, bookingId],
+  });
+
+  // Update Google Calendar event if synced
+  if (booking.google_event_id) {
+    import('./gcal').then(async ({ updateGCalEvent }) => {
+      if (typeof updateGCalEvent === 'function') {
+        await updateGCalEvent(bookingId, newDate, newStartTime, newEndTime).catch(() => {});
+      }
+    }).catch(() => {});
+  }
+
+  return { ok: true };
+}

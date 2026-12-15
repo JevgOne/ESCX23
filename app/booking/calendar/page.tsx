@@ -16,6 +16,7 @@ import CalendarDayView from '@/components/booking/CalendarDayView';
 import CalendarWeekView from '@/components/booking/CalendarWeekView';
 import CalendarMobileList from '@/components/booking/CalendarMobileList';
 import BookingDetailOverlay from '@/components/booking/BookingDetailOverlay';
+import CalendarContextMenu from '@/components/booking/CalendarContextMenu';
 
 export const dynamic = 'force-dynamic';
 
@@ -281,6 +282,9 @@ export default async function BookingCalendarPage({ searchParams }: Props) {
           </>
         )}
       </div>
+
+      {/* Right-click context menu */}
+      <CalendarContextMenu date={dateParam} />
 
       {/* Booking detail overlay */}
       {detailBooking && (
