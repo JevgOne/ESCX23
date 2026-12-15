@@ -5516,6 +5516,67 @@ html.lightbox-active .profile-sticky-bar-desktop {
 }
 .night-pricing-note p { margin: 0; line-height: 1.5; }
 
+/* Escort pricing block */
+.escort-pricing-block {
+  background: var(--color-bg-elev);
+  border: 1px solid var(--color-line-mid);
+  border-radius: 14px;
+  padding: 24px;
+  max-width: 540px;
+}
+.escort-pricing-rows {
+  display: flex; flex-direction: column; gap: 0;
+}
+.escort-pricing-row {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.escort-pricing-row:last-child { border-bottom: none; }
+.escort-pricing-label {
+  font-size: 14px; font-weight: 500; color: var(--color-text);
+  flex-shrink: 0;
+}
+.escort-pricing-dots {
+  flex: 1; min-width: 16px;
+  border-bottom: 1px dotted rgba(255,255,255,0.12);
+  margin-bottom: 4px;
+}
+.escort-pricing-value {
+  font-size: 16px; font-weight: 700; color: var(--color-coral);
+  white-space: nowrap; flex-shrink: 0;
+}
+.escort-pricing-unit {
+  font-size: 12px; font-weight: 400; color: var(--color-text-muted);
+}
+.escort-pricing-rule {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-top: 16px; padding: 14px 16px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+}
+.escort-pricing-rule-icon {
+  font-size: 16px; flex-shrink: 0; color: var(--color-text-muted); line-height: 1.4;
+}
+.escort-pricing-rule-text {
+  margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--color-text);
+  line-height: 1.5;
+}
+.escort-pricing-examples {
+  display: flex; flex-direction: column; gap: 4px;
+}
+.escort-pricing-examples p {
+  margin: 0; font-size: 12px; color: var(--color-text-muted); line-height: 1.5;
+}
+.escort-pricing-examples strong {
+  color: var(--color-text-dim); font-weight: 600;
+}
+@media (max-width: 480px) {
+  .escort-pricing-block { padding: 16px; }
+  .escort-pricing-label { font-size: 13px; }
+  .escort-pricing-value { font-size: 15px; }
+}
+
 /* Night price banner (top bar during 23:00–07:00) */
 .night-banner {
   position: relative;
