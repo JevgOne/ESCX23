@@ -42,6 +42,7 @@ export interface CalendarBooking {
   notes: string | null;
   isDraft: boolean;
   bookingType: string; // 'booking' | 'break'
+  girlConfirmedArrival: number | null; // 1 = arrived (👍), 0 = no-show (👎), null = not yet
 }
 
 export interface WeekGirlSchedule {
@@ -140,6 +141,7 @@ export async function getCalendarBookings(
         b.id, b.client_id, b.girl_id, b.date, b.start_time, b.end_time,
         b.duration_minutes, b.status, b.channel, b.points_earned,
         b.price, b.notes, b.notes_encrypted, b.source,
+        b.girl_confirmed_arrival,
         COALESCE(b.booking_type, 'booking') AS booking_type,
         bc.nickname AS client_nickname,
         bc.trust_level AS client_trust,
@@ -176,6 +178,7 @@ export async function getCalendarBookings(
     notes: safeDecrypt(r.notes_encrypted ? String(r.notes_encrypted) : null) ?? (r.notes ? String(r.notes) : null),
     isDraft: false,
     bookingType: String(r.booking_type ?? 'booking'),
+    girlConfirmedArrival: r.girl_confirmed_arrival != null ? Number(r.girl_confirmed_arrival) : null,
   }));
 
   // Active drafts from booking_drafts (show as yellow dashed blocks)
@@ -218,6 +221,7 @@ export async function getCalendarBookings(
       notes: null,
       isDraft: true,
       bookingType: 'booking',
+      girlConfirmedArrival: null,
     });
   }
 

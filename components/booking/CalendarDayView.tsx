@@ -201,8 +201,10 @@ export default function CalendarDayView({ girls, bookings, date, pragueHour, pra
                         {isBreak ? 'Pauza' : b.clientNickname}
                         {badge && <span className={`cal-bk-badge ${badge.cls}`}>{badge.label}</span>}
                         {b.status === 'pending' && !isBreak && <span className="cal-bk-badge cal-badge-pending">Ceka</span>}
-                        {b.status === 'in_progress' && !isBreak && <span className="cal-bk-badge cal-badge-inprogress">Probiha</span>}
-                        {b.status === 'completed' && !isBreak && <span className="cal-bk-badge cal-badge-completed">Hotovo</span>}
+                        {b.status === 'in_progress' && !isBreak && <span className="cal-bk-badge cal-badge-inprogress">👍 Probiha</span>}
+                        {b.status === 'no_show' && !isBreak && <span className="cal-bk-badge cal-badge-noshow">👎 Neprisel</span>}
+                        {b.status === 'completed' && !isBreak && b.girlConfirmedArrival === 1 && <span className="cal-bk-badge cal-badge-completed">👍 Hotovo</span>}
+                        {b.status === 'completed' && !isBreak && b.girlConfirmedArrival !== 1 && <span className="cal-bk-badge cal-badge-completed">Hotovo</span>}
                       </div>
                       <div className="cal-bk-meta">
                         {b.startTime} - {b.endTime} ({b.durationMinutes} min)
