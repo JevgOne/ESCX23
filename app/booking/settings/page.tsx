@@ -77,10 +77,11 @@ export default async function SettingsPage() {
             WHERE created_at >= date('now') AND role IN ('user', 'assistant')`,
       args: [],
     }),
-    // Girls with GCal assignment
+    // Girls with GCal assignment + photo
     db.execute(
       `SELECT g.id, g.name, g.gcal_calendar_id,
-              gct.girl_id AS has_token
+              gct.girl_id AS has_token,
+              (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS photo_url
        FROM girls g
        LEFT JOIN google_calendar_tokens gct ON gct.girl_id = g.id
        WHERE g.status IN ('active', 'inactive')
@@ -403,10 +404,15 @@ export default async function SettingsPage() {
               {gcalGirls.map((g) => {
                 const calId = g.gcal_calendar_id ? String(g.gcal_calendar_id) : '';
                 const isConnected = !!calId;
+                const photoUrl = g.photo_url ? String(g.photo_url) : null;
                 return (
                   <div key={Number(g.id)} className={`st-gcal-card${isConnected ? ' connected' : ''}`}>
                     <div className="st-gcal-card-top">
-                      <div className="st-gcal-avatar">{String(g.name).charAt(0).toUpperCase()}</div>
+                      {photoUrl ? (
+                        <img src={photoUrl} alt={String(g.name)} className="st-gcal-avatar st-gcal-photo" />
+                      ) : (
+                        <div className="st-gcal-avatar">{String(g.name).charAt(0).toUpperCase()}</div>
+                      )}
                       <div className="st-gcal-card-info">
                         <span className="st-gcal-card-name">{String(g.name)}</span>
                         <span className={`st-gcal-card-state${isConnected ? ' on' : ''}`}>
@@ -683,11 +689,20 @@ const STYLES = `
   display: flex; align-items: center; gap: 10px;
 }
 .st-gcal-avatar {
-  width: 36px; height: 36px; border-radius: 10px;
+  width: 48px; height: 48px; border-radius: 50%;
   background: rgba(242,125,141,0.12);
   color: var(--coral);
   display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: 15px; flex-shrink: 0;
+  font-weight: 700; font-size: 18px; flex-shrink: 0;
+}
+.st-gcal-photo {
+  object-fit: cover;
+  border: 2px solid rgba(242,125,141,0.3);
+  background: var(--bg);
+}
+.st-gcal-card.connected .st-gcal-photo {
+  border-color: rgba(74,222,128,0.4);
+  box-shadow: 0 0 8px rgba(74,222,128,0.15);
 }
 .st-gcal-card-info {
   display: flex; flex-direction: column; gap: 2px; min-width: 0;

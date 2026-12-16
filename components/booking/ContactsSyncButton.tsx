@@ -10,6 +10,13 @@ export default function ContactsSyncButton() {
     setStatus('loading');
     try {
       const res = await fetch('/api/contacts/sync', { method: 'POST' });
+      const contentType = res.headers.get('content-type') ?? '';
+      if (!contentType.includes('application/json')) {
+        const text = await res.text();
+        setResult(`Server vratil nečekany format (${res.status}): ${text.substring(0, 100)}`);
+        setStatus('error');
+        return;
+      }
       const data = await res.json();
       if (data.success) {
         setResult(`${data.created} novych, ${data.updated} aktualizovanych (z ${data.total} kontaktu)`);

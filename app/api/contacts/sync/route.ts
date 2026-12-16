@@ -3,6 +3,9 @@ import { db } from '@/lib/db';
 import { getSharedAccessToken, fetchGoogleContacts } from '@/lib/gcal';
 import { requireBooking } from '@/lib/auth';
 
+// Allow up to 60s for large contact lists (7000+ contacts)
+export const maxDuration = 60;
+
 /**
  * POST /api/contacts/sync
  * Sync Google Contacts → booking_clients table.

@@ -160,22 +160,19 @@ export default async function ClientDetailPage({ params }: Props) {
   }
 
   const initial = client.nickname.charAt(0).toUpperCase();
-  const trust = TRUST_META[client.trustLevel] ?? TRUST_META.new;
-  const trustGradient = TRUST_GRADIENT[client.trustLevel] ?? TRUST_GRADIENT.new;
+  const adminTrust = TRUST_META[client.trustLevel] ?? TRUST_META.new;
   const completedBookings = history.filter(h => h.status === 'completed');
   const activeBookings = history.filter(h => h.status === 'confirmed' || h.status === 'pending' || h.status === 'in_progress');
   const favoriteGirl = girlStats.length > 0 ? girlStats[0] : null;
 
-  // Compute "real" trust level from visit data
+  // Compute "real" trust level from visit data — this is the PRIMARY display
   const computedLevel = client.totalVisits >= 10 && client.noShowCount === 0 ? 'vip'
     : client.totalVisits >= 5 ? 'regular'
     : client.totalVisits >= 2 ? 'verified'
     : 'new';
   const isOverridden = client.trustLevel !== computedLevel;
-  const computedTrust = TRUST_META[computedLevel] ?? TRUST_META.new;
-
-  // Trust score percentage (1-4 → 25-100%)
-  const trustPct = (trust.level / 4) * 100;
+  const trust = TRUST_META[computedLevel] ?? TRUST_META.new;
+  const trustGradient = TRUST_GRADIENT[computedLevel] ?? TRUST_GRADIENT.new;
 
   // Reliability score (visits vs no-shows)
   const totalAttempts = client.totalVisits + client.noShowCount;
@@ -288,7 +285,7 @@ export default async function ClientDetailPage({ params }: Props) {
           </div>
           {isOverridden && (
             <div className="mc-wow-override">
-              Admin override &middot; Realny level: <strong style={{ color: computedTrust.color }}>{computedTrust.label}</strong> ({client.totalVisits} navstev)
+              Admin nastavil: <strong style={{ color: adminTrust.color }}>{adminTrust.label}</strong> &middot; Skutecny: {trust.label} ({client.totalVisits} navstev)
             </div>
           )}
           <div className="mc-wow-path">
@@ -296,16 +293,16 @@ export default async function ClientDetailPage({ params }: Props) {
               const stepColors = ['#a78bfa', '#60a5fa', '#4ade80', '#fbbf24'];
               const isActive = trust.level >= i + 1;
               const isCurrent = trust.level === i + 1;
-              const isComputed = computedTrust.level >= i + 1;
+              const isAdminSet = adminTrust.level >= i + 1;
               return (
                 <div key={name} className="mc-wow-step-wrap">
                   {i > 0 && (
                     <div className={`mc-wow-step-line${isActive ? ' active' : ''}`}
                       style={isActive ? { background: `linear-gradient(90deg, ${stepColors[i - 1]}, ${stepColors[i]})` } : undefined} />
                   )}
-                  <div className={`mc-wow-step${isActive ? ' active' : ''}${isCurrent ? ' current' : ''}${isOverridden && isComputed && !isActive ? ' computed' : ''}`}
-                    style={isActive ? { borderColor: stepColors[i], boxShadow: isCurrent ? `0 0 16px ${stepColors[i]}50` : 'none' } : isOverridden && isComputed ? { borderColor: `${stepColors[i]}40` } : undefined}>
-                    <div className="mc-wow-step-inner" style={isActive ? { background: stepColors[i] } : isOverridden && isComputed ? { background: `${stepColors[i]}40` } : undefined} />
+                  <div className={`mc-wow-step${isActive ? ' active' : ''}${isCurrent ? ' current' : ''}${isOverridden && isAdminSet && !isActive ? ' computed' : ''}`}
+                    style={isActive ? { borderColor: stepColors[i], boxShadow: isCurrent ? `0 0 16px ${stepColors[i]}50` : 'none' } : isOverridden && isAdminSet ? { borderColor: `${stepColors[i]}40` } : undefined}>
+                    <div className="mc-wow-step-inner" style={isActive ? { background: stepColors[i] } : isOverridden && isAdminSet ? { background: `${stepColors[i]}40` } : undefined} />
                   </div>
                   <span className={`mc-wow-step-name${isActive ? ' active' : ''}`}>{name}</span>
                 </div>
@@ -360,42 +357,42 @@ export default async function ClientDetailPage({ params }: Props) {
           </div>
         </div>
 
-        {/* Card 3: Trust Score — Power Bar */}
+        {/* Card 3: Trust Score — Radial Arc */}
         <div className="mc-wow-card mc-wow-score">
           <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${client.trustScore >= 80 ? '#4ade8018' : client.trustScore >= 40 ? '#fbbf2418' : '#ef444418'}, transparent 60%)` }} />
-          <div className="mc-wow-score-top">
-            <span className="mc-wow-score-title">Trust Score</span>
-            <div className="mc-wow-score-value">
-              <span className="mc-wow-score-num" style={{
+          <div className="mc-wow-score-gauge-wrap">
+            <svg viewBox="0 0 120 120" className="mc-wow-score-gauge">
+              <defs>
+                <linearGradient id="score-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor={client.trustScore >= 80 ? '#22c55e' : client.trustScore >= 40 ? '#f59e0b' : '#dc2626'} />
+                  <stop offset="100%" stopColor={client.trustScore >= 80 ? '#4ade80' : client.trustScore >= 40 ? '#fbbf24' : '#ef4444'} />
+                </linearGradient>
+                <filter id="score-glow">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(168,156,176,0.08)"
+                strokeWidth="8" strokeDasharray="226 75" strokeLinecap="round"
+                transform="rotate(135 60 60)" />
+              <circle cx="60" cy="60" r="48" fill="none" stroke="url(#score-grad)"
+                strokeWidth="8"
+                strokeDasharray={`${Math.min(1, client.trustScore / 200) * 226} 301`}
+                strokeLinecap="round"
+                transform="rotate(135 60 60)"
+                filter="url(#score-glow)"
+                className="mc-wow-gauge-arc" />
+            </svg>
+            <div className="mc-wow-gauge-center">
+              <span className="mc-wow-gauge-num" style={{
                 color: client.trustScore >= 80 ? '#4ade80' : client.trustScore >= 40 ? '#fbbf24' : '#ef4444',
-                textShadow: `0 0 24px ${client.trustScore >= 80 ? '#4ade8030' : client.trustScore >= 40 ? '#fbbf2430' : '#ef444430'}`,
-              }}>{client.trustScore}</span>
-              <span className="mc-wow-score-max">/200</span>
+              }}>
+                {client.trustScore}
+              </span>
+              <span className="mc-wow-gauge-label">/ 200</span>
             </div>
           </div>
-          <div className="mc-wow-bar-wrap">
-            <div className="mc-wow-bar-track">
-              <div className="mc-wow-bar-fill" style={{
-                width: `${Math.min(100, (client.trustScore / 200) * 100)}%`,
-                background: client.trustScore >= 80
-                  ? 'linear-gradient(90deg, #16a34a, #22c55e, #4ade80)'
-                  : client.trustScore >= 40
-                  ? 'linear-gradient(90deg, #d97706, #f59e0b, #fbbf24)'
-                  : 'linear-gradient(90deg, #b91c1c, #dc2626, #ef4444)',
-                boxShadow: `0 0 20px ${client.trustScore >= 80 ? '#4ade8050' : client.trustScore >= 40 ? '#fbbf2450' : '#ef444450'}, 0 2px 8px ${client.trustScore >= 80 ? '#4ade8030' : client.trustScore >= 40 ? '#fbbf2430' : '#ef444430'}`,
-              }} />
-              <div className="mc-wow-bar-glow" style={{
-                left: `${Math.min(100, (client.trustScore / 200) * 100)}%`,
-                background: client.trustScore >= 80 ? '#4ade80' : client.trustScore >= 40 ? '#fbbf24' : '#ef4444',
-              }} />
-              <div className="mc-wow-bar-threshold" title="Hranice blokovani (40)" />
-            </div>
-            <div className="mc-wow-bar-labels">
-              <span style={{ color: '#ef4444' }}>0</span>
-              <span style={{ color: 'var(--dim)', left: '20%', position: 'absolute' }}>40</span>
-              <span style={{ color: 'var(--dim)' }}>200</span>
-            </div>
-          </div>
+          <div className="mc-wow-score-title-row">Trust Score</div>
           <div className="mc-wow-score-status" style={{
             color: client.trustScore < 40 ? '#ef4444' : client.trustScore < 80 ? '#fbbf24' : '#4ade80'
           }}>
@@ -403,9 +400,9 @@ export default async function ClientDetailPage({ params }: Props) {
               background: client.trustScore < 40 ? '#ef4444' : client.trustScore < 80 ? '#fbbf24' : '#4ade80',
               boxShadow: `0 0 8px ${client.trustScore < 40 ? '#ef444460' : client.trustScore < 80 ? '#fbbf2460' : '#4ade8060'}`,
             }} />
-            {client.trustScore < 40 ? 'BLOKOVAN \u2014 nemuze rezervovat'
-              : client.trustScore < 80 ? 'Nizka duveryhodnost'
-              : 'Duveryhodny klient'}
+            {client.trustScore < 40 ? 'Blokovany'
+              : client.trustScore < 80 ? 'Nizka duvera'
+              : 'Duveryhodny'}
           </div>
         </div>
       </div>
@@ -1016,54 +1013,22 @@ const STYLES = `
   font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
 }
 
-/* Card 3: Trust Score Power Bar */
-.mc-wow-score-top {
-  display: flex; align-items: baseline; justify-content: space-between;
-  margin-bottom: 18px;
-}
-.mc-wow-score-title {
-  font-size: 11px; color: var(--dim); text-transform: uppercase;
-  letter-spacing: 0.08em; font-weight: 700;
-}
-.mc-wow-score-value { display: flex; align-items: baseline; gap: 3px; }
-.mc-wow-score-num {
-  font-size: 38px; font-weight: 900; line-height: 1;
-  letter-spacing: -0.03em;
-}
-.mc-wow-score-max { font-size: 16px; color: var(--dim); font-weight: 600; }
-.mc-wow-bar-wrap { margin-bottom: 14px; }
-.mc-wow-bar-track {
-  position: relative; height: 12px; border-radius: 6px;
-  background: rgba(168,156,176,0.06);
-  overflow: visible;
-}
-.mc-wow-bar-fill {
-  position: absolute; top: 0; left: 0; height: 100%;
-  border-radius: 6px;
-  transition: width 0.6s ease;
-}
-.mc-wow-bar-glow {
-  position: absolute; top: -6px;
-  width: 24px; height: 24px; border-radius: 50%;
-  transform: translateX(-50%);
-  opacity: 0.35; filter: blur(10px);
-  pointer-events: none;
-  transition: left 0.6s ease;
-}
-.mc-wow-bar-threshold {
-  position: absolute; left: 20%; top: -3px; bottom: -3px;
-  width: 2px; background: #ef4444; opacity: 0.5;
-  border-radius: 1px;
-}
-.mc-wow-bar-labels {
-  display: flex; justify-content: space-between;
+/* Card 3: Trust Score — Radial Arc (matches reliability gauge) */
+.mc-wow-score { text-align: center; }
+.mc-wow-score-gauge-wrap {
   position: relative;
-  font-size: 9px; color: var(--dim); margin-top: 4px;
-  font-weight: 600;
+  width: 130px; height: 130px;
+  margin: 0 auto 10px;
+}
+.mc-wow-score-gauge { width: 100%; height: 100%; }
+.mc-wow-score-title-row {
+  font-size: 9px; color: var(--dim); text-transform: uppercase;
+  letter-spacing: 0.08em; font-weight: 700;
+  margin-bottom: 8px;
 }
 .mc-wow-score-status {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 12px; font-weight: 800; letter-spacing: 0.03em;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 .mc-wow-status-dot {
@@ -1332,7 +1297,7 @@ const STYLES = `
   .mc-wow-meters { grid-template-columns: 1fr; }
   .mc-wow-gauge-wrap { width: 110px; height: 110px; }
   .mc-wow-gauge-num { font-size: 22px; }
-  .mc-wow-score-num { font-size: 26px; }
+  .mc-wow-score-gauge-wrap { width: 110px; height: 110px; }
   .mc-wow-badge { padding: 12px 24px; }
   .mc-wow-step-wrap { width: 50px; }
   .mc-stat-card { padding: 10px 12px; }

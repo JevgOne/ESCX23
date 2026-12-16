@@ -184,7 +184,7 @@ export async function getClientList(opts: {
         bc.id, bc.client_number, bc.nickname, bc.trust_level, bc.trust_score,
         bc.total_visits, bc.no_show_count, bc.is_banned, bc.total_spent,
         (SELECT COUNT(*) FROM bookings_v2 b WHERE b.client_id = bc.id
-         AND b.status IN ('completed', 'confirmed', 'in_progress')) AS computed_visits,
+         AND b.status = 'completed') AS computed_visits,
         (SELECT b.date FROM bookings_v2 b WHERE b.client_id = bc.id
          AND b.status IN ('completed', 'confirmed', 'in_progress', 'pending')
          ORDER BY b.date DESC, b.start_time DESC LIMIT 1) AS last_visit,
@@ -223,7 +223,7 @@ export async function getClientDetail(id: number): Promise<ClientDetail | null> 
       SELECT
         bc.*,
         (SELECT COUNT(*) FROM bookings_v2 b WHERE b.client_id = bc.id
-         AND b.status IN ('completed', 'confirmed', 'in_progress')) AS computed_visits,
+         AND b.status = 'completed') AS computed_visits,
         (SELECT b.date FROM bookings_v2 b WHERE b.client_id = bc.id
          AND b.status IN ('completed', 'confirmed', 'in_progress', 'pending')
          ORDER BY b.date ASC LIMIT 1) AS first_visit,
