@@ -8,23 +8,48 @@ export default function ContactsSyncButton() {
 
   async function handleClick() {
     setStatus('loading');
+    let totalCreated = 0;
+    let totalUpdated = 0;
+    let totalSkipped = 0;
+    let totalContacts = 0;
+    let pageToken: string | undefined;
+    let pageNum = 0;
+
     try {
-      const res = await fetch('/api/contacts/sync', { method: 'POST' });
-      const contentType = res.headers.get('content-type') ?? '';
-      if (!contentType.includes('application/json')) {
-        const text = await res.text();
-        setResult(`Server vratil nečekany format (${res.status}): ${text.substring(0, 100)}`);
-        setStatus('error');
-        return;
-      }
-      const data = await res.json();
-      if (data.success) {
-        setResult(`${data.created} novych, ${data.updated} aktualizovanych (z ${data.total} kontaktu)`);
-        setStatus('done');
-      } else {
-        setResult(data.error || 'Chyba');
-        setStatus('error');
-      }
+      do {
+        pageNum++;
+        setResult(`Stranka ${pageNum}... (${totalContacts} kontaktu)`);
+
+        const res = await fetch('/api/contacts/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pageToken }),
+        });
+
+        const contentType = res.headers.get('content-type') ?? '';
+        if (!contentType.includes('application/json')) {
+          const text = await res.text();
+          setResult(`Server vratil nečekany format (${res.status}): ${text.substring(0, 100)}`);
+          setStatus('error');
+          return;
+        }
+
+        const data = await res.json();
+        if (!data.success) {
+          setResult(data.error || 'Chyba');
+          setStatus('error');
+          return;
+        }
+
+        totalCreated += data.created ?? 0;
+        totalUpdated += data.updated ?? 0;
+        totalSkipped += data.skipped ?? 0;
+        totalContacts += data.pageContacts ?? 0;
+        pageToken = data.nextPageToken;
+      } while (pageToken);
+
+      setResult(`${totalCreated} novych, ${totalUpdated} aktualizovanych (z ${totalContacts} kontaktu)`);
+      setStatus('done');
     } catch (e) {
       setResult(String(e));
       setStatus('error');

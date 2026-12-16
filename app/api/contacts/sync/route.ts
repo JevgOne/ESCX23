@@ -1,6 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getSharedAccessToken, fetchGoogleContacts } from '@/lib/gcal';
+import { getSharedAccessToken } from '@/lib/gcal';
 import { requireBooking } from '@/lib/auth';
 
 export const maxDuration = 60;
@@ -15,7 +15,59 @@ function normalize(name: string): string {
     .trim();
 }
 
-export async function POST() {
+interface GoogleContact {
+  name: string;
+  phone: string | null;
+}
+
+/** Fetch ONE page of Google Contacts (max 1000) */
+async function fetchContactsPage(accessToken: string, pageToken?: string): Promise<{
+  contacts: GoogleContact[];
+  nextPageToken: string | null;
+}> {
+  const params = new URLSearchParams({
+    personFields: 'names,phoneNumbers',
+    pageSize: '1000',
+    sortOrder: 'LAST_NAME_ASCENDING',
+  });
+  if (pageToken) params.set('pageToken', pageToken);
+
+  const res = await fetch(
+    `https://people.googleapis.com/v1/people/me/connections?${params.toString()}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Google Contacts API error: ${res.status} ${text}`);
+  }
+
+  const data = await res.json() as {
+    connections?: Array<{
+      names?: Array<{ displayName?: string }>;
+      phoneNumbers?: Array<{ value?: string }>;
+    }>;
+    nextPageToken?: string;
+    totalPeople?: number;
+  };
+
+  const contacts: GoogleContact[] = [];
+  for (const person of data.connections ?? []) {
+    const name = person.names?.[0]?.displayName?.trim();
+    if (!name) continue;
+    contacts.push({
+      name,
+      phone: person.phoneNumbers?.[0]?.value?.trim() ?? null,
+    });
+  }
+
+  return {
+    contacts,
+    nextPageToken: data.nextPageToken ?? null,
+  };
+}
+
+export async function POST(request: NextRequest) {
   await requireBooking();
 
   try {
@@ -24,18 +76,26 @@ export async function POST() {
       return NextResponse.json({ error: 'Google ucet neni propojen' }, { status: 400 });
     }
 
-    let contacts;
+    // Get pageToken from request body (progressive import)
+    let pageToken: string | undefined;
     try {
-      contacts = await fetchGoogleContacts(shared.token);
+      const body = await request.json();
+      pageToken = body.pageToken ?? undefined;
+    } catch { /* no body = first page */ }
+
+    // Fetch ONE page of contacts
+    let page;
+    try {
+      page = await fetchContactsPage(shared.token, pageToken);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Neznama chyba pri nacitani kontaktu';
-      console.error('[contacts/sync] fetchGoogleContacts error:', message);
+      console.error('[contacts/sync] fetchContactsPage error:', message);
       return NextResponse.json({ error: message }, { status: 502 });
     }
 
-    console.log(`[contacts/sync] Fetched ${contacts.length} contacts`);
+    console.log(`[contacts/sync] Fetched page with ${page.contacts.length} contacts, hasMore: ${!!page.nextPageToken}`);
 
-    // 1) Load all existing clients in ONE query
+    // Load all existing clients in ONE query
     const allClients = await db.execute(
       `SELECT id, client_number, nickname FROM booking_clients`
     );
@@ -46,18 +106,17 @@ export async function POST() {
       if (row.client_number) clientMap.set(normalize(String(row.client_number)), id);
     }
 
-    // 2) Split contacts into "new" (to create) and "existing" (to update)
+    // Split contacts into "new" (to create) and "existing" (to update)
     const toCreate: Array<{ name: string; phone: string | null }> = [];
     const toUpdatePhone: Array<{ id: number; phone: string }> = [];
     let skipped = 0;
     const seenNormalized = new Set<string>();
 
-    for (const contact of contacts) {
+    for (const contact of page.contacts) {
       if (!contact.name) { skipped++; continue; }
 
       const norm = normalize(contact.name);
 
-      // Skip duplicates within same batch
       if (seenNormalized.has(norm)) { skipped++; continue; }
       seenNormalized.add(norm);
 
@@ -65,15 +124,15 @@ export async function POST() {
       if (existingId) {
         if (contact.phone) {
           toUpdatePhone.push({ id: existingId, phone: contact.phone });
+        } else {
+          skipped++;
         }
       } else {
         toCreate.push({ name: contact.name, phone: contact.phone });
       }
     }
 
-    console.log(`[contacts/sync] ${toCreate.length} to create, ${toUpdatePhone.length} to update, ${skipped} skipped`);
-
-    // 3) Batch CREATE in chunks of 50 (SQLite has parameter limits)
+    // Batch CREATE in chunks of 50
     let created = 0;
     const CHUNK = 50;
     for (let i = 0; i < toCreate.length; i += CHUNK) {
@@ -90,8 +149,7 @@ export async function POST() {
           args,
         });
         created += chunk.length;
-      } catch (e) {
-        // Fallback: insert one by one on batch error
+      } catch {
         for (const c of chunk) {
           try {
             await db.execute({
@@ -105,30 +163,29 @@ export async function POST() {
       }
     }
 
-    // 4) Batch UPDATE phones (only where phone is currently empty)
+    // Batch UPDATE phones
     let updated = 0;
-    for (let i = 0; i < toUpdatePhone.length; i += CHUNK) {
-      const chunk = toUpdatePhone.slice(i, i + CHUNK);
-      for (const u of chunk) {
-        try {
-          const r = await db.execute({
-            sql: `UPDATE booking_clients SET phone = ?, updated_at = CURRENT_TIMESTAMP
-                  WHERE id = ? AND (phone IS NULL OR phone = '')`,
-            args: [u.phone, u.id],
-          });
-          if (r.rowsAffected > 0) updated++;
-        } catch { /* skip */ }
-      }
+    for (const u of toUpdatePhone) {
+      try {
+        const r = await db.execute({
+          sql: `UPDATE booking_clients SET phone = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND (phone IS NULL OR phone = '')`,
+          args: [u.phone, u.id],
+        });
+        if (r.rowsAffected > 0) updated++;
+      } catch { /* skip */ }
     }
 
-    console.log(`[contacts/sync] Done: ${created} created, ${updated} updated, ${skipped} skipped`);
+    console.log(`[contacts/sync] Page done: ${created} created, ${updated} updated, ${skipped} skipped`);
 
     return NextResponse.json({
       success: true,
-      total: contacts.length,
+      pageContacts: page.contacts.length,
       created,
       updated,
       skipped,
+      nextPageToken: page.nextPageToken,
+      hasMore: !!page.nextPageToken,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Neznama chyba';
