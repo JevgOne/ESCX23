@@ -696,6 +696,34 @@ export async function handleConfirm(
         : discountInfo.value;
     }
   }
+  // Daily random discount — one random TG booking per day gets 200 Kč off (silent surprise)
+  let dailyBonusApplied = false;
+  const DAILY_BONUS_AMOUNT = 200;
+  try {
+    const dailyCheck = await db.execute({
+      sql: `SELECT id FROM bookings_v2 WHERE date = ? AND discount_reason = 'daily_bonus' LIMIT 1`,
+      args: [draft.date],
+    });
+    if (dailyCheck.rows.length === 0) {
+      // Count today's TG bookings to scale probability
+      const countRes = await db.execute({
+        sql: `SELECT COUNT(*) as cnt FROM bookings_v2 WHERE date = ? AND channel = 'telegram'
+              AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl')`,
+        args: [draft.date],
+      });
+      const todayCount = Number(countRes.rows[0]?.cnt ?? 0);
+      const pragueHour = getPragueNow().getHours();
+      // Probability: 20% base + 5% per existing booking, guaranteed after 19:00
+      const chance = pragueHour >= 19 ? 1.0 : Math.min(0.5, 0.2 + todayCount * 0.05);
+      if (Math.random() < chance) {
+        discountAmount += DAILY_BONUS_AMOUNT;
+        dailyBonusApplied = true;
+      }
+    }
+  } catch (e) {
+    console.error('[daily-discount] Check failed:', e);
+  }
+
   const finalPrice = Math.max(0, price - discountAmount);
 
   // Points based on duration (not price)
@@ -735,12 +763,14 @@ export async function handleConfirm(
   const bookingResult = await db.execute({
     sql: `INSERT INTO bookings_v2 (
             client_id, girl_id, location_id, date, start_time, end_time, duration_minutes,
-            booking_code, price, discount_code_id, discount_amount, points_earned,
+            booking_code, price, discount_code_id, discount_amount, discount_reason, points_earned,
             status, needs_confirmation, confirmation_due_at,
             source, channel, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'booking_flow', 'telegram', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'booking_flow', 'telegram', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
     args: [draft.clientId, draft.girlId, locationId, draft.date, draft.startTime, draft.endTime, draft.durationMinutes,
-           bookingCode, finalPrice, draft.discountCodeId ?? null, discountAmount, bookingPoints, bookingStatus,
+           bookingCode, finalPrice, draft.discountCodeId ?? null, discountAmount,
+           dailyBonusApplied ? 'daily_bonus' : (discountInfo ? 'promo_code' : null),
+           bookingPoints, bookingStatus,
            needsConfirmation, confirmationDueAt],
   });
 
@@ -797,7 +827,12 @@ export async function handleConfirm(
 
   // Build price text with discount
   let priceText: string;
-  if (discountInfo && discountAmount > 0) {
+  if (dailyBonusApplied && discountInfo) {
+    // Both promo code + daily bonus
+    priceText = `<s>${price} CZK</s> <b>${finalPrice} CZK</b> (${discountInfo.code} + denni bonus -${DAILY_BONUS_AMOUNT} CZK)`;
+  } else if (dailyBonusApplied) {
+    priceText = `<s>${price} CZK</s> <b>${finalPrice} CZK</b> (🎉 denni sleva -${DAILY_BONUS_AMOUNT} CZK)`;
+  } else if (discountInfo && discountAmount > 0) {
     priceText = `<s>${price} CZK</s> <b>${finalPrice} CZK</b> (${discountInfo.code} -${discountInfo.type === 'percentage' ? discountInfo.value + '%' : discountAmount + ' CZK'})`;
   } else {
     priceText = `<b>${finalPrice} CZK</b>`;
@@ -822,6 +857,11 @@ export async function handleConfirm(
     },
   });
 
+  // Daily bonus — extra message to client
+  if (dailyBonusApplied) {
+    await sendMessage(chatId, `🎉 <b>Gratulujeme!</b> Ziskali jste nahodnou denni slevu <b>${DAILY_BONUS_AMOUNT} Kc</b>! Sleva je jiz zapoctena v cene.`, { parseMode: 'HTML' });
+  }
+
   // ── Notify operator(s) and girl about new booking ──────────────────
   const clientInfo = await db.execute({
     sql: 'SELECT nickname FROM booking_clients WHERE id = ? LIMIT 1',
@@ -841,6 +881,8 @@ export async function handleConfirm(
     durationMinutes: draft.durationMinutes!,
     price: finalPrice,
     status: bookingStatus,
+    dailyBonus: dailyBonusApplied,
+    dailyBonusAmount: DAILY_BONUS_AMOUNT,
   }).catch(() => {});
 
   // In-app notification for admin dashboard
@@ -895,12 +937,14 @@ async function sendBookingCreatedNotifications(params: {
   durationMinutes: number;
   price: number;
   status: string;
+  dailyBonus?: boolean;
+  dailyBonusAmount?: number;
 }): Promise<void> {
-  const { bookingId, bookingCode, clientNickname, girlId, girlName, date, startTime, endTime, durationMinutes, price, status } = params;
+  const { bookingId, bookingCode, clientNickname, girlId, girlName, date, startTime, endTime, durationMinutes, price, status, dailyBonus, dailyBonusAmount } = params;
 
   const statusText = status === 'confirmed' ? 'Potvrzena' : 'Ceka na potvrzeni';
 
-  const msg = [
+  const lines = [
     `\u{1F4C5} <b>Nova rezervace ${bookingCode}</b>`,
     '',
     `\u{1F464} Klient: ${clientNickname}`,
@@ -909,7 +953,11 @@ async function sendBookingCreatedNotifications(params: {
     `\u23F0 ${startTime}\u2013${endTime} (${durationMinutes} min)`,
     `\u{1F4B0} ${price} CZK`,
     `\u{1F4CB} Status: ${statusText}`,
-  ].join('\n');
+  ];
+  if (dailyBonus) {
+    lines.push(`🎉 <b>DENNI SLEVA -${dailyBonusAmount} Kc</b> (klient dostal nahodnou slevu)`);
+  }
+  const msg = lines.join('\n');
 
   // 1) Notify all operators
   try {
@@ -1872,6 +1920,7 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
   // Verify this chat belongs to the girl assigned to this booking
   const result = await db.execute({
     sql: `SELECT b.id, b.status, b.girl_id, b.client_id, b.date, b.start_time,
+                 b.price, b.discount_amount, b.discount_reason,
                  g.name AS girl_name,
                  bc.nickname AS client_nickname,
                  tl.chat_id AS girl_chat_id,
@@ -1926,6 +1975,11 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
     }
 
     await sendMessage(chatId, t(girlLang, 'girl.arrived_ok', { client: clientNickname }));
+
+    // Show daily bonus discount to girl
+    if (booking.discount_reason === 'daily_bonus' && Number(booking.discount_amount) > 0) {
+      await sendMessage(chatId, `🎉 <b>DENNI SLEVA -${Number(booking.discount_amount)} Kc</b>\nKlient ${clientNickname} dostal nahodnou denni slevu. Cena: ${Number(booking.price)} Kc.`, { parseMode: 'HTML' });
+    }
 
     // Check loyalty discount — notify girl if applicable
     if (booking.client_id) {

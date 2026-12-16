@@ -976,6 +976,9 @@ async function runMigrations(client: Client) {
   try {
     await client.execute('ALTER TABLE bookings_v2 ADD COLUMN discount_amount INTEGER DEFAULT 0');
   } catch { /* OK */ }
+  try {
+    await client.execute("ALTER TABLE bookings_v2 ADD COLUMN discount_reason TEXT DEFAULT NULL");
+  } catch { /* OK */ }
 
   // Break/pause booking type
   try {
