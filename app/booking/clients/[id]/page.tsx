@@ -422,9 +422,7 @@ export default async function ClientDetailPage({ params }: Props) {
           <div className="mc-loyalty-icon">🎁</div>
           <div className="mc-loyalty-info">
             <span className="mc-loyalty-text">
-              {client.totalVisits === 0
-                ? 'Novy klient — 200 Kc sleva na 1. navstevu'
-                : 'Loyalty sleva 500 Kc kazdou 5. navstevu'}
+              {'Loyalty sleva 500 Kc kazdou 5. navstevu'}
             </span>
             <span className="mc-loyalty-next">
               {untilDiscount === 0

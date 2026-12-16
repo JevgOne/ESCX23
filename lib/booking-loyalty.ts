@@ -63,18 +63,12 @@ export interface LoyaltyDiscount {
  * Check if a visit triggers a discount.
  *
  * Rules:
- *   - 1st visit (new client): 200 Kč off
  *   - Every 5th visit (5, 10, 15, ...): 500 Kč off
  */
 export function checkLoyaltyDiscount(
   completedVisitsAfter: number,
   _trustLevel?: TrustLevel,
 ): LoyaltyDiscount {
-  // First visit discount for new clients
-  if (completedVisitsAfter === 1) {
-    return { eligible: true, amount: 200, visitNumber: 1 };
-  }
-
   // Every 5th visit: 500 Kč
   const isEveryFifth = completedVisitsAfter > 0 && completedVisitsAfter % 5 === 0;
   if (isEveryFifth) {
@@ -90,9 +84,6 @@ export function checkLoyaltyDiscount(
  */
 export function getUpcomingDiscount(currentVisits: number): { hasDiscount: boolean; amount: number; visitNumber: number } {
   const nextVisit = currentVisits + 1;
-  if (nextVisit === 1) {
-    return { hasDiscount: true, amount: 200, visitNumber: 1 };
-  }
   if (nextVisit % 5 === 0) {
     return { hasDiscount: true, amount: 500, visitNumber: nextVisit };
   }
