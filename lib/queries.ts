@@ -1815,6 +1815,122 @@ export async function getGirlScheduleForToday(girlId: number): Promise<GirlToday
   return { shiftFrom: rawFrom ? displayTime(rawFrom) : null, shiftTo: rawTo ? displayTime(rawTo) : null, status, scheduleLocation, scheduleLocationSlug, scheduleAddress };
 }
 
+/** Weekly schedule for a girl (next 7 days) — for profile widget. */
+export interface WeekDaySchedule {
+  date: string;          // YYYY-MM-DD
+  dayOfWeek: number;     // 0=Mon … 6=Sun
+  from: string | null;   // display time "10:00"
+  to: string | null;     // display time "22:00"
+  location: string | null;
+  isOff: boolean;
+  isToday: boolean;
+}
+
+export async function getGirlWeeklySchedule(girlId: number): Promise<WeekDaySchedule[]> {
+  const today = pragueDateISO();
+  const days: WeekDaySchedule[] = [];
+
+  // Build 7 dates starting from today
+  const dates: { date: string; dow: number }[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + i);
+    const iso = d.toISOString().slice(0, 10);
+    const jsDay = new Date(d.toLocaleString('en-US', { timeZone: 'Europe/Prague' })).getDay();
+    const dow = jsDay === 0 ? 6 : jsDay - 1;
+    dates.push({ date: iso, dow });
+  }
+
+  // Fetch all default schedules for this girl (active, latest effective_from wins)
+  const schedResult = await db.execute({
+    sql: `SELECT day_of_week, start_time, end_time, location_id,
+                 ROW_NUMBER() OVER (PARTITION BY day_of_week ORDER BY effective_from DESC NULLS LAST) AS rn
+          FROM girl_schedules
+          WHERE girl_id = ? AND is_active = 1
+            AND (effective_from IS NULL OR effective_from <= ?)`,
+    args: [girlId, today],
+  });
+  const defaults = new Map<number, { from: string; to: string; locId: number | null }>();
+  for (const r of schedResult.rows) {
+    if (Number(r.rn) === 1) {
+      defaults.set(Number(r.day_of_week), {
+        from: String(r.start_time).substring(0, 5),
+        to: String(r.end_time).substring(0, 5),
+        locId: r.location_id != null ? Number(r.location_id) : null,
+      });
+    }
+  }
+
+  // Fetch exceptions for the next 7 days
+  const dateList = dates.map(d => d.date);
+  const placeholders = dateList.map(() => '?').join(',');
+  const excResult = await db.execute({
+    sql: `SELECT date, exception_type, start_time, end_time
+          FROM schedule_exceptions
+          WHERE girl_id = ? AND date IN (${placeholders})`,
+    args: [girlId, ...dateList],
+  });
+  const exceptions = new Map<string, { type: string; from: string | null; to: string | null }>();
+  for (const r of excResult.rows) {
+    exceptions.set(String(r.date), {
+      type: String(r.exception_type),
+      from: r.start_time ? String(r.start_time).substring(0, 5) : null,
+      to: r.end_time ? String(r.end_time).substring(0, 5) : null,
+    });
+  }
+
+  // Fetch location names
+  const locIds = [...new Set([...defaults.values()].filter(d => d.locId).map(d => d.locId!))];
+  const locMap = new Map<number, string>();
+  if (locIds.length > 0) {
+    const locPlaceholders = locIds.map(() => '?').join(',');
+    const locResult = await db.execute({
+      sql: `SELECT id, display_name FROM locations WHERE id IN (${locPlaceholders})`,
+      args: locIds,
+    });
+    for (const r of locResult.rows) {
+      locMap.set(Number(r.id), String(r.display_name ?? ''));
+    }
+  }
+
+  for (const { date, dow } of dates) {
+    const exc = exceptions.get(date);
+    const def = defaults.get(dow);
+    const isToday = date === today;
+
+    if (exc?.type === 'unavailable') {
+      days.push({ date, dayOfWeek: dow, from: null, to: null, location: null, isOff: true, isToday });
+      continue;
+    }
+
+    let from = def?.from ?? null;
+    let to = def?.to ?? null;
+    let locName = def?.locId ? (locMap.get(def.locId) ?? null) : null;
+
+    if (exc?.type === 'custom_hours') {
+      from = exc.from ?? from;
+      to = exc.to ?? to;
+    }
+
+    if (!from || !to) {
+      days.push({ date, dayOfWeek: dow, from: null, to: null, location: null, isOff: true, isToday });
+      continue;
+    }
+
+    days.push({
+      date,
+      dayOfWeek: dow,
+      from: displayTime(from),
+      to: displayTime(to),
+      location: locName,
+      isOff: false,
+      isToday,
+    });
+  }
+
+  return days;
+}
+
 /* =========================================================
  *  Blog queries
  * ========================================================= */

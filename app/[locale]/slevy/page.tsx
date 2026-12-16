@@ -9,7 +9,7 @@ import { getCanonicalUrl, getAlternates, ogLocale } from '@/lib/seo/meta';
 import DiscountsGrid from '@/components/slevy/DiscountsGrid';
 import LoyaltyExplainer from '@/components/slevy/LoyaltyExplainer';
 import HowToUse from '@/components/slevy/HowToUse';
-import TelegramBotBenefits from '@/components/slevy/TelegramBotBenefits';
+import PermanentDiscounts from '@/components/slevy/PermanentDiscounts';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import { Link } from '@/i18n/navigation';
 
@@ -246,15 +246,15 @@ export default async function SlevyPage({
         <div className="container">
           <p data-geo-lead className="sr-only">{geoLead}</p>
 
-          {discounts.length > 0 ? (
-            <DiscountsGrid discounts={discounts} locale={locale} />
-          ) : (
-            <p className="no-results">{NO_DISCOUNTS[locale] ?? NO_DISCOUNTS.en}</p>
+          <PermanentDiscounts locale={locale} />
+
+          {discounts.length > 0 && (
+            <div style={{ marginTop: '48px' }}>
+              <DiscountsGrid discounts={discounts} locale={locale} />
+            </div>
           )}
 
           <HowToUse locale={locale} />
-
-          <TelegramBotBenefits locale={locale} />
 
           <div style={{ marginTop: '48px' }}>
             <h2 className="section-h2 faq-section-title" style={{ fontSize: '28px', marginBottom: '16px' }}>

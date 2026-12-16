@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Halloween Bats — Style Options</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: #0e0a0d;
+  color: #faf5f8;
+  font-family: 'Inter', system-ui, sans-serif;
+  min-height: 200vh;
+  overflow-x: hidden;
+}
+
+/* ===== BAT SVG with wing flap ===== */
+@keyframes wing-flap {
+  0%, 100% { d: path("M25,18 Q15,8 5,14 Q0,16 2,20 Q8,18 15,20 L25,18 Z"); }
+  50% { d: path("M25,18 Q18,22 8,24 Q2,25 4,20 Q10,16 17,19 L25,18 Z"); }
+}
+@keyframes wing-flap-r {
+  0%, 100% { d: path("M25,18 Q35,8 45,14 Q50,16 48,20 Q42,18 35,20 L25,18 Z"); }
+  50% { d: path("M25,18 Q32,22 42,24 Q48,25 46,20 Q40,16 33,19 L25,18 Z"); }
+}
+
+/* Smooth flight paths */
+@keyframes fly-path-1 {
+  0%   { left: 105%; top: 15%; }
+  15%  { left: 80%; top: 10%; }
+  30%  { left: 60%; top: 18%; }
+  45%  { left: 40%; top: 8%; }
+  60%  { left: 25%; top: 20%; }
+  75%  { left: 10%; top: 12%; }
+  100% { left: -10%; top: 16%; }
+}
+@keyframes fly-path-2 {
+  0%   { left: -10%; top: 40%; }
+  20%  { left: 15%; top: 35%; }
+  40%  { left: 35%; top: 45%; }
+  60%  { left: 55%; top: 32%; }
+  80%  { left: 75%; top: 42%; }
+  100% { left: 105%; top: 38%; }
+}
+@keyframes fly-path-3 {
+  0%   { left: 105%; top: 65%; }
+  25%  { left: 70%; top: 58%; }
+  50%  { left: 40%; top: 68%; }
+  75%  { left: 15%; top: 60%; }
+  100% { left: -10%; top: 55%; }
+}
+@keyframes fly-path-4 {
+  0%   { left: 50%; top: -5%; }
+  25%  { left: 35%; top: 10%; }
+  50%  { left: 55%; top: 25%; }
+  75%  { left: 30%; top: 15%; }
+  100% { left: 45%; top: -5%; }
+}
+@keyframes fly-path-5 {
+  0%   { right: -5%; top: 80%; }
+  30%  { right: 30%; top: 72%; }
+  60%  { right: 55%; top: 82%; }
+  100% { right: 105%; top: 75%; }
+}
+
+.svg-bat {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+.bat-1 { width:50px; height:36px; opacity:0.4; animation: fly-path-1 20s linear infinite; }
+.bat-2 { width:38px; height:27px; opacity:0.3; animation: fly-path-2 25s linear infinite 3s; }
+.bat-3 { width:44px; height:32px; opacity:0.35; animation: fly-path-3 22s linear infinite 8s; }
+.bat-4 { width:30px; height:22px; opacity:0.25; animation: fly-path-4 18s linear infinite 5s; }
+.bat-5 { width:42px; height:30px; opacity:0.3; animation: fly-path-5 24s linear infinite 12s; }
+
+/* Wing animation via CSS */
+.bat-wing-l { animation: wing-flap 0.4s ease-in-out infinite; }
+.bat-wing-r { animation: wing-flap-r 0.4s ease-in-out infinite; }
+
+/* ===== DEMO CONTENT ===== */
+.container { max-width:1200px; margin:0 auto; padding:0 24px; }
+h2 { font-family: 'Playfair Display', Georgia, serif; text-align:center; padding:60px 0 20px; font-size:32px; }
+p.sub { text-align:center; color:#756270; font-size:14px; margin-bottom:40px; }
+
+.demo-section {
+  padding: 60px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.demo-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.demo-card {
+  background: #1c1420;
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 14px;
+  aspect-ratio: 3/4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #756270;
+  font-size: 13px;
+}
+
+.info-box {
+  max-width: 700px;
+  margin: 40px auto;
+  padding: 24px;
+  background: rgba(28,20,32,0.5);
+  border: 1px solid rgba(242,125,141,0.1);
+  border-radius: 14px;
+  text-align: center;
+}
+.info-box h3 { color: #f27d8d; margin-bottom: 8px; font-size: 16px; }
+.info-box p { color: #a99ba5; font-size: 13px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<!-- ===== SVG BATS with wing animation ===== -->
+
+<!-- Bat 1 - large, clear -->
+<svg class="svg-bat bat-1" viewBox="0 0 50 36">
+  <g fill="#f27d8d">
+    <!-- Body -->
+    <ellipse cx="25" cy="20" rx="5" ry="7" opacity="0.9"/>
+    <!-- Head -->
+    <circle cx="25" cy="12" r="4" opacity="0.9"/>
+    <!-- Ears -->
+    <polygon points="22,9 20,4 23,8" opacity="0.8"/>
+    <polygon points="28,9 30,4 27,8" opacity="0.8"/>
+    <!-- Eyes -->
+    <circle cx="23.5" cy="11.5" r="0.8" fill="#0e0a0d"/>
+    <circle cx="26.5" cy="11.5" r="0.8" fill="#0e0a0d"/>
+    <!-- Left wing -->
+    <path d="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.35s" repeatCount="indefinite"
+        values="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z;
+                M20,18 Q15,24 6,26 Q1,27 3,21 Q9,16 15,19 L20,18 Z;
+                M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z"/>
+    </path>
+    <!-- Right wing -->
+    <path d="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.35s" repeatCount="indefinite"
+        values="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z;
+                M30,18 Q35,24 44,26 Q49,27 47,21 Q41,16 35,19 L30,18 Z;
+                M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z"/>
+    </path>
+  </g>
+</svg>
+
+<!-- Bat 2 -->
+<svg class="svg-bat bat-2" viewBox="0 0 50 36">
+  <g fill="#d94570">
+    <ellipse cx="25" cy="20" rx="5" ry="7" opacity="0.9"/>
+    <circle cx="25" cy="12" r="4" opacity="0.9"/>
+    <polygon points="22,9 20,4 23,8" opacity="0.8"/>
+    <polygon points="28,9 30,4 27,8" opacity="0.8"/>
+    <circle cx="23.5" cy="11.5" r="0.8" fill="#0e0a0d"/>
+    <circle cx="26.5" cy="11.5" r="0.8" fill="#0e0a0d"/>
+    <path d="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.3s" repeatCount="indefinite"
+        values="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z;
+                M20,18 Q15,24 6,26 Q1,27 3,21 Q9,16 15,19 L20,18 Z;
+                M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z"/>
+    </path>
+    <path d="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.3s" repeatCount="indefinite"
+        values="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z;
+                M30,18 Q35,24 44,26 Q49,27 47,21 Q41,16 35,19 L30,18 Z;
+                M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z"/>
+    </path>
+  </g>
+</svg>
+
+<!-- Bat 3 -->
+<svg class="svg-bat bat-3" viewBox="0 0 50 36">
+  <g fill="#f27d8d">
+    <ellipse cx="25" cy="20" rx="5" ry="7" opacity="0.9"/>
+    <circle cx="25" cy="12" r="4" opacity="0.9"/>
+    <polygon points="22,9 20,4 23,8" opacity="0.8"/>
+    <polygon points="28,9 30,4 27,8" opacity="0.8"/>
+    <circle cx="23.5" cy="11.5" r="0.8" fill="#0e0a0d"/>
+    <circle cx="26.5" cy="11.5" r="0.8" fill="#0e0a0d"/>
+    <path d="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.4s" repeatCount="indefinite"
+        values="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z;
+                M20,18 Q15,24 6,26 Q1,27 3,21 Q9,16 15,19 L20,18 Z;
+                M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z"/>
+    </path>
+    <path d="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.4s" repeatCount="indefinite"
+        values="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z;
+                M30,18 Q35,24 44,26 Q49,27 47,21 Q41,16 35,19 L30,18 Z;
+                M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z"/>
+    </path>
+  </g>
+</svg>
+
+<!-- Bat 4 - small distant -->
+<svg class="svg-bat bat-4" viewBox="0 0 50 36">
+  <g fill="#9a1d51">
+    <ellipse cx="25" cy="20" rx="5" ry="7" opacity="0.9"/>
+    <circle cx="25" cy="12" r="4" opacity="0.9"/>
+    <polygon points="22,9 20,4 23,8" opacity="0.8"/>
+    <polygon points="28,9 30,4 27,8" opacity="0.8"/>
+    <path d="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.25s" repeatCount="indefinite"
+        values="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z;
+                M20,18 Q15,24 6,26 Q1,27 3,21 Q9,16 15,19 L20,18 Z;
+                M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z"/>
+    </path>
+    <path d="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.25s" repeatCount="indefinite"
+        values="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z;
+                M30,18 Q35,24 44,26 Q49,27 47,21 Q41,16 35,19 L30,18 Z;
+                M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z"/>
+    </path>
+  </g>
+</svg>
+
+<!-- Bat 5 -->
+<svg class="svg-bat bat-5" viewBox="0 0 50 36" style="position:fixed;z-index:9999;pointer-events:none;right:-5%;top:80%;width:42px;height:30px;opacity:0.3;animation:fly-path-2 28s linear infinite 15s;">
+  <g fill="#f27d8d">
+    <ellipse cx="25" cy="20" rx="5" ry="7" opacity="0.9"/>
+    <circle cx="25" cy="12" r="4" opacity="0.9"/>
+    <polygon points="22,9 20,4 23,8" opacity="0.8"/>
+    <polygon points="28,9 30,4 27,8" opacity="0.8"/>
+    <path d="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.35s" repeatCount="indefinite"
+        values="M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z;
+                M20,18 Q15,24 6,26 Q1,27 3,21 Q9,16 15,19 L20,18 Z;
+                M20,18 Q12,8 3,13 Q0,15 2,19 Q7,17 14,19 L20,18 Z"/>
+    </path>
+    <path d="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z" opacity="0.75">
+      <animate attributeName="d" dur="0.35s" repeatCount="indefinite"
+        values="M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z;
+                M30,18 Q35,24 44,26 Q49,27 47,21 Q41,16 35,19 L30,18 Z;
+                M30,18 Q38,8 47,13 Q50,15 48,19 Q43,17 36,19 L30,18 Z"/>
+    </path>
+  </g>
+</svg>
+
+<!-- ===== PAGE CONTENT ===== -->
+<div class="container">
+  <h2 style="padding-top:100px;">Halloween Bats Preview</h2>
+  <p class="sub">SVG netopýři s animovanými křídly, letí přes stránku v coral/magenta barvách webu</p>
+
+  <div class="info-box">
+    <h3>Co vidíš</h3>
+    <p>5 SVG netopýrů letí přes stránku — každý jinou rychlostí, směrem a velikostí. Křídla mávají pomocí SVG animate. Barvy odpovídají webu (coral #f27d8d, pink #d94570, magenta #9a1d51).</p>
+  </div>
+
+  <div class="demo-section">
+    <div class="demo-cards">
+      <div class="demo-card">Profile card</div>
+      <div class="demo-card">Profile card</div>
+      <div class="demo-card">Profile card</div>
+      <div class="demo-card">Profile card</div>
+    </div>
+  </div>
+
+  <div class="demo-section">
+    <div class="demo-cards" style="grid-template-columns:repeat(2,1fr);">
+      <div class="demo-card" style="aspect-ratio:auto;padding:40px;">Review card area</div>
+      <div class="demo-card" style="aspect-ratio:auto;padding:40px;">Review card area</div>
+    </div>
+  </div>
+
+  <div class="info-box" style="margin-top:80px;">
+    <h3>Líbí se ti tenhle styl?</h3>
+    <p>Pokud jo, přidám je do celostránkového mockupu místo emoji netopýrů. Můžu taky upravit rychlost, počet, nebo velikost.</p>
+  </div>
+
+  <div style="height:300px;"></div>
+</div>
+
+</body>
+</html>

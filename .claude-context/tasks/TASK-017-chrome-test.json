@@ -1,0 +1,74 @@
+{
+  "timestamp": "2026-09-28T07:00:22.255Z",
+  "test1_sticky_bar": {
+    "url": "https://www.lovelygirls.cz/girls",
+    "stickyFound": false,
+    "fixedElements": [
+      {
+        "tag": "DIV",
+        "className": "age-gate-overlay",
+        "text": "18+\nDisclaimer\n\nThe following pages may contain sexually explicit images or verb",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        }
+      },
+      {
+        "tag": "HEADER",
+        "className": "header",
+        "text": "LovelyGirls\nHome\nGirls\nPricing\nSchedule\nDiscounts\nFAQ\n🇬🇧\nEN",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 65,
+          "top": 0,
+          "right": 390,
+          "bottom": 65,
+          "left": 0
+        }
+      },
+      {
+        "tag": "DIV",
+        "className": "filter-bar-v2",
+        "text": "All\nOnline now\nSORT\nA–Z\nNewest\nOnline first\nFilter\nSERVICE:\n✦ Any\nClassic\nBlowjo",
+        "rect": {
+          "x": 0,
+          "y": 354.40625,
+          "width": 390,
+          "height": 250,
+          "top": 354.40625,
+          "right": 390,
+          "bottom": 604.40625,
+          "left": 0
+        }
+      },
+      {
+        "tag": "NAV",
+        "className": "mobile-bottom-bar",
+        "text": "Call\nWhatsApp\nTelegram\nBranches",
+        "rect": {
+          "x": 8,
+          "y": 765.5,
+          "width": 374,
+          "height": 70.5,
+          "top": 765.5,
+          "right": 382,
+          "bottom": 836,
+          "left": 8
+        }
+      }
+    ],
+    "result": "FAIL - sticky bar chybí na mobilu"
+  },
+  "test2_fuzzy_matching": {
+    "note": "Fuzzy matching v Telegram botu (@studioflow3_bot) nelze automatizovat přes Playwright — Telegram vyžaduje přihlášení. Testuje se manuálně.",
+    "result": "MANUAL - vyžaduje ruční test v Telegram klientovi"
+  }
+}

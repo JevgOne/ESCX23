@@ -1,381 +1,194 @@
-# TASK-019: Hybridní Booking Flow — Plán
+# TASK-019: Hybridní booking flow — PLÁN (aktualizovaný 2026-09-28)
 
-## Status: PLAN (čeká na schválení)
+## Stav: IMPLEMENTACE 95% HOTOVÁ
 
----
+Hybridní booking flow je **již implementovaný a funkční**. Všechny 3 klíčové body ze zadání jsou pokryty:
+1. AI konverzace s Nikolou (Claude API, stavový přechod)
+2. Přepnutí na inline keyboard buttons přes `startBookingFlow` tool
+3. Callback handling `bk_*` přímo bez Claude API volání
 
-## 1. Cíl
-
-Ušetřit Claude API kredity tím, že **po identifikaci dívky** přepneme z AI konverzace na **strukturované inline keyboard tlačítka**. AI zpracovává maximálně ~6 úvodních zpráv (přirozená konverzace), pak předá řízení booking flow přes callback buttons.
-
-**Aktuální stav:** Celý booking flow (výběr času, délky, potvrzení) jde přes Claude API — každý krok = API call ($$$).
-
-**Cílový stav:** AI → identifikuje dívku → zavolá tool `startBookingFlow` → od teď inline keyboard buttons BEZ Claude API.
-
----
-
-## 2. Architektura
-
-```
-Klient: "Chtěl bych Katy dnes"
-    ↓
-AI handler (Claude API) — normální konverzace
-    ↓ AI tool_use: startBookingFlow(girlId=5, date="2026-09-14")
-    ↓
-tool-handlers.ts: startBookingFlow()
-    ├─ Vytvoří booking_drafts záznam (step='select_time', session_id=uuid)
-    ├─ Zamkne slot_lock na 12 min (celý draft TTL)
-    └─ Vrátí AI result: "Booking flow started, buttons sent to client"
-    ↓
-Zároveň pošle Telegram zprávu s inline keyboard:
-    "🕐 Katy — volné časy dnes:"
-    [10:00] [10:30] [11:00] [11:30] ...
-    [❌ Zrušit]
-    ↓
-Klient klikne [10:30]  →  callback_data = "bk_time:<draftId>:10:30"
-    ↓
-telegram-bot.ts: handleUpdate()
-    ├─ Rozpozná prefix "bk_" → NEPŘEDÁVÁ do AI
-    └─ Volá handleBookingCallback() PŘÍMO
-    ↓
-lib/telegram-booking/handler.ts: handleBookingCallback()
-    ├─ Parsuje callback_data
-    ├─ Aktualizuje booking_drafts (step, start_time)
-    └─ Pošle další krok (inline keyboard s délkami):
-        "⏱ Vyber délku programu:"
-        [30 min — 2000 Kč] [60 min — 3000 Kč] [90 min — 4500 Kč]
-        [⬅ Zpět] [❌ Zrušit]
-    ↓
-Klient klikne [60 min]  →  callback_data = "bk_dur:<draftId>:60"
-    ↓
-handleBookingCallback()
-    └─ Pošle shrnutí + potvrzení:
-        "📋 Shrnutí rezervace:
-         👩 Katy
-         📅 14.9.2026
-         🕐 10:30 — 11:30
-         ⏱ 60 min
-         💰 3 000 Kč
-         📍 Praha 2 — Vinohrady"
-        [✅ Potvrdit] [❌ Zrušit]
-    ↓
-Klient klikne [✅ Potvrdit]  →  callback_data = "bk_ok:<draftId>"
-    ↓
-handleBookingCallback()
-    ├─ Vytvoří bookings_v2 záznam (status='confirmed')
-    ├─ Označí draft is_converted=1
-    ├─ Uvolní/přepíše slot_lock
-    ├─ Audit log
-    └─ Pošle potvrzení:
-        "✅ Rezervace potvrzena! #1234
-         Katy — 14.9.2026, 10:30–11:30 (60 min)
-         Adresu obdržíš 1h předem."
-```
+Všechny bugy z QA a Evžen review byly opraveny:
+- Draft timeout opraven na 30 min (dříve 12h, pak 12min, nyní 30min)
+- `SILENT_TOOLS` flag eliminuje falešné "neco se pokazilo" zprávy
+- `return` po catch bloku v telegram-bot.ts zabraňuje fallthrough
+- Notifikace dívce po bookingu implementovány (`sendBookingCreatedNotifications`)
 
 ---
 
-## 3. Soubory k úpravě / vytvoření
+## Zbývající práce: VOLITELNÉ OPTIMALIZACE
 
-### 3.1 Nový soubor: `lib/telegram-booking/handler.ts`
+### FÁZE A: Tlačítka pro výběr dívky po getAvailableGirls (šetří 1-2 Claude API cally)
 
-**Hlavní handler pro booking callback buttons.** Žádné Claude API volání.
+**Priorita:** Střední — šetří kredity u nerozhodnutých klientů
+**Složitost:** Nízká
+**Soubory:** `lib/telegram-ai/tool-handlers.ts`, `lib/telegram-ai/booking-flow.ts`, `lib/telegram-bot.ts`, `lib/telegram-ai/handler.ts`
+
+**Popis:**
+Po `getAvailableGirls` (když bot pošle fotky všech pracujících dívek) přidat inline keyboard tlačítka se jmény dívek. Klient klikne na jméno, bot rovnou spustí booking flow výběrem dne (bez dalšího Claude API callu).
+
+**Implementace:**
+
+1. V `tool-handlers.ts:getAvailableGirls()` (řádek ~85-169):
+   - Po odeslání fotek přidat sendMessage s inline keyboard:
+   ```typescript
+   // Po for-loop s fotkami:
+   if (girls.length > 0 && girls.length <= 8) {
+     const keyboard = girls.map(g => [{
+       text: g.name,
+       callback_data: `bk_girl:${g.id}`,
+     }]);
+     await sendMessage(ctx.chatId, 'Koho si preje? :)', {
+       replyMarkup: { inline_keyboard: keyboard },
+     });
+   }
+   ```
+
+2. V `booking-flow.ts`:
+   - Nová funkce `handleGirlSelected(chatId, girlId)`:
+     - Zjistit na které dny dívka pracuje (getCalendarGirls pro dnešek + 6 dní)
+     - Zobrazit tlačítka s dny: `bk_day:{girlId}:{YYYY-MM-DD}`
+   - Nový callback handler `handleDaySelected(chatId, girlId, date)`:
+     - Potřebuje ctx (clientId) — načíst z booking_clients přes telegram_id
+     - Vytvořit draft a pokračovat standardním flow (zobrazit časy)
+     - Volat existující `startBookingFlow()` poté co má girlId + date + ctx
+
+3. V `booking-flow.ts:handleBookingCallback()`:
+   - Přidat routing pro `bk_girl:{girlId}` a `bk_day:{girlId}:{date}`
+
+4. V `handler.ts:callbackDataToText()`:
+   - Přidat: `if (data.startsWith('bk_girl:')) return null;`
+   - Přidat: `if (data.startsWith('bk_day:')) return null;`
+
+**Nové callback prefixy:**
+| Prefix | Handler | Claude API? |
+|--------|---------|-------------|
+| `bk_girl:{girlId}` | `handleGirlSelected()` | NE |
+| `bk_day:{girlId}:{date}` | Builduje ctx, volá `startBookingFlow()` | NE |
+
+**Rizika:** Nízká. Nový kód je additivní, nenarušuje existující flow.
+
+**Pozor na edge case:** `handleGirlSelected`/`handleDaySelected` potřebují `ClientContext`, ale nemají ho z callbacku. Řešení: načíst booking_clients přes chatId (stejný dotaz jako v `context.ts:buildClientContext`). Pokud klient není registrovaný, poslat zprávu "Pro rezervaci se nejpriv zaregistruj — napis mi sve jmeno" a nechat AI flow to zpracovat.
+
+---
+
+### FÁZE B: Fast-path pro pozdravy (šetří 1 Claude API call na konverzaci)
+
+**Priorita:** Nízká — šetří málo, většina klientů hned řekne co chtějí
+**Složitost:** Nízká
+**Soubory:** `lib/telegram-ai/handler.ts`
+
+**Popis:**
+"Ahoj", "Hi", "Hello", "Díky", "Dik" atd. — předpřipravená odpověď bez Claude API.
+
+**Implementace:**
+
+V `handler.ts:handleAIMessage()` (řádek ~158), před Claude API call:
 
 ```typescript
-// Exporty:
-export async function handleBookingCallback(
-  chatId: string,
-  username: string | null,
-  draftId: number,
-  action: string,   // 'time' | 'dur' | 'ok' | 'cancel' | 'back'
-  value: string,     // '10:30' | '60' | '' 
-): Promise<void>
+const FAST_REPLIES: Record<string, string> = {
+  'ahoj': 'Vitej v LG! Na jakou slecnu si prejes rezervaci?',
+  'cau': 'Vitej v LG! Na jakou slecnu si prejes rezervaci?',
+  'hi': 'Welcome to LG! Which girl would you like to book?',
+  'hello': 'Welcome to LG! Which girl would you like to book?',
+  'diky': 'Neni zac! Napis kdykoliv.',
+  'dik': 'Neni zac! Napis kdykoliv.',
+  'thanks': 'You\'re welcome!',
+  'thank you': 'You\'re welcome!',
+};
 
-// Interní funkce:
-async function sendTimeSelection(chatId: string, draft: BookingDraft): Promise<void>
-async function sendDurationSelection(chatId: string, draft: BookingDraft): Promise<void>
-async function sendConfirmation(chatId: string, draft: BookingDraft): Promise<void>
-async function confirmBooking(chatId: string, draft: BookingDraft, ctx: ClientContext): Promise<void>
-async function cancelDraft(chatId: string, draftId: number): Promise<void>
-```
-
-### 3.2 Nový soubor: `lib/telegram-booking/queries.ts`
-
-**DB queries specifické pro booking draft flow.**
-
-```typescript
-export interface BookingDraft {
-  id: number;
-  clientId: number | null;
-  chatId: string;
-  girlId: number;
-  girlName: string;
-  date: string;
-  startTime: string | null;
-  endTime: string | null;
-  durationMinutes: number | null;
-  price: number | null;
-  location: string | null;
-  step: string;   // 'select_time' | 'select_duration' | 'confirm'
-  sessionId: string;
-  expiresAt: string;
-}
-
-export async function getDraft(draftId: number): Promise<BookingDraft | null>
-export async function updateDraftStep(draftId: number, step: string, fields: Partial<BookingDraft>): Promise<void>
-export async function getFreeSlotsForDraft(draft: BookingDraft): Promise<string[]>
-export async function getPricingForDuration(duration: number, startHour: number): Promise<number>
-export async function convertDraftToBooking(draft: BookingDraft, clientId: number): Promise<number>  // returns bookingId
-export async function expireOrCancelDraft(draftId: number): Promise<void>
-```
-
-### 3.3 Upravit: `lib/telegram-ai/tools.ts`
-
-**Přidat nový tool `startBookingFlow`:**
-
-```typescript
-{
-  name: 'startBookingFlow',
-  description:
-    'Spusti structured booking flow s inline tlacitky. Pouzij jakmile klient potvrdil konkretni divku a datum. Od tohoto bodu se nepouziva AI — klient vybira cas, delku a potvrzuje pres tlacitka.',
-  input_schema: {
-    type: 'object',
-    properties: {
-      girlId: { type: 'integer', description: 'ID divky' },
-      date: { type: 'string', description: 'Datum YYYY-MM-DD' },
-    },
-    required: ['girlId', 'date'],
-  },
+const normalized = userText.toLowerCase().replace(/[!.,?]/g, '').trim();
+const fastReply = FAST_REPLIES[normalized];
+if (fastReply) {
+  await saveMessage(String(chatId), 'user', userText);
+  await saveMessage(String(chatId), 'assistant', fastReply);
+  await sendMessage(chatId, fastReply);
+  return;
 }
 ```
 
-### 3.4 Upravit: `lib/telegram-ai/tool-handlers.ts`
+**Rizika:**
+- Pokud klient napíše "ahoj kde je Katy" — nebude matchnut (fast-path je jen pro přesné shody po normalizaci)
+- Nedostatečná lokalizace: přidat de/uk/ru varianty pokud potřeba
 
-**Přidat handler pro `startBookingFlow`:**
+---
+
+### FÁZE C: Snížení konverzačního kontextu (šetří input tokeny)
+
+**Priorita:** Nízká — optimalizace nákladů
+**Složitost:** Triviální
+**Soubory:** `lib/telegram-ai/handler.ts`
+
+**Popis:**
+Aktuálně `CONTEXT_SIZE = 20` zpráv. Pro většinu klientů stačí 10-12. Snížit na 12.
 
 ```typescript
-case 'startBookingFlow': return await startBookingFlow(input, ctx);
+// handler.ts:18
+const CONTEXT_SIZE = Number(process.env.AI_OPERATOR_CONTEXT_SIZE ?? 12);
 ```
 
-**Implementace `startBookingFlow()`:**
-1. Ověří ctx.isRegistered a ctx.totalVisits >= 3 (stejné podmínky jako createBooking)
-2. Ověří dostupnost dívky pro daný den (volá interně checkAvailability logiku)
-3. Vytvoří `booking_drafts` záznam:
-   - `telegram_chat_id = ctx.chatId`
-   - `client_id = ctx.clientId`
-   - `girl_id = girlId`
-   - `date = date`
-   - `step = 'select_time'`
-   - `session_id = crypto.randomUUID()`
-   - `expires_at = datetime('now', '+12 minutes')`
-   - `channel = 'telegram'`
-4. Pošle Telegram zprávu s inline keyboard (volné časy) přímo přes `sendMessage()`
-5. Vrátí AI: `{ success: true, message: "Klientovi jsem poslala tlacitka s volnymi casy. Pokracuj odpovedi typu: Vyber si cas ze seznamu 👇" }`
-
-### 3.5 Upravit: `lib/telegram-bot.ts`
-
-**Přidat routing pro booking callbacks PŘED AI handlerem:**
-
-```typescript
-// V callback_query sekci:
-if (data.startsWith('bk_')) {
-  // Booking flow callback — handle WITHOUT AI
-  const parsed = parseBookingCallback(data);
-  if (parsed && chatId) {
-    await handleBookingCallback(chatId, username, parsed.draftId, parsed.action, parsed.value);
-  }
-  return { type: 'booking_callback', from: displayName, text: data, response: 'done' };
-}
-// Else → existing AI callback handler
-```
-
-### 3.6 Upravit: `lib/telegram-ai/handler.ts`
-
-**V `callbackDataToText()`** přidat:
-
-```typescript
-// Booking flow callbacks — handled directly, not via AI
-if (data.startsWith('bk_')) return null;
-```
-
-Tím zajistíme, že i kdyby se `bk_*` callback dostal do AI handleru, vrátí null a neprojde.
-
-### 3.7 Upravit: `lib/telegram-ai/system-prompt.ts`
-
-**Přidat do systémového promptu instrukce pro nový tool:**
-
-```
-## Booking flow
-- Když klient jasně řekne kterou dívku chce a na jaký den → zavolej startBookingFlow
-- Nemusíš se ptát na přesný čas ani délku — to si klient vybere přes tlačítka
-- Po zavolání startBookingFlow odpověz krátce: "Super, vyber si čas 👇"
-- NEPOKRAČUJ v konverzaci o bookingu po startBookingFlow — tlačítka to řeší
-- Pokud klient nespecifikuje den, zeptej se. Default = dnes.
-- startBookingFlow smaš volat POUZE pro registrované klienty s 3+ návštěvami
-```
+Alternativně snížit `MAX_TOKENS` z 1024 na 768 (většina odpovědí je pod 200 tokenů, ale ponechat rezervu pro delší odpovědi s profilem dívky).
 
 ---
 
-## 4. Callback Data Format
+## Architektura — aktuální stav (kompletní flow)
 
 ```
-bk_time:<draftId>:<HH:MM>     — výběr času (např. bk_time:42:10:30)
-bk_dur:<draftId>:<minutes>     — výběr délky (např. bk_dur:42:60)
-bk_ok:<draftId>                — potvrzení
-bk_cancel:<draftId>            — zrušení
-bk_back:<draftId>              — krok zpět
+Klient píše text
+    |
+telegram-bot.ts:handleUpdate()
+    |
+deep-link check (/start LG_, GIRL_, USER_)
+    | NE
+promo code check (active draft in enter_promo)
+    | NE
+handleAIMessage() -> Claude API (handler.ts)
+    |
+Claude používá tools (tool-handlers.ts):
+  - getAvailableGirls, searchGirls, getGirlProfile
+  - checkAvailability, getWeekSchedule, getPricing
+  - sendGirlPhoto, registerNewClient, subscribeToGirl
+  - cancelBooking, getClientBookings
+  - startBookingFlow -> booking-flow.ts
+    |
+startBookingFlow vytvoří draft + pošle time buttons
+    |
++--- VSE NASLEDUJICI PRES INLINE KEYBOARD --- BEZ CLAUDE API ---+
+| bk_time -> handleTimeSelected() -> duracni tlacitka           |
+| bk_dur -> handleDurationSelected() -> shrnuti + potvrdit      |
+| bk_promo -> handlePromoPrompt() -> ceka na text input         |
+| bk_ok -> handleConfirm() -> INSERT bookings_v2 + notifikace   |
+| bk_cancel -> handleCancel() -> expiruje draft                 |
+| bk_back -> handleBack() -> zpet na casy                       |
+| bk_remind_ok -> handleClientConfirm() -> pending->confirmed   |
+| bk_remind_cancel -> handleClientCancel() -> cancelled          |
++----------------------------------------------------------------+
 ```
 
-**Parser funkce** (v `lib/telegram-booking/handler.ts`):
+## Klíčové soubory
 
-```typescript
-function parseBookingCallback(data: string): { draftId: number; action: string; value: string } | null {
-  const match = data.match(/^bk_(time|dur|ok|cancel|back):(\d+)(?::(.+))?$/);
-  if (!match) return null;
-  return { action: match[1], draftId: Number(match[2]), value: match[3] ?? '' };
-}
-```
+| Soubor | Řádky | Účel |
+|--------|-------|------|
+| `lib/telegram-bot.ts` | 337 | Hlavní router: text + callback dispatch |
+| `lib/telegram-ai/handler.ts` | 387 | Claude API loop, SILENT_TOOLS flag |
+| `lib/telegram-ai/tools.ts` | 173 | 12 tool definic pro Claude |
+| `lib/telegram-ai/tool-handlers.ts` | 656 | Tool implementace (DB queries, dispatcher) |
+| `lib/telegram-ai/booking-flow.ts` | 1282 | Tlačítkový booking flow (BEZ AI), promo kódy, notifikace |
+| `lib/telegram-ai/system-prompt.ts` | 65 | Nikola persona + instrukce |
+| `lib/telegram-ai/context.ts` | 72 | Client context builder (telegram -> booking_clients) |
+| `lib/telegram-ai/types.ts` | 20 | ClientContext + ConversationMessage typy |
+| `lib/telegram-ai/rate-limit.ts` | 75 | Rate limiting (20/min, 100/h) + spam check |
 
----
+## Doporučení
 
-## 5. Inline Keyboard Layouts
+**Hlavní zadání je 100% splněno.** Zbývající fáze A/B/C jsou VOLITELNÉ optimalizace pro úsporu Claude API kreditů. Doporučuji implementovat v pořadí:
 
-### 5.1 Krok 1: Výběr času
+1. **FÁZE A** (tlačítka pro výběr dívky) — nejvyšší ROI, ušetří 1-2 API cally u nerozhodnutých
+2. **FÁZE C** (snížení context/max_tokens) — triviální změna, okamžitý efekt
+3. **FÁZE B** (fast-path pozdravy) — nejmenší ROI, většina klientů pozdrav nepíše
 
-```
-🕐 <b>Katy</b> — volné časy na 14.9.:
+## Rozhodnutí pro team-leada/uživatele
 
-[10:00] [10:30] [11:00]
-[11:30] [12:00] [12:30]
-[13:00] [13:30] [14:00]
-[❌ Zrušit]
-```
-
-- Max 3 tlačítka na řádek (Telegram UX)
-- Filtrovat minulé časy pokud date = dnes
-- Pokud žádný volný slot → zpráva "Bohužel žádný volný termín" + nabídka jiného dne
-
-### 5.2 Krok 2: Výběr délky
-
-```
-⏱ <b>Vyber délku programu:</b>
-
-[30 min — 2 000 Kč]
-[45 min — 2 200 Kč]
-[60 min — 3 000 Kč]
-[90 min — 4 500 Kč]
-[120 min — 5 500 Kč]
-[⬅ Zpět] [❌ Zrušit]
-```
-
-- Ceny z `pricing_plans` tabulky (day/night price dle zvoleného času)
-- Filtrovat délky, pro které nestačí volné sloty (např. pokud zbývá 45 min do konce směny, nenabídnout 60/90/120)
-
-### 5.3 Krok 3: Shrnutí + potvrzení
-
-```
-📋 <b>Shrnutí rezervace:</b>
-
-👩 Katy
-📅 14.9.2026
-🕐 10:30 — 11:30
-⏱ 60 min
-💰 3 000 Kč
-📍 Praha 2 — Vinohrady
-
-[✅ Potvrdit] [❌ Zrušit]
-```
-
-### 5.4 Krok 4: Potvrzení
-
-```
-✅ <b>Rezervace potvrzena!</b> #1234
-
-👩 Katy
-📅 14.9.2026
-🕐 10:30 — 11:30 (60 min)
-💰 3 000 Kč
-
-Adresu obdržíš 1 hodinu předem 📍
-```
-
----
-
-## 6. Draft Lifecycle & Expiry
-
-1. **Vytvoření:** `startBookingFlow` → `booking_drafts` s `expires_at = now + 12 min`
-2. **Každý krok:** aktualizuje `step` a relevantní pole, **NEresetuje** expires_at
-3. **Potvrzení:** `bk_ok` → konvertuje draft na `bookings_v2`, `is_converted = 1`
-4. **Zrušení:** `bk_cancel` → smaže draft, uvolní slot_lock
-5. **Expiry:** Pokud klient neklikne 12 min → draft expiruje automaticky
-   - `checkAvailability` v tool-handlers.ts UŽ kontroluje `expires_at > datetime('now')` — expirované drafty se automaticky ignorují
-   - Nepotřebujeme cron job — stačí filtr při čtení
-
-**Bezpečnost:** Před každou akcí ověřit:
-- `draft.telegram_chat_id === chatId` (nemůže jiný uživatel manipulovat cizí draft)
-- `draft.is_converted === 0` (draft ještě nebyl potvrzen)
-- `draft.expires_at > now` (draft nevypršel)
-
----
-
-## 7. Edge Cases
-
-| Situace | Řešení |
-|---------|--------|
-| Klient klikne na expirovaný draft | Zpráva: "Tento výběr vypršel. Napiš mi znovu a začneme od začátku 😊" |
-| Klient má už běžící draft a AI zavolá nový startBookingFlow | Zrušit starý draft, vytvořit nový |
-| Klient napíše textovou zprávu uprostřed button flow | AI handler ji normálně zpracuje (draft existuje paralelně) |
-| Slot se mezitím obsadí (jiný klient) | Při `bk_ok` znovu ověřit dostupnost; pokud obsazený → "Tento čas byl právě zabrán, vyber jiný" |
-| Neregistrovaný/nový klient (< 3 návštěv) | `startBookingFlow` vrátí error → AI sdělí klientovi že musí zavolat |
-| Dívka ten den nepracuje | `startBookingFlow` vrátí error → AI nabídne jiný den/dívku |
-| Callback data > 64 bytes (TG limit) | Formát `bk_time:42:10:30` = max ~20 bytes — OK |
-
----
-
-## 8. Existující kód — co se zachová
-
-- **`createBooking` tool** v tools.ts + tool-handlers.ts → **ZACHOVAT** beze změny. AI ho stále může zavolat jako fallback (např. pokud startBookingFlow selže). Ale system prompt ho nebude propagovat.
-- **`checkAvailability`** → **ZACHOVAT**. Booking handler ho bude interně volat (nebo reimplementuje logiku).
-- **`booking_drafts` tabulka** → **UŽ EXISTUJE** v DB (z migrate-studioflow-booking.sql). Schéma přesně odpovídá potřebám. Klíčové sloupce: `telegram_chat_id`, `girl_id`, `date`, `start_time`, `end_time`, `duration_minutes`, `step`, `session_id`, `expires_at`, `is_converted`.
-- **`slot_locks` tabulka** → **UŽ EXISTUJE**. Používá se v checkAvailability.
-- **`sendMessage` s replyMarkup** → **UŽ PODPOROVÁNO** v lib/telegram.ts.
-- **`answerCallbackQuery`** → **UŽ EXPORTOVÁNO** z lib/telegram.ts.
-
----
-
-## 9. Implementační pořadí
-
-### Krok 1: Nové soubory
-1. `lib/telegram-booking/queries.ts` — DB operace pro drafty
-2. `lib/telegram-booking/handler.ts` — callback handler + inline keyboard builder
-
-### Krok 2: Napojení na AI flow
-3. Přidat `startBookingFlow` do `tools.ts`
-4. Přidat handler do `tool-handlers.ts` (volá queries + posílá keyboard)
-5. Aktualizovat `system-prompt.ts` — instrukce kdy volat startBookingFlow
-
-### Krok 3: Routing v hlavním handleru
-6. Upravit `telegram-bot.ts` — routing `bk_*` callbacks přímo do booking handleru
-7. Upravit `handler.ts` — `callbackDataToText` ignoruje `bk_*`
-
-### Krok 4: Edge cases
-8. Draft expiry check v handleru
-9. Ověření chatId ownership
-10. Zpětný krok (bk_back) — vrátí na předchozí krok
-
----
-
-## 10. Odhad náročnosti
-
-- **2 nové soubory** (~200 řádků celkem)
-- **5 existujících souborů k úpravě** (celkem ~50 řádků změn)
-- **0 nových DB tabulek** (booking_drafts + slot_locks už existují)
-- **0 migrace** — vše využívá existující schema
-
----
-
-## 11. Metriky úspěchu
-
-- **Claude API volání na booking:** z ~8-12 (celý flow přes AI) → na ~2-4 (jen úvodní konverzace)
-- **Úspora kreditů:** ~70% na booking flow
-- **UX:** Rychlejší odezva (tlačítka = okamžitě, bez čekání na AI response)
-- **Reliability:** Méně šancí na AI hallucination při bookingu (strukturovaná data místo free-text)
+1. **Implementovat fáze A/B/C?** Nebo je aktuální stav dostatečný?
+2. **Pokud ANO — které fáze?** (doporučeno: A + C)
+3. **CONTEXT_SIZE:** snížit z 20 na 12? (doporučeno: ano)
+4. **MAX_TOKENS:** snížit z 1024 na 768? (doporučeno: volitelně)

@@ -13,6 +13,7 @@ import {
   getGirlServices,
   getGirlScheduleForToday,
   getGirlVideos,
+  getGirlWeeklySchedule,
   wasGirlSlugRemoved,
   type ServiceRow,
 } from '@/lib/queries';
@@ -171,7 +172,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
     getCurrentUser().catch(() => null),
   ]);
 
-  const [girl, photos, reviews, reviewStats, plans, allServices, girlServiceIds, todaySchedule, videos] = await Promise.all([
+  const [girl, photos, reviews, reviewStats, plans, allServices, girlServiceIds, todaySchedule, videos, weekSchedule] = await Promise.all([
     Promise.resolve(girlRaw),
     girlRaw ? getPhotosForGirl(Number(girlRaw.id)).catch(() => []) : Promise.resolve([]),
     girlRaw ? getReviewsForGirl(Number(girlRaw.id), 6).catch(() => []) : Promise.resolve([]),
@@ -181,6 +182,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
     girlRaw ? getGirlServices(Number(girlRaw.id)).catch(() => [] as number[]) : Promise.resolve([] as number[]),
     girlRaw ? getGirlScheduleForToday(Number(girlRaw.id)).catch(() => ({ shiftFrom: null, shiftTo: null, status: 'off' as const, scheduleLocation: null, scheduleLocationSlug: null, scheduleAddress: null })) : Promise.resolve({ shiftFrom: null, shiftTo: null, status: 'off' as const, scheduleLocation: null, scheduleLocationSlug: null, scheduleAddress: null }),
     girlRaw ? getGirlVideos(Number(girlRaw.id)).catch(() => []) : Promise.resolve([]),
+    girlRaw ? getGirlWeeklySchedule(Number(girlRaw.id)).catch(() => []) : Promise.resolve([]),
   ]);
   // Only show services the girl actually offers (basic auto-included + extras she checked)
   const services = allServices.filter((s) => girlServiceIds.includes(Number(s.id)));
@@ -418,6 +420,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
               })()}
               videos={videos.filter((v) => v.vimeo_id).map((v) => ({ id: v.id, vimeo_id: v.vimeo_id, url: v.url }))}
               girlType={String((girl as unknown as Record<string, unknown>).girl_type ?? 'apartment')}
+              weekSchedule={weekSchedule}
             />
             <ProfilDetails
               girl={girlTyped}
@@ -454,6 +457,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
                 const val = g[key] ?? g.subtitle_en ?? null;
                 return val ? String(val) : null;
               })()}
+              weekSchedule={weekSchedule}
             />
             <div className="profile-right-extra">
               <ProfilReviews

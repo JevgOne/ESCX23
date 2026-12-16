@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LovelyGirls Halloween — Bold Decorations</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: #0e0a0d;
+  color: #faf5f8;
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color:inherit; text-decoration:none; }
+
+/* ===== ANIMATIONS ===== */
+@keyframes bat1 {
+  0%   { transform: translate(0,0) rotate(0deg); }
+  25%  { transform: translate(-200px,-60px) rotate(-10deg); }
+  50%  { transform: translate(-500px,-20px) rotate(8deg); }
+  75%  { transform: translate(-800px,-80px) rotate(-5deg); }
+  100% { transform: translate(-1200px,30px) rotate(0deg); }
+}
+@keyframes bat2 {
+  0%   { transform: translate(0,0) scaleX(-1); }
+  25%  { transform: translate(200px,-50px) scaleX(-1) rotate(8deg); }
+  50%  { transform: translate(500px,-10px) scaleX(-1) rotate(-5deg); }
+  100% { transform: translate(1100px,-40px) scaleX(-1); }
+}
+@keyframes swing { 0%,100%{transform:rotate(0deg)}50%{transform:rotate(5deg)} }
+@keyframes flicker { 0%,100%{opacity:0.4}50%{opacity:0.6} }
+@keyframes fog-move { 0%,100%{transform:translateX(0)}50%{transform:translateX(15px)} }
+@keyframes glow-pulse { 0%,100%{box-shadow:0 0 8px rgba(242,125,141,0.3)}50%{box-shadow:0 0 20px rgba(242,125,141,0.5)} }
+
+.bat { position:fixed; pointer-events:none; z-index:9999; }
+.bat-1 { top:10%; right:0; font-size:36px; opacity:0.3; animation:bat1 28s linear infinite; }
+.bat-2 { top:40%; right:5%; font-size:28px; opacity:0.25; animation:bat1 22s linear infinite 6s; }
+.bat-3 { top:65%; left:0; font-size:30px; opacity:0.25; animation:bat2 25s linear infinite 3s; }
+.bat-4 { top:85%; right:2%; font-size:22px; opacity:0.2; animation:bat1 30s linear infinite 10s; }
+
+/* FIXED COBWEBS - BIG & VISIBLE */
+.cobweb-fixed { position:fixed; z-index:9998; pointer-events:none; }
+
+.container { max-width:1200px; margin:0 auto; padding:0 24px; }
+
+/* ===== HALLOWEEN TOP BANNER ===== */
+.hw-banner {
+  background: linear-gradient(90deg,
+    #0e0a0d,
+    rgba(217,69,112,0.2) 20%,
+    rgba(242,125,141,0.15) 50%,
+    rgba(217,69,112,0.2) 80%,
+    #0e0a0d
+  );
+  border-bottom: 1px solid rgba(242,125,141,0.2);
+  padding: 12px 24px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f27d8d;
+  letter-spacing: 1px;
+}
+
+/* ===== HEADER ===== */
+.header { padding:18px 0; border-bottom:1px solid rgba(255,255,255,0.05); position:relative; }
+.header-inner { display:flex; align-items:center; justify-content:space-between; }
+.logo-wrap { display:flex; align-items:center; gap:10px; }
+.logo-icon { font-size:24px; }
+.logo-name { font-family:'Playfair Display',serif; font-size:20px; font-weight:700; color:#f27d8d; }
+.logo-sub { font-size:9px; letter-spacing:3px; text-transform:uppercase; color:#756270; }
+.nav { display:flex; gap:28px; font-size:14px; }
+.nav a { color:#a99ba5; }
+.lang-btn { display:flex; align-items:center; gap:6px; padding:6px 14px; border:1px solid rgba(255,255,255,0.08); border-radius:8px; font-size:13px; color:#a99ba5; }
+
+/* SPIDER - big, visible */
+.hw-spider {
+  position:absolute; top:100%; right:20%;
+  width:1px; height:90px;
+  background:linear-gradient(to bottom, rgba(255,255,255,0.3), rgba(255,255,255,0.05));
+  z-index:50;
+  animation:swing 4s ease-in-out infinite;
+  transform-origin:top center;
+}
+.hw-spider::after {
+  content:'🕷️'; position:absolute; bottom:-6px; left:-12px;
+  font-size:24px; opacity:0.5;
+}
+
+/* ===== HERO ===== */
+.hero { padding:80px 0 50px; text-align:center; position:relative; overflow:visible; }
+.hero-eyebrow {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 20px; border:1px solid rgba(242,125,141,0.15);
+  border-radius:999px; font-size:11px; color:#a99ba5;
+  letter-spacing:3px; text-transform:uppercase; margin-bottom:28px;
+}
+.hero-eyebrow .dot { width:6px;height:6px;border-radius:50%;background:#22c55e; }
+.hero h1 { font-family:'Playfair Display',serif; font-size:58px; line-height:1.15; margin-bottom:20px; font-weight:400; }
+.hero h1 em { font-style:italic; color:#f27d8d; }
+.hero-sub { color:#756270; font-size:15px; margin-bottom:32px; max-width:500px; margin-left:auto; margin-right:auto; line-height:1.6; }
+.hero-cta { display:flex; gap:14px; justify-content:center; margin-bottom:36px; }
+.btn-pink { padding:14px 32px; background:linear-gradient(135deg,#d94570,#9a1d51); border-radius:12px; font-size:14px; font-weight:600; color:#faf5f8; }
+.btn-outline { padding:14px 32px; border:1px solid rgba(255,255,255,0.12); border-radius:12px; font-size:14px; color:#faf5f8; }
+.hero-stats { display:flex; gap:0; justify-content:center; align-items:center; font-size:13px; color:#756270; }
+.hero-stat { padding:0 20px; }
+.hero-stat .num { font-weight:700; color:#f27d8d; font-size:16px; margin-right:4px; }
+.hero-stat-div { width:1px; height:20px; background:rgba(255,255,255,0.08); }
+
+/* Hero halloween - VISIBLE */
+.hw-hero-deco {
+  position:absolute; bottom:0; left:0; right:0;
+  display:flex; justify-content:space-between; align-items:flex-end;
+  padding:0 40px; pointer-events:none;
+}
+.hw-hero-side { font-size:40px; opacity:0.3; }
+.hw-hero-candle { font-size:32px; animation:flicker 2.5s ease-in-out infinite; }
+
+/* ===== SECTIONS ===== */
+.section { padding:48px 0; }
+.section-head { text-align:center; margin-bottom:36px; }
+.section-eyebrow { font-size:11px; letter-spacing:3px; text-transform:uppercase; color:#f27d8d; margin-bottom:12px; }
+.section-eyebrow::before { content:'—'; color:rgba(242,125,141,0.4); margin-right:4px; }
+.section-h2 { font-family:'Playfair Display',serif; font-size:34px; margin-bottom:10px; font-weight:400; }
+.section-sub { color:#756270; font-size:14px; }
+
+/* HALLOWEEN DIVIDERS - with icons */
+.hw-div { display:flex; align-items:center; justify-content:center; padding:12px 0; gap:16px; }
+.hw-div .l { flex:1; max-width:250px; height:1px; background:linear-gradient(90deg,transparent,rgba(242,125,141,0.15),transparent); }
+.hw-div .i { font-size:24px; opacity:0.35; }
+
+/* ===== TELEGRAM PROMO ===== */
+.tg-promo {
+  margin:8px 0; padding:12px 24px;
+  background:linear-gradient(135deg,rgba(42,171,238,0.08),rgba(42,171,238,0.04));
+  border:1px solid rgba(42,171,238,0.12); border-radius:12px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  font-size:14px; color:#a99ba5;
+}
+.tg-promo .td { width:8px;height:8px;border-radius:50%;background:#2AABEE; }
+
+/* ===== FEATURED NEW ===== */
+.featured-new {
+  margin:32px auto; max-width:600px;
+  background:rgba(28,20,32,0.6); border:1px solid rgba(255,255,255,0.05);
+  border-radius:16px; padding:24px;
+  display:flex; gap:20px; align-items:center;
+  position:relative; overflow:hidden;
+}
+.featured-label { position:absolute; top:12px; left:16px; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#f27d8d; font-weight:600; }
+.featured-photo { width:100px; height:130px; border-radius:10px; overflow:hidden; flex-shrink:0; margin-top:12px; position:relative; }
+.featured-photo img { width:100%;height:100%;object-fit:cover; }
+.featured-badge { position:absolute; top:6px; right:-4px; background:#f27d8d; color:#fff; font-size:9px; font-weight:700; padding:2px 8px; border-radius:4px; }
+.featured-info h3 { font-family:'Playfair Display',serif; font-size:22px; margin-bottom:4px; }
+.featured-meta { font-size:13px; color:#756270; margin-bottom:6px; }
+.featured-desc { font-size:13px; color:#a99ba5; margin-bottom:8px; }
+.featured-link { font-size:13px; color:#f27d8d; font-weight:600; }
+/* Halloween on featured card */
+.featured-new .hw-deco {
+  position:absolute; bottom:8px; right:16px;
+  font-size:20px; opacity:0.2;
+}
+
+/* ===== GIRLS GRID ===== */
+.girls-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.girl-card {
+  background:#1c1420; border:1px solid rgba(255,255,255,0.05);
+  border-radius:14px; overflow:hidden; position:relative;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.girl-card:hover { border-color:rgba(242,125,141,0.3); transform:translateY(-2px); box-shadow:0 8px 25px rgba(154,29,81,0.15); }
+.girl-photo { position:relative; aspect-ratio:3/4; overflow:hidden; background:#251828; }
+.girl-photo img { width:100%;height:100%;object-fit:cover;display:block; }
+.g-badge { position:absolute; top:10px; left:10px; padding:4px 10px; border-radius:6px; font-size:10px; font-weight:700; letter-spacing:0.5px; z-index:5; }
+.g-badge.top-rev { background:rgba(16,185,129,0.22); color:#34d399; border:1px solid rgba(16,185,129,0.25); }
+.g-badge.new { background:#f27d8d; color:#fff; }
+.g-badge.top { background:rgba(245,158,11,0.2); color:#f59e0b; border:1px solid rgba(245,158,11,0.25); }
+.g-media { position:absolute; top:10px; right:10px; display:flex; gap:4px; z-index:5; }
+.g-media span { background:rgba(0,0,0,0.55); backdrop-filter:blur(8px); font-size:11px; font-weight:600; padding:4px 8px; border-radius:8px; display:flex; align-items:center; gap:3px; border:1px solid rgba(255,255,255,0.08); }
+.g-time { position:absolute; bottom:10px; left:10px; padding:5px 12px; background:rgba(10,8,10,0.7); backdrop-filter:blur(8px); border-radius:8px; font-size:12px; font-weight:500; z-index:5; display:flex; align-items:center; gap:6px; }
+.g-time .td { width:6px;height:6px;border-radius:50%;background:#22c55e; }
+.g-info { padding:12px 14px; }
+.g-name { font-size:15px; font-weight:600; display:flex; align-items:center; gap:7px; margin-bottom:2px; }
+.g-name .dot { width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0; }
+.g-loc { font-size:12px; color:#756270; margin-top:2px; }
+.g-bottom { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+.g-langs { font-size:13px; display:flex; gap:3px; }
+.g-rating { font-size:12px; color:#a99ba5; }
+.g-rating .star { color:#d4af37; }
+
+/* HALLOWEEN ON CARDS - VISIBLE */
+.hw-web { position:absolute; z-index:6; pointer-events:none; }
+.hw-fog {
+  position:absolute; bottom:0; left:0; right:0; height:130px;
+  background:linear-gradient(to top,
+    rgba(14,10,13,0.6) 0%,
+    rgba(28,20,32,0.3) 30%,
+    rgba(154,29,81,0.08) 60%,
+    transparent 100%
+  );
+  z-index:3; pointer-events:none;
+  animation:fog-move 8s ease-in-out infinite;
+}
+/* Glowing particles in fog */
+.hw-glow {
+  position:absolute; width:4px; height:4px; border-radius:50%;
+  background:rgba(242,125,141,0.6);
+  box-shadow:0 0 8px rgba(242,125,141,0.4), 0 0 16px rgba(242,125,141,0.2);
+  z-index:4; pointer-events:none;
+  animation:glow-pulse 3s ease-in-out infinite;
+}
+/* Card Halloween border glow on hover */
+.girl-card::after {
+  content:'';
+  position:absolute; inset:-1px;
+  border-radius:14px;
+  border:1px solid transparent;
+  transition:border-color 0.3s;
+  pointer-events:none; z-index:10;
+}
+.girl-card:hover::after {
+  border-color:rgba(242,125,141,0.2);
+  box-shadow:0 0 20px rgba(154,29,81,0.1);
+}
+
+.show-all { text-align:center; margin-top:32px; }
+.show-all a { display:inline-block; padding:12px 28px; border:1px solid rgba(242,125,141,0.15); border-radius:12px; color:#f27d8d; font-size:14px; font-weight:500; }
+
+/* ===== ACTIVITY FEED ===== */
+.feed { max-width:620px; margin:0 auto; display:flex; flex-direction:column; gap:8px; }
+.feed-item { display:flex; align-items:center; gap:12px; padding:14px 18px; background:#1c1420; border:1px solid rgba(255,255,255,0.04); border-radius:12px; font-size:13px; }
+.feed-avatar { width:36px;height:36px;border-radius:50%;background:#251828;overflow:hidden;flex-shrink:0;border:2px solid rgba(242,125,141,0.15); }
+.feed-avatar img { width:100%;height:100%;object-fit:cover; }
+.feed-icon { font-size:16px; flex-shrink:0; }
+.feed-text { flex:1; color:#a99ba5; }
+.feed-text strong { color:#faf5f8; }
+.feed-time { font-size:12px; color:#756270; white-space:nowrap; }
+
+/* ===== TRUST ROW ===== */
+.trust-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.trust-card { text-align:center; padding:20px 16px; background:#1c1420; border:1px solid rgba(255,255,255,0.04); border-radius:14px; font-size:13px; color:#756270; }
+
+/* ===== REVIEWS ===== */
+.reviews-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; max-width:800px; margin:0 auto; }
+.review-card { background:#1c1420; border:1px solid rgba(255,255,255,0.04); border-radius:14px; padding:20px; position:relative; overflow:hidden; }
+.review-top { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.review-avatar { width:36px;height:36px;border-radius:50%;background:#251828;overflow:hidden;flex-shrink:0; }
+.review-avatar img { width:100%;height:100%;object-fit:cover; }
+.review-meta { flex:1; }
+.review-name { font-size:14px; font-weight:600; }
+.review-by { font-size:11px; color:#756270; }
+.review-stars { color:#f27d8d; font-size:13px; letter-spacing:1px; }
+.review-text { font-size:13px; color:#a99ba5; line-height:1.5; }
+/* Halloween on reviews - visible cobweb */
+.review-card .hw-rv {
+  position:absolute; top:0; right:0; pointer-events:none;
+}
+
+/* ===== FOOTER ===== */
+.footer { padding:32px 0; border-top:1px solid rgba(255,255,255,0.04); text-align:center; font-size:12px; color:#756270; position:relative; }
+.footer-hw { margin-top:16px; font-size:22px; letter-spacing:16px; opacity:0.2; }
+
+@media (max-width:768px) {
+  .girls-grid { grid-template-columns:repeat(2,1fr); }
+  .reviews-grid { grid-template-columns:1fr; }
+  .trust-row { grid-template-columns:repeat(2,1fr); }
+  .hero h1 { font-size:34px; }
+  .nav,.lang-btn { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== BIG CORNER COBWEBS (opacity 0.3!) ===== -->
+<svg class="cobweb-fixed" style="top:0;left:0;width:280px;height:280px;opacity:0.3;" viewBox="0 0 280 280">
+  <path d="M0,0 Q140,35 280,0" stroke="#f27d8d" fill="none" stroke-width="1.5"/>
+  <path d="M0,0 Q35,140 0,280" stroke="#f27d8d" fill="none" stroke-width="1.5"/>
+  <path d="M0,0 L280,280" stroke="#f27d8d" fill="none" stroke-width="0.8"/>
+  <path d="M0,0 L210,40" stroke="#f27d8d" fill="none" stroke-width="0.7"/>
+  <path d="M0,0 L40,210" stroke="#f27d8d" fill="none" stroke-width="0.7"/>
+  <path d="M0,0 L250,100" stroke="#f27d8d" fill="none" stroke-width="0.5"/>
+  <path d="M0,0 L100,250" stroke="#f27d8d" fill="none" stroke-width="0.5"/>
+  <path d="M210,40 Q120,65 40,210" stroke="#f27d8d" fill="none" stroke-width="0.6" opacity="0.7"/>
+  <path d="M250,100 Q140,115 100,250" stroke="#f27d8d" fill="none" stroke-width="0.5" opacity="0.5"/>
+  <path d="M140,18 Q75,45 18,140" stroke="#f27d8d" fill="none" stroke-width="0.5" opacity="0.6"/>
+  <path d="M70,9 Q35,25 9,70" stroke="#f27d8d" fill="none" stroke-width="0.5" opacity="0.6"/>
+  <!-- Extra detail -->
+  <path d="M175,28 Q100,50 28,175" stroke="#f27d8d" fill="none" stroke-width="0.35" opacity="0.4"/>
+</svg>
+<svg class="cobweb-fixed" style="top:0;right:0;width:280px;height:280px;opacity:0.3;transform:scaleX(-1);" viewBox="0 0 280 280">
+  <path d="M0,0 Q140,35 280,0" stroke="#f27d8d" fill="none" stroke-width="1.5"/>
+  <path d="M0,0 Q35,140 0,280" stroke="#f27d8d" fill="none" stroke-width="1.5"/>
+  <path d="M0,0 L280,280" stroke="#f27d8d" fill="none" stroke-width="0.8"/>
+  <path d="M0,0 L210,40" stroke="#f27d8d" fill="none" stroke-width="0.7"/>
+  <path d="M0,0 L40,210" stroke="#f27d8d" fill="none" stroke-width="0.7"/>
+  <path d="M210,40 Q120,65 40,210" stroke="#f27d8d" fill="none" stroke-width="0.6" opacity="0.7"/>
+  <path d="M140,18 Q75,45 18,140" stroke="#f27d8d" fill="none" stroke-width="0.5" opacity="0.6"/>
+  <path d="M70,9 Q35,25 9,70" stroke="#f27d8d" fill="none" stroke-width="0.5" opacity="0.6"/>
+</svg>
+
+<!-- ===== BATS - bigger, more visible ===== -->
+<div class="bat bat-1">🦇</div>
+<div class="bat bat-2">🦇</div>
+<div class="bat bat-3">🦇</div>
+<div class="bat bat-4">🦇</div>
+
+<!-- ============================================= -->
+<!-- HALLOWEEN BANNER -->
+<!-- ============================================= -->
+<div class="hw-banner">🎃 Halloween Week — trick or treat with our companions 🎃</div>
+
+<!-- ============================================= -->
+<!-- HEADER -->
+<!-- ============================================= -->
+<header class="header">
+  <div class="container header-inner">
+    <div class="logo-wrap">
+      <div class="logo-icon">🌹</div>
+      <div><div class="logo-name">LovelyGirls</div><div class="logo-sub">Prague · Private</div></div>
+    </div>
+    <nav class="nav"><a>Home</a><a>Girls</a><a>Pricing</a><a>Schedule</a><a>Discounts</a><a>FAQ</a></nav>
+    <div class="lang-btn">🇬🇧 EN ▾</div>
+  </div>
+  <div class="hw-spider"></div>
+</header>
+
+<!-- ============================================= -->
+<!-- HERO -->
+<!-- ============================================= -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-eyebrow"><span class="dot"></span>Discreet · Verified · Private</div>
+    <h1>Prague Escort<br><em>Verified private<br>companions</em></h1>
+    <p class="hero-sub">Three private apartments in Prague 2, 3 and 5. Verified profiles, from 2,000 CZK. No registration.</p>
+    <div class="hero-cta">
+      <a class="btn-pink">View companions → →</a>
+      <a class="btn-outline">Online today →</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><span class="num">11</span> companions</div>
+      <div class="hero-stat-div"></div>
+      <div class="hero-stat"><span class="num">2</span> online now</div>
+      <div class="hero-stat-div"></div>
+      <div class="hero-stat"><span class="num">★ 4.8</span> 102 reviews</div>
+    </div>
+  </div>
+  <div class="hw-hero-deco">
+    <div><span class="hw-hero-side">🎃</span> <span class="hw-hero-candle">🕯️</span></div>
+    <div><span class="hw-hero-candle">🕯️</span> <span class="hw-hero-side" style="transform:scaleX(-1)">🎃</span></div>
+  </div>
+</section>
+
+<!-- ============================================= -->
+<!-- TELEGRAM PROMO -->
+<!-- ============================================= -->
+<div class="container"><div class="tg-promo"><span class="td"></span>Coming soon: Book via Telegram and get 200 CZK discount!</div></div>
+
+<!-- ============================================= -->
+<!-- FEATURED NEW -->
+<!-- ============================================= -->
+<div class="container">
+  <div class="featured-new">
+    <div class="featured-label">+ New on site</div>
+    <div class="featured-photo">
+      <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=200&h=260&fit=crop&crop=face" alt="">
+      <span class="featured-badge">NEW</span>
+    </div>
+    <div class="featured-info">
+      <h3>Ema</h3>
+      <div class="featured-meta">20 y/o · 165 cm · 55 kg · Bust 2</div>
+      <div class="featured-desc">Meet our newest companion</div>
+      <div class="featured-link">Open profile →</div>
+    </div>
+    <div class="hw-deco">🎃</div>
+  </div>
+</div>
+
+<!-- DIVIDER -->
+<div class="hw-div"><span class="l"></span><span class="i">🎃</span><span class="l"></span></div>
+
+<!-- ============================================= -->
+<!-- GIRLS GRID -->
+<!-- ============================================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-eyebrow">Today at the apartment</div>
+      <h2 class="section-h2">Our companions</h2>
+      <p class="section-sub">Pick one and message us. Every profile is personally verified.</p>
+    </div>
+    <div class="girls-grid">
+
+      <!-- Card 1 -->
+      <a class="girl-card">
+        <div class="girl-photo">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=400&fit=crop&crop=face" alt="">
+          <div class="g-media"><span>▶ 1</span><span>📷 6</span></div>
+          <div class="g-time"><span class="td"></span>Today 10:00 — 16:00</div>
+          <!-- BIG cobweb -->
+          <svg class="hw-web" style="top:0;left:0;" width="90" height="90" viewBox="0 0 90 90">
+            <path d="M0,0 Q45,12 90,0" stroke="rgba(255,255,255,0.6)" fill="none" stroke-width="1"/>
+            <path d="M0,0 Q12,45 0,90" stroke="rgba(255,255,255,0.6)" fill="none" stroke-width="1"/>
+            <path d="M0,0 L90,90" stroke="rgba(255,255,255,0.4)" fill="none" stroke-width="0.6"/>
+            <path d="M0,0 L68,14" stroke="rgba(255,255,255,0.4)" fill="none" stroke-width="0.5"/>
+            <path d="M0,0 L14,68" stroke="rgba(255,255,255,0.4)" fill="none" stroke-width="0.5"/>
+            <path d="M68,14 Q38,28 14,68" stroke="rgba(255,255,255,0.3)" fill="none" stroke-width="0.5"/>
+            <path d="M45,6 Q22,16 6,45" stroke="rgba(255,255,255,0.25)" fill="none" stroke-width="0.4"/>
+          </svg>
+          <div class="hw-fog"></div>
+          <div class="hw-glow" style="bottom:35%;left:25%;animation-delay:0s;"></div>
+          <div class="hw-glow" style="bottom:45%;right:30%;animation-delay:1.5s;"></div>
+        </div>
+        <div class="g-info">
+          <div class="g-name"><span class="dot"></span>Katy</div>
+          <div class="g-loc">📍 Prague 2</div>
+          <div class="g-bottom"><div class="g-langs">🇨🇿 🇬🇧 🇷🇺</div><div class="g-rating"><span class="star">★</span> 4.9 · 18</div></div>
+        </div>
+      </a>
+
+      <!-- Card 2 -->
+      <a class="girl-card">
+        <div class="girl-photo">
+          <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=300&h=400&fit=crop&crop=face" alt="">
+          <span class="g-badge top-rev">TOP REVIEWS</span>
+          <div class="g-media"><span>▶ 2</span><span>📷 12</span></div>
+          <div class="g-time"><span class="td"></span>Today 10:00 — 16:00</div>
+          <!-- Spider thread -->
+          <div style="position:absolute;top:0;left:42%;width:1px;height:65px;background:linear-gradient(to bottom,rgba(255,255,255,0.35),rgba(255,255,255,0.05));z-index:6;pointer-events:none;"></div>
+          <div style="position:absolute;top:62px;left:calc(42% - 10px);font-size:20px;opacity:0.45;z-index:6;pointer-events:none;">🕷️</div>
+          <div class="hw-fog"></div>
+          <div class="hw-glow" style="bottom:40%;left:40%;animation-delay:0.8s;"></div>
+        </div>
+        <div class="g-info">
+          <div class="g-name"><span class="dot"></span>Nika</div>
+          <div class="g-loc">📍 Prague 3</div>
+          <div class="g-bottom"><div class="g-langs">🇨🇿 🇬🇧</div><div class="g-rating"><span class="star">★</span> 5.0 · 24</div></div>
+        </div>
+      </a>
+
+      <!-- Card 3 -->
+      <a class="girl-card">
+        <div class="girl-photo">
+          <img src="https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=300&h=400&fit=crop&crop=face" alt="">
+          <span class="g-badge new">NEW</span>
+          <div class="g-media"><span>📷 8</span></div>
+          <div class="g-time"><span class="td"></span>Today 14:00 — 22:00</div>
+          <svg class="hw-web" style="top:0;left:0;" width="70" height="70" viewBox="0 0 70 70">
+            <path d="M0,0 Q35,9 70,0" stroke="rgba(255,255,255,0.55)" fill="none" stroke-width="0.9"/>
+            <path d="M0,0 Q9,35 0,70" stroke="rgba(255,255,255,0.55)" fill="none" stroke-width="0.9"/>
+            <path d="M0,0 L70,70" stroke="rgba(255,255,255,0.35)" fill="none" stroke-width="0.5"/>
+            <path d="M52,10 Q30,22 10,52" stroke="rgba(255,255,255,0.25)" fill="none" stroke-width="0.4"/>
+          </svg>
+          <div class="hw-fog"></div>
+          <div class="hw-glow" style="bottom:50%;right:20%;animation-delay:2s;"></div>
+        </div>
+        <div class="g-info">
+          <div class="g-name"><span class="dot"></span>Ema</div>
+          <div class="g-loc">📍 Prague 5</div>
+          <div class="g-bottom"><div class="g-langs">🇨🇿 🇬🇧 🇩🇪</div><div class="g-rating"><span class="star">★</span> 4.7 · 6</div></div>
+        </div>
+      </a>
+
+      <!-- Card 4 -->
+      <a class="girl-card">
+        <div class="girl-photo">
+          <img src="https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=300&h=400&fit=crop&crop=face" alt="">
+          <div class="g-media"><span>▶ 1</span><span>📷 10</span></div>
+          <div class="g-time" style="color:#a99ba5;"><span class="td" style="background:#756270;"></span>Later 18:00</div>
+          <svg class="hw-web" style="top:0;left:0;" width="80" height="80" viewBox="0 0 80 80">
+            <path d="M0,0 Q40,10 80,0" stroke="rgba(255,255,255,0.5)" fill="none" stroke-width="0.9"/>
+            <path d="M0,0 Q10,40 0,80" stroke="rgba(255,255,255,0.5)" fill="none" stroke-width="0.9"/>
+            <path d="M0,0 L80,80" stroke="rgba(255,255,255,0.35)" fill="none" stroke-width="0.5"/>
+            <path d="M0,0 L60,12" stroke="rgba(255,255,255,0.35)" fill="none" stroke-width="0.5"/>
+            <path d="M0,0 L12,60" stroke="rgba(255,255,255,0.35)" fill="none" stroke-width="0.5"/>
+            <path d="M60,12 Q34,24 12,60" stroke="rgba(255,255,255,0.25)" fill="none" stroke-width="0.4"/>
+          </svg>
+          <div class="hw-fog"></div>
+        </div>
+        <div class="g-info">
+          <div class="g-name"><span class="dot" style="background:#756270;"></span>Nina</div>
+          <div class="g-loc">📍 Prague 2</div>
+          <div class="g-bottom"><div class="g-langs">🇺🇦 🇬🇧</div><div class="g-rating"><span class="star">★</span> 4.8 · 15</div></div>
+        </div>
+      </a>
+
+    </div>
+    <div class="show-all"><a>Show all 11 companions →</a></div>
+  </div>
+</section>
+
+<div class="hw-div"><span class="l"></span><span class="i">🕸️</span><span class="l"></span></div>
+
+<!-- ============================================= -->
+<!-- ACTIVITY FEED -->
+<!-- ============================================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-eyebrow">Latest updates</div>
+      <h2 class="section-h2">What's new</h2>
+      <p class="section-sub">Recent activity from our companions</p>
+    </div>
+    <div class="feed">
+      <div class="feed-item"><div class="feed-avatar"><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=72&h=72&fit=crop&crop=face"></div><div class="feed-icon">⭐</div><div class="feed-text"><strong>Viktoria</strong> received a 5★ review</div><div class="feed-time">2 weeks ago</div></div>
+      <div class="feed-item"><div class="feed-avatar"><img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=72&h=72&fit=crop&crop=face"></div><div class="feed-icon">📸</div><div class="feed-text"><strong>Ema</strong> added 5 new photos</div><div class="feed-time">3 weeks ago</div></div>
+      <div class="feed-item"><div class="feed-avatar"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=72&h=72&fit=crop&crop=face"></div><div class="feed-icon">⭐</div><div class="feed-text"><strong>Nika</strong> received a 5★ review</div><div class="feed-time">3 weeks ago</div></div>
+    </div>
+    <div class="show-all"><a>Show all →</a></div>
+  </div>
+</section>
+
+<div class="hw-div"><span class="l"></span><span class="i">🦇</span><span class="l"></span></div>
+
+<!-- ============================================= -->
+<!-- TRUST ROW -->
+<!-- ============================================= -->
+<section class="section">
+  <div class="container">
+    <div class="trust-row">
+      <div class="trust-card">Current photos for every companion</div>
+      <div class="trust-card">We respond within 5 minutes on WhatsApp</div>
+      <div class="trust-card">Private apartment, no registration</div>
+      <div class="trust-card">Discounts and perks for regulars</div>
+    </div>
+  </div>
+</section>
+
+<div class="hw-div"><span class="l"></span><span class="i">🕯️</span><span class="l"></span></div>
+
+<!-- ============================================= -->
+<!-- REVIEWS -->
+<!-- ============================================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-eyebrow">Client voices</div>
+      <h2 class="section-h2">Verified reviews</h2>
+      <p class="section-sub">Real experiences from real clients</p>
+    </div>
+    <div class="reviews-grid">
+      <div class="review-card">
+        <svg class="hw-rv" width="55" height="55" viewBox="0 0 55 55"><path d="M55,0 Q28,7 55,55" stroke="#f27d8d" fill="none" stroke-width="0.8" opacity="0.25"/><path d="M55,0 Q42,28 55,55" stroke="#f27d8d" fill="none" stroke-width="0.5" opacity="0.2"/><path d="M55,0 L0,55" stroke="#f27d8d" fill="none" stroke-width="0.3" opacity="0.15"/></svg>
+        <div class="review-top"><div class="review-avatar"><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=72&h=72&fit=crop&crop=face"></div><div class="review-meta"><div class="review-name">Viktoria</div><div class="review-by">by <strong>guy from belgium</strong> · 2w</div></div><div class="review-stars">★★★★★</div></div>
+        <div class="review-text">Viktoria is amazing... Such a lovely lady...</div>
+      </div>
+      <div class="review-card">
+        <div class="review-top"><div class="review-avatar"><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=72&h=72&fit=crop&crop=face"></div><div class="review-meta"><div class="review-name">Viktoria</div><div class="review-by">by <strong>tomaz</strong> · 2w</div></div><div class="review-stars">★★★★★</div></div>
+        <div class="review-text">Made my evening unforgettable. Will definitely come back.</div>
+      </div>
+      <div class="review-card">
+        <svg class="hw-rv" width="55" height="55" viewBox="0 0 55 55"><path d="M55,0 Q28,7 55,55" stroke="#f27d8d" fill="none" stroke-width="0.8" opacity="0.25"/></svg>
+        <div class="review-top"><div class="review-avatar"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=72&h=72&fit=crop&crop=face"></div><div class="review-meta"><div class="review-name">Nika</div><div class="review-by">by <strong>sebastian</strong> · 3w</div></div><div class="review-stars">★★★★★</div></div>
+        <div class="review-text">She is an amazing woman with a beautiful body.</div>
+      </div>
+      <div class="review-card">
+        <div class="review-top"><div class="review-avatar"><img src="https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=72&h=72&fit=crop&crop=face"></div><div class="review-meta"><div class="review-name">Nina</div><div class="review-by">by <strong>milan</strong> · 4w</div></div><div class="review-stars">★★★★★</div></div>
+        <div class="review-text">Empatická, milá a sexy. Rozhodně zopakuji!</div>
+      </div>
+    </div>
+    <div class="show-all"><a>All reviews →</a></div>
+  </div>
+</section>
+
+<!-- ============================================= -->
+<!-- FOOTER -->
+<!-- ============================================= -->
+<footer class="footer">
+  <div class="container">
+    <p><span style="color:#f27d8d;font-family:'Playfair Display',serif;font-size:15px;">LovelyGirls</span> · Praha</p>
+    <p style="margin-top:4px;">© 2026 LovelyGirls Praha. 18+</p>
+    <div class="footer-hw">🎃 🕸️ 🦇 🕯️ 🕷️</div>
+  </div>
+</footer>
+
+</body>
+</html>

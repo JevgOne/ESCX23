@@ -1,0 +1,58 @@
+{
+  "timestamp": "2026-09-28T07:02:16.406Z",
+  "profileUrl": "https://www.lovelygirls.cz/profile/victoria",
+  "ageGateStillVisible": false,
+  "contactBarFound": true,
+  "contactBarVisible": true,
+  "contactBarDetail": {
+    "tag": "NAV",
+    "className": "mobile-bottom-bar",
+    "text": "Call WhatsApp Telegram Branches",
+    "position": "fixed",
+    "display": "grid",
+    "visibility": "visible",
+    "opacity": "1",
+    "zIndex": "70",
+    "rect": {
+      "x": 8,
+      "y": 766,
+      "width": 374,
+      "height": 71
+    }
+  },
+  "allFixedElements": [
+    {
+      "tag": "HEADER",
+      "className": "header",
+      "text": "LovelyGirls Home Girls Pricing Schedule Discounts FAQ 🇬🇧 EN",
+      "position": "sticky",
+      "display": "block",
+      "visibility": "visible",
+      "opacity": "1",
+      "zIndex": "50",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 65
+      }
+    },
+    {
+      "tag": "NAV",
+      "className": "mobile-bottom-bar",
+      "text": "Call WhatsApp Telegram Branches",
+      "position": "fixed",
+      "display": "grid",
+      "visibility": "visible",
+      "opacity": "1",
+      "zIndex": "70",
+      "rect": {
+        "x": 8,
+        "y": 766,
+        "width": 374,
+        "height": 71
+      }
+    }
+  ],
+  "result": "PASS — sticky contact bar viditelný na profilu dívky (mobile)"
+}

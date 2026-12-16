@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LovelyGirls — Halloween Theme</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: #0e0a0d;
+  color: #faf5f8;
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* ===== ANIMATED BATS ===== */
+@keyframes bat1 {
+  0% { transform: translate(0,0) rotate(0deg); }
+  25% { transform: translate(-120px,-40px) rotate(-8deg); }
+  50% { transform: translate(-280px,-10px) rotate(5deg); }
+  75% { transform: translate(-400px,-60px) rotate(-3deg); }
+  100% { transform: translate(-550px,20px) rotate(0deg); }
+}
+@keyframes bat2 {
+  0% { transform: translate(0,0) rotate(0deg) scaleX(-1); }
+  30% { transform: translate(100px,-50px) rotate(5deg) scaleX(-1); }
+  60% { transform: translate(250px,-20px) rotate(-5deg) scaleX(-1); }
+  100% { transform: translate(500px,-40px) rotate(0deg) scaleX(-1); }
+}
+@keyframes flicker {
+  0%, 100% { opacity: 0.5; transform: scaleY(1); }
+  50% { opacity: 0.7; transform: scaleY(1.1); }
+}
+@keyframes float-particle {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 0.4; }
+  85% { opacity: 0.4; }
+  100% { transform: translateY(-200px); opacity: 0; }
+}
+@keyframes swing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(3deg); }
+  75% { transform: rotate(-3deg); }
+}
+
+.bat {
+  position: fixed;
+  font-size: 22px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.18;
+}
+.bat-1 { top: 15%; right: 5%; animation: bat1 30s linear infinite; }
+.bat-2 { top: 45%; right: 8%; animation: bat1 25s linear infinite 5s; font-size: 16px; }
+.bat-3 { top: 70%; left: 3%; animation: bat2 28s linear infinite 2s; font-size: 18px; }
+
+/* ===== FIXED CORNER COBWEBS ===== */
+.corner-cobweb {
+  position: fixed;
+  z-index: 99;
+  pointer-events: none;
+}
+
+/* ===== CONTAINER ===== */
+.container { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+
+/* ========== HALLOWEEN TOP STRIP ========== */
+.hw-strip {
+  background: linear-gradient(90deg, #0e0a0d, rgba(154,29,81,0.15), rgba(217,69,112,0.1), rgba(154,29,81,0.15), #0e0a0d);
+  border-bottom: 1px solid rgba(242,125,141,0.1);
+  padding: 10px 0;
+  text-align: center;
+  font-size: 13px;
+  color: #f27d8d;
+  letter-spacing: 1px;
+  position: relative;
+  overflow: hidden;
+}
+.hw-strip::before {
+  content: '🕸️';
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  opacity: 0.4;
+}
+.hw-strip::after {
+  content: '🕸️';
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%) scaleX(-1);
+  font-size: 16px;
+  opacity: 0.4;
+}
+
+/* ========== HEADER ========== */
+.header {
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  position: relative;
+}
+.header-inner { display:flex; align-items:center; justify-content:space-between; }
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 700;
+  background: linear-gradient(135deg, #f27d8d, #9a1d51);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.nav { display:flex; gap:24px; font-size:14px; }
+.nav a { color:#a99ba5; text-decoration:none; transition: color 0.2s; }
+.nav a:hover { color:#f27d8d; }
+
+/* Spider hanging from nav */
+.spider-thread {
+  position: absolute;
+  top: 100%;
+  right: 18%;
+  width: 1px;
+  height: 65px;
+  background: linear-gradient(to bottom, rgba(255,255,255,0.15), rgba(255,255,255,0.03));
+  z-index: 50;
+  animation: swing 4s ease-in-out infinite;
+  transform-origin: top center;
+}
+.spider-thread::after {
+  content: '🕷️';
+  position: absolute;
+  bottom: -4px;
+  left: -8px;
+  font-size: 16px;
+  opacity: 0.35;
+}
+
+/* ========== HERO ========== */
+.hero {
+  padding: 80px 0 60px;
+  text-align: center;
+  position: relative;
+}
+.hero-eyebrow {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:6px 16px;
+  background:rgba(242,125,141,0.1);
+  border-radius:999px; font-size:12px; color:#f27d8d;
+  margin-bottom:20px;
+}
+.hero-eyebrow .dot { width:6px;height:6px;border-radius:50%;background:#22c55e; }
+.hero h1 { font-family:'Playfair Display',serif; font-size:52px; line-height:1.12; margin-bottom:16px; }
+.hero h1 .accent { background:linear-gradient(135deg,#f27d8d,#9a1d51); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.hero-sub { color:#a99ba5; font-size:16px; margin-bottom:28px; }
+.hero-cta { display:flex; gap:12px; justify-content:center; margin-bottom:32px; }
+.btn-pink { padding:12px 28px; background:linear-gradient(135deg,#d94570,#9a1d51); border-radius:999px; font-size:14px; font-weight:600; color:#faf5f8; text-decoration:none; }
+.btn-ghost { padding:12px 28px; border:1px solid rgba(242,125,141,0.3); border-radius:999px; font-size:14px; color:#f27d8d; text-decoration:none; }
+.hero-stats { display:flex; gap:24px; justify-content:center; align-items:center; font-size:13px; color:#756270; }
+.hero-stats .num { font-weight:700; color:#faf5f8; font-size:18px; margin-right:4px; }
+.hero-stats .div { width:1px;height:24px;background:rgba(255,255,255,0.08); }
+
+/* Hero halloween decos */
+.hero-candle {
+  position: absolute;
+  font-size: 28px;
+  bottom: 10px;
+  opacity: 0.2;
+  animation: flicker 3s ease-in-out infinite;
+}
+.hero-pumpkin-left {
+  position: absolute;
+  bottom: 5px;
+  left: 8%;
+  font-size: 32px;
+  opacity: 0.15;
+}
+.hero-pumpkin-right {
+  position: absolute;
+  bottom: 5px;
+  right: 8%;
+  font-size: 32px;
+  opacity: 0.15;
+  transform: scaleX(-1);
+}
+
+/* ========== SECTION DIVIDER (halloween) ========== */
+.hw-divider {
+  position: relative;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hw-divider::before {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(242,125,141,0.12), transparent);
+}
+.hw-divider-icon {
+  position: relative;
+  z-index: 1;
+  background: #0e0a0d;
+  padding: 0 16px;
+  font-size: 18px;
+  opacity: 0.3;
+}
+
+/* ========== SECTIONS ========== */
+.section { padding: 48px 0; }
+.section-head { text-align:center; margin-bottom:32px; }
+.section-eyebrow { font-size:11px; text-transform:uppercase; letter-spacing:2px; color:#f27d8d; margin-bottom:8px; }
+.section-h2 { font-family:'Playfair Display',serif; font-size:32px; margin-bottom:8px; }
+.section-sub { color:#a99ba5; font-size:14px; }
+
+/* ========== GIRLS GRID ========== */
+.girls-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.girl-card {
+  background:#1c1420; border:1px solid rgba(255,255,255,0.06);
+  border-radius:14px; overflow:hidden; text-decoration:none; color:inherit;
+  transition: transform 0.2s, border-color 0.2s; position:relative;
+}
+.girl-card:hover { border-color:#f27d8d; transform:translateY(-2px); }
+.girl-photo {
+  position:relative; aspect-ratio:4/5; overflow:hidden; background:#251828;
+}
+.girl-photo img { width:100%; height:100%; object-fit:cover; display:block; }
+.girl-pill {
+  position:absolute; top:10px; left:10px;
+  padding:3px 10px; border-radius:999px;
+  font-size:10px; font-weight:700; letter-spacing:0.5px; z-index:5;
+}
+.girl-pill.vip { background:linear-gradient(135deg,#d4af37,#b8941f); color:#1a1420; }
+.girl-pill.new { background:rgba(242,125,141,0.45); color:#fff; border:1px solid rgba(242,125,141,0.6); }
+.girl-pill.top { background:rgba(245,158,11,0.18); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); }
+.girl-media {
+  position:absolute; top:10px; right:10px;
+  display:flex; gap:4px; z-index:5;
+}
+.girl-media span {
+  background:rgba(0,0,0,0.6); backdrop-filter:blur(10px);
+  color:rgba(255,255,255,0.95); font-size:10px; font-weight:600;
+  padding:4px 8px; border-radius:999px; border:1px solid rgba(255,255,255,0.1);
+}
+.girl-time {
+  position:absolute; bottom:8px; left:8px; right:8px;
+  padding:5px 10px; background:rgba(10,8,10,0.75);
+  backdrop-filter:blur(6px); border-radius:8px;
+  font-size:11px; z-index:5;
+  display:flex; align-items:center; gap:5px;
+}
+.girl-time .td { width:5px;height:5px;border-radius:50%;background:#22c55e; }
+.girl-info { padding:12px; }
+.girl-name { font-size:14px; font-weight:600; display:flex; align-items:center; gap:6px; }
+.girl-name .dot { width:7px;height:7px;border-radius:50%;background:#22c55e;flex-shrink:0; }
+.girl-loc { font-size:12px; color:#756270; margin-top:3px; }
+.girl-rating { font-size:12px; color:#a99ba5; margin-top:3px; }
+.girl-rating .star { color:#d4af37; }
+
+/* HALLOWEEN on cards: cobwebs in photo corners */
+.hw-card-cobweb {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}
+/* fog rising from bottom of photo */
+.hw-card-fog {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 120px;
+  background: linear-gradient(to top,
+    rgba(14,10,13,0.55) 0%,
+    rgba(28,20,32,0.25) 30%,
+    rgba(154,29,81,0.06) 60%,
+    transparent 100%
+  );
+  z-index: 3;
+  pointer-events: none;
+}
+/* glow particles in fog */
+.hw-spark {
+  position: absolute;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: rgba(242,125,141,0.5);
+  box-shadow: 0 0 6px rgba(242,125,141,0.3);
+  z-index: 4;
+  pointer-events: none;
+  animation: float-particle 6s ease-in-out infinite;
+}
+
+.show-all { text-align:center; margin-top:28px; }
+.show-all a { color:#f27d8d; font-size:14px; font-weight:600; text-decoration:none; border-bottom:1px solid rgba(242,125,141,0.3); padding-bottom:2px; }
+
+/* ========== REVIEWS ========== */
+.reviews-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.review-card {
+  background:#1c1420; border:1px solid rgba(255,255,255,0.06);
+  border-radius:14px; padding:20px; position:relative; overflow:hidden;
+}
+.review-stars { color:#d4af37; font-size:14px; margin-bottom:8px; }
+.review-text { font-size:13px; color:#a99ba5; line-height:1.5; margin-bottom:12px; }
+.review-author { font-size:12px; color:#756270; }
+.review-author strong { color:#faf5f8; }
+/* Halloween on review cards - tiny cobweb */
+.review-card .hw-mini-web {
+  position: absolute;
+  top: 0; right: 0;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+/* ========== STEPS ========== */
+.steps-row { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+.step {
+  text-align:center; padding:24px 16px;
+  background:#1c1420; border:1px solid rgba(255,255,255,0.06);
+  border-radius:14px; position:relative; overflow:hidden;
+}
+.step-num { font-family:'Playfair Display',serif; font-size:28px; font-weight:700; color:#d94570; margin-bottom:8px; }
+.step-title { font-weight:600; font-size:14px; margin-bottom:6px; }
+.step-text { font-size:12px; color:#756270; line-height:1.5; }
+/* Halloween on steps - candle glow under number */
+.step .hw-step-glow {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(217,69,112,0.1), transparent);
+  pointer-events: none;
+}
+
+/* ========== FINAL CTA ========== */
+.final-cta {
+  text-align:center; padding:48px 32px;
+  background: linear-gradient(135deg, rgba(217,69,112,0.08), rgba(154,29,81,0.08));
+  border:1px solid rgba(242,125,141,0.1);
+  border-radius:20px; margin:32px 0; position:relative; overflow:hidden;
+}
+.final-cta h2 { font-family:'Playfair Display',serif; font-size:28px; margin-bottom:8px; }
+.final-cta p { color:#a99ba5; font-size:14px; margin-bottom:20px; }
+.cta-btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+.btn-wa { padding:12px 24px; background:#25d366; border-radius:999px; font-size:14px; font-weight:600; color:#fff; text-decoration:none; }
+.btn-tg { padding:12px 24px; background:#2AABEE; border-radius:999px; font-size:14px; font-weight:600; color:#fff; text-decoration:none; }
+/* Halloween CTA deco */
+.cta-hw-left, .cta-hw-right {
+  position: absolute;
+  bottom: 12px;
+  font-size: 24px;
+  opacity: 0.15;
+}
+.cta-hw-left { left: 24px; }
+.cta-hw-right { right: 24px; }
+.cta-fog {
+  position:absolute; bottom:0; left:0; right:0; height:80px;
+  background:linear-gradient(to top, rgba(154,29,81,0.08), transparent);
+  pointer-events:none;
+}
+
+/* ========== FOOTER ========== */
+.footer {
+  padding:32px 0; border-top:1px solid rgba(255,255,255,0.06);
+  font-size:12px; color:#756270; text-align:center; position:relative;
+}
+.footer-hw {
+  margin-top: 16px;
+  font-size: 16px;
+  letter-spacing: 12px;
+  opacity: 0.15;
+}
+
+@media (max-width:768px) {
+  .girls-grid { grid-template-columns:repeat(2,1fr); }
+  .reviews-row { grid-template-columns:repeat(2,1fr); }
+  .steps-row { grid-template-columns:repeat(2,1fr); }
+  .hero h1 { font-size:32px; }
+  .nav { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== FIXED CORNER COBWEBS (visible!) ===== -->
+<svg class="corner-cobweb" style="top:0;left:0;opacity:0.2;" width="180" height="180" viewBox="0 0 180 180">
+  <path d="M0,0 Q90,22 180,0" stroke="#f27d8d" fill="none" stroke-width="1"/>
+  <path d="M0,0 Q22,90 0,180" stroke="#f27d8d" fill="none" stroke-width="1"/>
+  <path d="M0,0 L180,180" stroke="#f27d8d" fill="none" stroke-width="0.5"/>
+  <path d="M0,0 L130,25" stroke="#f27d8d" fill="none" stroke-width="0.5"/>
+  <path d="M0,0 L25,130" stroke="#f27d8d" fill="none" stroke-width="0.5"/>
+  <path d="M0,0 L160,65" stroke="#f27d8d" fill="none" stroke-width="0.4"/>
+  <path d="M0,0 L65,160" stroke="#f27d8d" fill="none" stroke-width="0.4"/>
+  <path d="M130,25 Q75,45 25,130" stroke="#f27d8d" fill="none" stroke-width="0.4" opacity="0.7"/>
+  <path d="M160,65 Q90,75 65,160" stroke="#f27d8d" fill="none" stroke-width="0.3" opacity="0.5"/>
+  <path d="M90,11 Q50,30 11,90" stroke="#f27d8d" fill="none" stroke-width="0.35" opacity="0.6"/>
+  <!-- Extra detail rings -->
+  <path d="M45,6 Q25,18 6,45" stroke="#f27d8d" fill="none" stroke-width="0.3" opacity="0.5"/>
+  <path d="M110,16 Q60,38 16,110" stroke="#f27d8d" fill="none" stroke-width="0.25" opacity="0.4"/>
+</svg>
+
+<svg class="corner-cobweb" style="top:0;right:0;transform:scaleX(-1);opacity:0.2;" width="180" height="180" viewBox="0 0 180 180">
+  <path d="M0,0 Q90,22 180,0" stroke="#f27d8d" fill="none" stroke-width="1"/>
+  <path d="M0,0 Q22,90 0,180" stroke="#f27d8d" fill="none" stroke-width="1"/>
+  <path d="M0,0 L180,180" stroke="#f27d8d" fill="none" stroke-width="0.5"/>
+  <path d="M0,0 L130,25" stroke="#f27d8d" fill="none" stroke-width="0.5"/>
+  <path d="M0,0 L25,130" stroke="#f27d8d" fill="none" stroke-width="0.5"/>
+  <path d="M130,25 Q75,45 25,130" stroke="#f27d8d" fill="none" stroke-width="0.4" opacity="0.7"/>
+  <path d="M90,11 Q50,30 11,90" stroke="#f27d8d" fill="none" stroke-width="0.35" opacity="0.6"/>
+</svg>
+
+<!-- ===== ANIMATED BATS ===== -->
+<div class="bat bat-1">🦇</div>
+<div class="bat bat-2">🦇</div>
+<div class="bat bat-3">🦇</div>
+
+<!-- ===================================================== -->
+<!-- HALLOWEEN TOP STRIP -->
+<!-- ===================================================== -->
+<div class="hw-strip">
+  🎃 Halloween Week · Speciální atmosféra čeká 🎃
+</div>
+
+<!-- ===================================================== -->
+<!-- HEADER -->
+<!-- ===================================================== -->
+<header class="header">
+  <div class="container header-inner">
+    <div class="logo">LovelyGirls</div>
+    <nav class="nav">
+      <a href="#">Dívky</a>
+      <a href="#">Rozvrh</a>
+      <a href="#">Ceník</a>
+      <a href="#">Recenze</a>
+      <a href="#">FAQ</a>
+      <a href="#">Kontakt</a>
+    </nav>
+  </div>
+  <!-- Spider hanging from header -->
+  <div class="spider-thread"></div>
+</header>
+
+<!-- ===================================================== -->
+<!-- HERO -->
+<!-- ===================================================== -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-eyebrow">
+      <span class="dot"></span>
+      Premium Escort · Praha
+    </div>
+    <h1>
+      Exclusive Companions<br>
+      <span class="accent">v srdci Prahy</span>
+    </h1>
+    <p class="hero-sub">Vyberte si z našich ověřených společnic pro nezapomenutelný večer</p>
+    <div class="hero-cta">
+      <a href="#" class="btn-pink">Procházet dívky →</a>
+      <a href="#" class="btn-ghost">Dnešní rozvrh →</a>
+    </div>
+    <div class="hero-stats">
+      <div><span class="num">13</span> společnic</div>
+      <div class="div"></div>
+      <div><span class="num">6</span> pracuje teď</div>
+      <div class="div"></div>
+      <div><span class="num">★ 4.8</span> 127 recenzí</div>
+    </div>
+  </div>
+  <div class="hero-pumpkin-left">🎃</div>
+  <div class="hero-candle" style="left:3%;">🕯️</div>
+  <div class="hero-candle" style="right:3%;animation-delay:1.5s;">🕯️</div>
+  <div class="hero-pumpkin-right">🎃</div>
+</section>
+
+<!-- ===== DIVIDER ===== -->
+<div class="hw-divider"><span class="hw-divider-icon">🎃</span></div>
+
+<!-- ===================================================== -->
+<!-- GIRLS GRID -->
+<!-- ===================================================== -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-eyebrow">Naše společnice</div>
+      <h2 class="section-h2">Vyberte si společnici</h2>
+      <p class="section-sub">Ověřené profily s reálnými fotkami</p>
+    </div>
+    <div class="girls-grid">
+
+      <!-- Card 1 — cobweb top-left + fog + sparks -->
+      <a class="girl-card" href="#">
+        <div class="girl-photo">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=375&fit=crop&crop=face" alt="">
+          <span class="girl-pill vip">★ VIP</span>
+          <div class="girl-media"><span>📷 18</span><span>▶ 2</span></div>
+          <div class="girl-time"><span class="td"></span>Dnes 14:00 — 22:00</div>
+          <svg class="hw-card-cobweb" style="top:0;left:0;" width="70" height="70" viewBox="0 0 70 70">
+            <path d="M0,0 Q35,9 70,0" stroke="rgba(255,255,255,0.5)" fill="none" stroke-width="0.7"/>
+            <path d="M0,0 Q9,35 0,70" stroke="rgba(255,255,255,0.5)" fill="none" stroke-width="0.7"/>
+            <path d="M0,0 L70,70" stroke="rgba(255,255,255,0.4)" fill="none" stroke-width="0.4"/>
+            <path d="M0,0 L52,12" stroke="rgba(255,255,255,0.4)" fill="none" stroke-width="0.4"/>
+            <path d="M0,0 L12,52" stroke="rgba(255,255,255,0.4)" fill="none" stroke-width="0.4"/>
+            <path d="M52,12 Q30,22 12,52" stroke="rgba(255,255,255,0.3)" fill="none" stroke-width="0.35"/>
+            <path d="M35,5 Q18,14 5,35" stroke="rgba(255,255,255,0.25)" fill="none" stroke-width="0.3"/>
+          </svg>
+          <div class="hw-card-fog"></div>
+          <div class="hw-spark" style="bottom:35%;left:20%;animation-delay:0s;"></div>
+          <div class="hw-spark" style="bottom:45%;right:30%;animation-delay:2s;"></div>
+        </div>
+        <div class="girl-info">
+          <div class="girl-name"><span class="dot"></span> Isabella</div>
+          <div class="girl-loc">📍 Vinohrady</div>
+          <div class="girl-rating"><span class="star">★</span> 4.9 · 24</div>
+        </div>
+      </a>
+
+      <!-- Card 2 — spider thread + fog -->
+      <a class="girl-card" href="#">
+        <div class="girl-photo">
+          <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=300&h=375&fit=crop&crop=face" alt="">
+          <span class="girl-pill new">NOVÁ</span>
+          <div class="girl-media"><span>📷 12</span></div>
+          <div class="girl-time"><span class="td"></span>Dnes 16:00 — 00:00</div>
+          <!-- Spider dropping from top-center -->
+          <div style="position:absolute;top:0;left:40%;width:1px;height:50px;background:linear-gradient(to bottom,rgba(255,255,255,0.2),rgba(255,255,255,0.03));z-index:4;pointer-events:none;"></div>
+          <div style="position:absolute;top:48px;left:calc(40% - 7px);font-size:14px;opacity:0.3;z-index:4;pointer-events:none;">🕷️</div>
+          <div class="hw-card-fog"></div>
+          <div class="hw-spark" style="bottom:40%;left:35%;animation-delay:1s;"></div>
+        </div>
+        <div class="girl-info">
+          <div class="girl-name"><span class="dot"></span> Natálie</div>
+          <div class="girl-loc">📍 Nové Město</div>
+          <div class="girl-rating"><span class="star">★</span> 4.7 · 8</div>
+        </div>
+      </a>
+
+      <!-- Card 3 — cobweb top-right (under media pills) + fog -->
+      <a class="girl-card" href="#">
+        <div class="girl-photo">
+          <img src="https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=300&h=375&fit=crop&crop=face" alt="">
+          <span class="girl-pill top">TOP</span>
+          <div class="girl-media"><span>📷 22</span><span>▶ 4</span></div>
+          <div class="girl-time"><span class="td"></span>Dnes 18:00 — 02:00</div>
+          <!-- Cobweb bottom-left corner (unusual placement!) -->
+          <svg class="hw-card-cobweb" style="bottom:0;left:0;transform:rotate(90deg);transform-origin:top left;" width="50" height="50" viewBox="0 0 50 50">
+            <path d="M0,0 Q25,6 50,0" stroke="rgba(255,255,255,0.4)" fill="none" stroke-width="0.6"/>
+            <path d="M0,0 Q6,25 0,50" stroke="rgba(255,255,255,0.4)" fill="none" stroke-width="0.6"/>
+            <path d="M0,0 L50,50" stroke="rgba(255,255,255,0.3)" fill="none" stroke-width="0.35"/>
+          </svg>
+          <div class="hw-card-fog"></div>
+          <div class="hw-spark" style="bottom:50%;right:25%;animation-delay:3s;"></div>
+        </div>
+        <div class="girl-info">
+          <div class="girl-name"><span class="dot"></span> Amélie</div>
+          <div class="girl-loc">📍 Smíchov</div>
+          <div class="girl-rating"><span class="star">★</span> 4.8 · 31</div>
+        </div>
+      </a>
+
+      <!-- Card 4 — cobweb top-left + fog + spark -->
+      <a class="girl-card" href="#">
+        <div class="girl-photo">
+          <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=300&h=375&fit=crop&crop=face" alt="">
+          <div class="girl-media"><span>📷 15</span><span>▶ 1</span></div>
+          <div class="girl-time"><span class="td" style="background:#756270;"></span>Zítra 10:00</div>
+          <svg class="hw-card-cobweb" style="top:0;left:0;" width="60" height="60" viewBox="0 0 60 60">
+            <path d="M0,0 Q30,8 60,0" stroke="rgba(255,255,255,0.45)" fill="none" stroke-width="0.6"/>
+            <path d="M0,0 Q8,30 0,60" stroke="rgba(255,255,255,0.45)" fill="none" stroke-width="0.6"/>
+            <path d="M0,0 L60,60" stroke="rgba(255,255,255,0.35)" fill="none" stroke-width="0.35"/>
+            <path d="M0,0 L45,10" stroke="rgba(255,255,255,0.35)" fill="none" stroke-width="0.35"/>
+            <path d="M0,0 L10,45" stroke="rgba(255,255,255,0.35)" fill="none" stroke-width="0.35"/>
+            <path d="M45,10 Q25,20 10,45" stroke="rgba(255,255,255,0.25)" fill="none" stroke-width="0.3"/>
+          </svg>
+          <div class="hw-card-fog"></div>
+          <div class="hw-spark" style="bottom:30%;left:50%;animation-delay:1.5s;"></div>
+        </div>
+        <div class="girl-info">
+          <div class="girl-name"><span class="dot" style="background:#756270;"></span> Viktorie</div>
+          <div class="girl-loc">📍 Vinohrady</div>
+          <div class="girl-rating"><span class="star">★</span> 5.0 · 42</div>
+        </div>
+      </a>
+
+    </div>
+    <div class="show-all"><a href="#">Zobrazit všech 13 společnic →</a></div>
+  </div>
+</section>
+
+<!-- ===== DIVIDER ===== -->
+<div class="hw-divider"><span class="hw-divider-icon">🕸️</span></div>
+
+<!-- ===================================================== -->
+<!-- REVIEWS -->
+<!-- ===================================================== -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-eyebrow">Recenze</div>
+      <h2 class="section-h2">Co říkají naši klienti</h2>
+      <p class="section-sub">Ověřené recenze od skutečných klientů</p>
+    </div>
+    <div class="reviews-row">
+      <div class="review-card">
+        <svg class="hw-mini-web" width="35" height="35" viewBox="0 0 35 35">
+          <path d="M35,0 Q17,5 35,35" stroke="rgba(242,125,141,0.15)" fill="none" stroke-width="0.5"/>
+          <path d="M35,0 Q30,17 35,35" stroke="rgba(242,125,141,0.1)" fill="none" stroke-width="0.4"/>
+        </svg>
+        <div class="review-stars">★★★★★</div>
+        <div class="review-text">"Naprosto úžasný zážitek. Isabella je skvělá společnice, inteligentní a krásná."</div>
+        <div class="review-author"><strong>Martin K.</strong> · před 3 dny</div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <div class="review-text">"Profesionální přístup, diskrétnost na nejvyšší úrovni. Určitě se vrátím."</div>
+        <div class="review-author"><strong>Petr S.</strong> · před týdnem</div>
+      </div>
+      <div class="review-card">
+        <svg class="hw-mini-web" width="35" height="35" viewBox="0 0 35 35">
+          <path d="M35,0 Q17,5 35,35" stroke="rgba(242,125,141,0.15)" fill="none" stroke-width="0.5"/>
+        </svg>
+        <div class="review-stars">★★★★★</div>
+        <div class="review-text">"Natálie je opravdová kráska. Příjemná konverzace a skvělý večer."</div>
+        <div class="review-author"><strong>Tomáš R.</strong> · před 2 týdny</div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★☆</div>
+        <div class="review-text">"Doporučuji. Vše proběhlo hladce, bez komplikací."</div>
+        <div class="review-author"><strong>David M.</strong> · před měsícem</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DIVIDER ===== -->
+<div class="hw-divider"><span class="hw-divider-icon">🦇</span></div>
+
+<!-- ===================================================== -->
+<!-- BOOKING STEPS -->
+<!-- ===================================================== -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-eyebrow">Jak to funguje</div>
+      <h2 class="section-h2">Jednoduchý proces</h2>
+      <p class="section-sub">Od výběru k setkání ve 4 krocích</p>
+    </div>
+    <div class="steps-row">
+      <div class="step">
+        <div class="hw-step-glow"></div>
+        <div class="step-num">01</div>
+        <div class="step-title">Vyberte si</div>
+        <div class="step-text">Projděte si profily a vyberte společnici</div>
+      </div>
+      <div class="step">
+        <div class="hw-step-glow"></div>
+        <div class="step-num">02</div>
+        <div class="step-title">Kontaktujte nás</div>
+        <div class="step-text">WhatsApp nebo Telegram</div>
+      </div>
+      <div class="step">
+        <div class="hw-step-glow"></div>
+        <div class="step-num">03</div>
+        <div class="step-title">Domluvte se</div>
+        <div class="step-text">Čas, místo a program setkání</div>
+      </div>
+      <div class="step">
+        <div class="hw-step-glow"></div>
+        <div class="step-num">04</div>
+        <div class="step-title">Užijte si</div>
+        <div class="step-text">Nezapomenutelný večer</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DIVIDER ===== -->
+<div class="hw-divider"><span class="hw-divider-icon">🕯️</span></div>
+
+<!-- ===================================================== -->
+<!-- FINAL CTA -->
+<!-- ===================================================== -->
+<div class="container">
+  <div class="final-cta">
+    <div class="cta-fog"></div>
+    <div class="cta-hw-left">🎃</div>
+    <div class="cta-hw-right">🎃</div>
+    <div class="section-eyebrow">★ Premium Service</div>
+    <h2>Připraveni na nezapomenutelný večer?</h2>
+    <p>Kontaktujte nás a domluvte si setkání ještě dnes</p>
+    <div class="cta-btns">
+      <a href="#" class="btn-wa">💬 WhatsApp</a>
+      <a href="#" class="btn-tg">✈️ Telegram</a>
+      <a href="#" class="btn-pink">📞 Zavolat</a>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================== -->
+<!-- FOOTER -->
+<!-- ===================================================== -->
+<footer class="footer" style="margin-top:32px;">
+  <div class="container">
+    <p style="margin-bottom:8px;">
+      <span class="logo" style="font-size:16px;">LovelyGirls</span>
+      <span style="margin:0 8px;">·</span> Praha
+    </p>
+    <p>© 2026 LovelyGirls Praha. Všechna práva vyhrazena. 18+</p>
+    <p style="margin-top:4px;">
+      <a href="#" style="color:#756270;text-decoration:none;">Podmínky</a>
+      <span style="margin:0 6px;">·</span>
+      <a href="#" style="color:#756270;text-decoration:none;">Soukromí</a>
+      <span style="margin:0 6px;">·</span>
+      <a href="#" style="color:#756270;text-decoration:none;">FAQ</a>
+    </p>
+    <div class="footer-hw">🎃🕸️🦇🕯️🕷️</div>
+  </div>
+</footer>
+
+</body>
+</html>

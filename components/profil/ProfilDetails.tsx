@@ -6,6 +6,8 @@ import { photoUrl } from '@/lib/photoUrl';
 import { translateLocation } from '@/lib/utils';
 import { parseList } from '@/lib/parse-list';
 import ProfilPricing from './ProfilPricing';
+import ProfilWeekSchedule from './ProfilWeekSchedule';
+import type { WeekDaySchedule } from '@/lib/queries';
 
 interface Girl {
   id: unknown;
@@ -108,6 +110,7 @@ interface ProfilDetailsProps {
   voiceUrl?: string | null;
   styleWardrobe?: string | null;
   subtitle?: string | null;
+  weekSchedule?: WeekDaySchedule[];
 }
 
 const FLAG_MAP: Record<string, string> = {
@@ -214,7 +217,7 @@ const PIERCING_VAL: Record<string, Record<string, string>> = {
 
 const LATER_LBL: Record<string, string> = { cs: 'Později', en: 'Later', de: 'Später', uk: 'Пізніше' };
 
-export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo, shiftStatus = 'off', services = [], plans = [], altDistricts = [], scheduleLocation, scheduleLocationSlug, scheduleAddress, primaryPhotoUrl, personalMessage, voiceUrl, styleWardrobe, subtitle }: ProfilDetailsProps) {
+export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo, shiftStatus = 'off', services = [], plans = [], altDistricts = [], scheduleLocation, scheduleLocationSlug, scheduleAddress, primaryPhotoUrl, personalMessage, voiceUrl, styleWardrobe, subtitle, weekSchedule = [] }: ProfilDetailsProps) {
   const name = String(girl.name ?? '');
   const age = Number(girl.age ?? 0);
   const rating = Number(girl.rating ?? 0);
@@ -275,6 +278,36 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
 
   const hashtagPath = localeHref(locale, '/hashtag');
 
+  // Week schedule: upcoming working days until Sunday
+  const WS_DN: Record<string, string[]> = {
+    cs: ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'],
+    en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+    de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+    uk: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
+  };
+  const wsDn = WS_DN[locale] ?? WS_DN.en;
+  const sundayIdx = weekSchedule.findIndex(d => d.dayOfWeek === 6);
+  const wsUpcoming = weekSchedule.filter((d, i) => {
+    if (d.isToday || d.isOff) return false;
+    if (i === 0) return false;
+    if (sundayIdx >= 0 && i > sundayIdx) return false;
+    return true;
+  });
+  const wsTomorrowDate = weekSchedule.length > 1 ? weekSchedule[1].date : null;
+  const wsScheduleEl = wsUpcoming.length > 0 ? (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' as const, fontSize: '12px' }}>
+      {wsUpcoming.map((d, i) => {
+        const isTomorrow = d.date === wsTomorrowDate;
+        return (
+          <span key={d.date} style={{ color: isTomorrow ? '#f5a623' : 'var(--color-text-muted)', fontWeight: isTomorrow ? 700 : 500 }}>
+            {i > 0 && <span style={{ margin: '0 2px', opacity: 0.3 }}>·</span>}
+            <strong>{wsDn[d.dayOfWeek]}</strong> {d.from}–{d.to}
+          </span>
+        );
+      })}
+    </div>
+  ) : null;
+
   return (
     <div className="profile-info-col">
       <div className="profile-status-line profile-desktop-only">
@@ -317,6 +350,9 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         )}
       </div>
 
+      {/* === A: pod status řádek === */}
+      {wsScheduleEl && <div className="profile-desktop-only" style={{ marginTop: '4px' }}><span style={{ fontSize: '10px', color: '#f27d8d', fontWeight: 800 }}>A:</span> {wsScheduleEl}</div>}
+
       {/* Stat hero — big numbers (same as mobile) */}
       {(age != null || girl.height != null || girl.weight != null) && (
         <div className="profile-stat-hero profile-desktop-only">
@@ -340,6 +376,9 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
           )}
         </div>
       )}
+
+      {/* === B: pod stats === */}
+      {wsScheduleEl && <div className="profile-desktop-only" style={{ marginTop: '4px' }}><span style={{ fontSize: '10px', color: '#f27d8d', fontWeight: 800 }}>B:</span> {wsScheduleEl}</div>}
 
       {/* Pill badges (same as mobile) */}
       <div className="profile-stat-details profile-desktop-only">
@@ -369,6 +408,9 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         ))}
       </div>
 
+      {/* === C: pod pills === */}
+      {wsScheduleEl && <div className="profile-desktop-only" style={{ marginTop: '8px' }}><span style={{ fontSize: '10px', color: '#f27d8d', fontWeight: 800 }}>C:</span> {wsScheduleEl}</div>}
+
       {bio && <p className="profile-bio profile-desktop-only">{bio}</p>}
 
       {voiceUrl && (
@@ -387,6 +429,9 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
           </audio>
         </div>
       )}
+
+      {/* === D: pod bio === */}
+      {wsScheduleEl && <div className="profile-desktop-only" style={{ marginTop: '8px' }}><span style={{ fontSize: '10px', color: '#f27d8d', fontWeight: 800 }}>D:</span> {wsScheduleEl}</div>}
 
       {/* SLUŽBY — desktop only, mobile has them in ProfilHero IG section */}
       {includedServices.length + extraServices.length > 0 && (

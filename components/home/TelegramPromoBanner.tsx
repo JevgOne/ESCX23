@@ -4,20 +4,17 @@
  */
 
 const TEXTS: Record<string, string> = {
-  cs: 'Rezervujte přes Telegram a každý den má jeden šťastlivec slevu 200 Kč!',
-  en: 'Book via Telegram — every day one lucky client gets 200 CZK off!',
-  de: 'Buchen Sie über Telegram — jeden Tag erhält ein Glücklicher 200 CZK Rabatt!',
-  uk: 'Бронюйте через Telegram — щодня один щасливець отримує знижку 200 CZK!',
+  cs: 'Rezervujte přes Telegram — denní slevy, věrnostní program a mnoho dalších výhod!',
+  en: 'Book via Telegram — daily discounts, loyalty rewards and many more perks!',
+  de: 'Buchen Sie über Telegram — tägliche Rabatte, Treueprogramm und viele weitere Vorteile!',
+  uk: 'Бронюйте через Telegram — щоденні знижки, програма лояльності та багато інших переваг!',
 };
 
 export default function TelegramPromoBanner({ locale }: { locale: string }) {
   const text = TEXTS[locale] ?? TEXTS.cs;
 
   return (
-    <a
-      href="https://t.me/studioflow3_bot"
-      target="_blank"
-      rel="noopener noreferrer"
+    <section
       style={{
         background: 'rgba(34,158,217,0.08)',
         border: '1px solid rgba(34,158,217,0.3)',
@@ -28,9 +25,6 @@ export default function TelegramPromoBanner({ locale }: { locale: string }) {
         alignItems: 'center',
         justifyContent: 'center',
         gap: '10px',
-        textDecoration: 'none',
-        cursor: 'pointer',
-        transition: 'background 0.2s',
       }}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
@@ -46,6 +40,6 @@ export default function TelegramPromoBanner({ locale }: { locale: string }) {
       >
         {text}
       </span>
-    </a>
+    </section>
   );
 }

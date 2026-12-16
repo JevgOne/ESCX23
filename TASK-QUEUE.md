@@ -6,6 +6,47 @@
 
 ---
 
+## TASK-GSC-FIX: Opravit všechny GSC problémy (říjen 2026)
+Priorita: 1
+Stav: hotovo
+Projekt: /Users/zen/Projects/ESCX23
+
+### Kompletní zadání:
+Export z Google Search Console (13. 10. 2026) ukazuje tyto problémy pro lovelygirls.cz:
+
+**Kritické problémy:**
+- 303× Nenalezeno (404) — zdroj: Web
+- 154× Stránka s přesměrováním — zdroj: Web
+- 77× Vyloučeno značkou noindex — zdroj: Web
+- 153× Procházeno, momentálně neindexováno — zdroj: Systémy Google
+- 103× Objeveno, momentálně neindexováno — zdroj: Systémy Google
+- 8× Alternativní stránka se správnou značkou kanonické stránky — zdroj: Web
+- 6× Falešné 404 — zdroj: Web
+- 2× Chyba serveru (5xx) — zdroj: Web
+- 1× Duplicitní stránka, Google zvolil jinou kanonickou — zdroj: Systémy Google
+
+**Aktuální stav indexace:**
+- 807 neindexovaných stránek (roste)
+- 265 indexovaných stránek (klesá)
+- ~1400 zobrazení/den
+
+**Uživatel chce:**
+1. Udělat 301 redirecty pro všechny 404
+2. Opravit VŠE co je potřeba aby se to opravilo
+
+### Kontext:
+- Existující analýzy: `docs/TASKS-404.md` (srpen 2026, 85 zbývajících 404), `.claude-context/tasks/TASK-022-gsc-plan.md` (červenec 2026)
+- next.config.ts má ~220 řádků redirectů, ale 303 URL stále 404-kuje
+- Klíčové zbývající problémy z TASKS-404.md:
+  1. removed_girl_slugs seed možná neproběhl na produkci (~45 URL)
+  2. Blog redirecty vedou na neexistující články (~10 URL)  
+  3. OG image URL nemají redirect
+  4. Nové 404 URL od srpna (Google objevil další mrtvé URL)
+- Commity eba3db8 + 5077ed0 opravily: sitemap, hreflang, breadcrumbs, service linky, URL slugy
+- NECOMMITOVAT bez explicitního souhlasu uživatele (Vercel auto-deploy)
+
+---
+
 ## TASK-018: Opravit design hashtag landing stránek
 Priorita: 1
 Stav: hotovo
@@ -57,7 +98,7 @@ Kompletní kontrola celého webu na www.lovelygirls.cz. Uživatel říká "udele
 
 ## TASK-019: Hybridní booking flow — AI konverzace + tlačítka na rezervace
 Priorita: 1
-Stav: zpracovává se
+Stav: hotovo (nefunkční — vyžaduje přepracování)
 Projekt: /Users/zen/Projects/ESCX23
 
 ### Kompletní zadání:
@@ -89,7 +130,7 @@ Implementovat hybridní Telegram bot flow:
 
 ## TASK-020: Profesionální klientské karty — multi-kanálová identita
 Priorita: 1
-Stav: čeká
+Stav: hotovo
 Projekt: /Users/zen/Projects/ESCX23
 
 ### Kompletní zadání:

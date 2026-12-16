@@ -1,0 +1,54 @@
+{
+  "timestamp": "2026-12-13T18:24:29.874Z",
+  "viewport": {
+    "width": 375,
+    "height": 812
+  },
+  "tests": [
+    {
+      "name": "Login",
+      "status": "FAIL",
+      "detail": "Stale na login strance — overit credentials"
+    },
+    {
+      "name": "admin/divky pristup",
+      "status": "FAIL",
+      "detail": "Presmerovan na login — nema opravneni"
+    },
+    {
+      "name": "admin/divky girl links",
+      "status": "WARN",
+      "detail": "Zadne odkazy na divky nenalezeny"
+    },
+    {
+      "name": "Card grid mobile columns",
+      "status": "PASS",
+      "detail": "[class*=\"grid\"]: 343px"
+    },
+    {
+      "name": "Two-column stacking",
+      "status": "PASS",
+      "detail": "Grid ma 1 sloupec na 375px: 343px"
+    },
+    {
+      "name": "Input auto-zoom prevence",
+      "status": "FAIL",
+      "detail": "Input [email/email] ma fontSize=14px (< 16px => iOS auto-zoom!)"
+    },
+    {
+      "name": "Input auto-zoom prevence",
+      "status": "FAIL",
+      "detail": "Input [password/password] ma fontSize=14px (< 16px => iOS auto-zoom!)"
+    },
+    {
+      "name": "Fotka max-width",
+      "status": "PASS",
+      "detail": "Fotka ma sirku 32px (<= 180px OK)"
+    },
+    {
+      "name": "Fotka CSS max-width",
+      "status": "PASS",
+      "detail": "max-width: 100%"
+    }
+  ]
+}

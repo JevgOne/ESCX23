@@ -1,0 +1,58 @@
+import { Link } from '@/i18n/navigation';
+import type { WeekDaySchedule } from '@/lib/queries';
+
+interface ProfilWeekScheduleProps {
+  days: WeekDaySchedule[];
+  locale: string;
+}
+
+const LABEL: Record<string, string> = {
+  cs: 'Tento týden',
+  en: 'This week',
+  de: 'Diese Woche',
+  uk: 'Цього тижня',
+};
+
+const LINK_LABEL: Record<string, string> = {
+  cs: 'Celý rozvrh',
+  en: 'Full schedule',
+  de: 'Vollständiger Zeitplan',
+  uk: 'Повний розклад',
+};
+
+const DAY_NAMES: Record<string, string[]> = {
+  cs: ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'],
+  en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+  de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+  uk: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
+};
+
+export default function ProfilWeekSchedule({ days, locale }: ProfilWeekScheduleProps) {
+  if (days.length === 0) return null;
+  const allOff = days.every(d => d.isOff);
+  if (allOff) return null;
+
+  const dayNames = DAY_NAMES[locale] ?? DAY_NAMES.en;
+
+  return (
+    <div className="profile-mini-block">
+      <div className="profile-mini-label-row">
+        <span className="profile-mini-label">{LABEL[locale] ?? 'This week'}</span>
+        <Link href="/rozvrh" className="profile-mini-action">{LINK_LABEL[locale] ?? 'Full schedule'} →</Link>
+      </div>
+      <div className="ws7">
+        {days.map((d) => (
+          <div key={d.date} className={`ws7-d${d.isToday ? ' ws7-now' : ''}${d.isOff ? ' ws7-off' : ''}`}>
+            <span className="ws7-label">{dayNames[d.dayOfWeek]}</span>
+            {!d.isOff && <span className="ws7-dot" />}
+            {!d.isOff ? (
+              <span className="ws7-t">{d.from}–{d.to}</span>
+            ) : (
+              <span className="ws7-t ws7-t-off">—</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-09-28T07:04:28.324Z",
+  "mobile": {
+    "url": "https://www.lovelygirls.cz/profile/katy",
+    "viewport": "390x844 (iPhone 12)",
+    "mobileBottomBar": {
+      "found": true,
+      "display": "grid",
+      "visibility": "visible",
+      "opacity": "1",
+      "text": "Call WhatsApp Telegram Branches"
+    },
+    "stickyContactBar": {
+      "found": true,
+      "className": "profile-sticky-bar-desktop"
+    }
+  },
+  "desktop": {
+    "fixedElements": [
+      "age-gate-overlay",
+      "header",
+      "profile-photo-sticky",
+      "profile-sticky-bar-desktop"
+    ]
+  }
+}

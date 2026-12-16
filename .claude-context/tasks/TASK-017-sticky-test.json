@@ -1,0 +1,65 @@
+{
+  "timestamp": "2026-09-28T07:01:19.274Z",
+  "profileUrl": "https://www.lovelygirls.cz/profile/victoria",
+  "fixedElementsCount": 3,
+  "fixedElements": [
+    {
+      "tag": "DIV",
+      "className": "age-gate-overlay",
+      "text": "18+ Disclaimer  The following pages may contain sexually explicit images or verbal material. Therefo",
+      "visible": true,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      },
+      "position": "fixed",
+      "display": "flex"
+    },
+    {
+      "tag": "HEADER",
+      "className": "header",
+      "text": "LovelyGirls Home Girls Pricing Schedule Discounts FAQ 🇬🇧 EN",
+      "visible": true,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 65
+      },
+      "position": "sticky",
+      "display": "block"
+    },
+    {
+      "tag": "NAV",
+      "className": "mobile-bottom-bar",
+      "text": "Call WhatsApp Telegram Branches",
+      "visible": true,
+      "rect": {
+        "x": 8,
+        "y": 766,
+        "width": 374,
+        "height": 71
+      },
+      "position": "fixed",
+      "display": "grid"
+    }
+  ],
+  "contactBarFound": true,
+  "contactBar": {
+    "tag": "NAV",
+    "className": "mobile-bottom-bar",
+    "text": "Call WhatsApp Telegram Branches",
+    "visible": true,
+    "rect": {
+      "x": 8,
+      "y": 766,
+      "width": 374,
+      "height": 71
+    },
+    "position": "fixed",
+    "display": "grid"
+  },
+  "result": "PASS — contact bar nalezen: mobile-bottom-bar"
+}

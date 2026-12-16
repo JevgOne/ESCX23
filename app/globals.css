@@ -10938,6 +10938,8 @@ body {
   font-family: var(--font-display);
 }
 
+/* ===== PHOTO SCHEDULE BADGE (overlay on hero photo) ===== */
+
 /* Location row */
 .profile-location-row {
   display: flex;
