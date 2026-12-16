@@ -309,7 +309,7 @@ async function offerSlot(
   editMessageId?: number,
 ): Promise<void> {
   if (index >= slots.length) {
-    // Check if shorter duration has available slots
+    // Check if shorter duration has available slots — offer first one directly
     const draft = await getDraft(sessionId, chatId);
     const currentDur = draft?.durationMinutes ?? 60;
     if (currentDur > 30 && girlId) {
@@ -317,12 +317,23 @@ async function offerSlot(
       for (const shorter of shorterDurations) {
         const shorterSlots = await getAvailableSlots(girlId, date, shorter);
         if (shorterSlots.length > 0) {
-          const tryMsg = `Pro ${currentDur} min uz neni volny termin u ${girlName}.\nChces zkusit ${shorter} min?`;
+          // Update draft duration and offer the slot directly
+          await db.execute({
+            sql: `UPDATE booking_drafts SET duration_minutes = ?, updated_at = CURRENT_TIMESTAMP WHERE session_id = ?`,
+            args: [shorter, sessionId],
+          }).catch(() => {});
+          const slot = shorterSlots[0];
+          const tryMsg = `Pro ${currentDur} min uz neni volny termin.\n\n⏰ <b>${girlName}</b> — <b>${slot}</b> na <b>${shorter} min</b>. Chces?`;
           const tryMarkup = {
-            inline_keyboard: [[
-              { text: `${shorter} min`, callback_data: `bk_dur:${sessionId}:${shorter}` },
-              { text: t(lang, 'btn.cancel'), callback_data: `bk_cancel:${sessionId}` },
-            ]],
+            inline_keyboard: [
+              [
+                { text: `✅ Ano, ${shorter} min`, callback_data: `bk_slot_yes:${sessionId}:${slot}` },
+                { text: t(lang, 'btn.no_next'), callback_data: `bk_slot_no:${sessionId}:${slot}` },
+              ],
+              [
+                { text: t(lang, 'btn.cancel'), callback_data: `bk_cancel:${sessionId}` },
+              ],
+            ],
           };
           if (editMessageId) {
             await editMessageText(chatId, editMessageId, tryMsg, 'HTML', tryMarkup);
