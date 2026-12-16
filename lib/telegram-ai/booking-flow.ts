@@ -309,6 +309,31 @@ async function offerSlot(
   editMessageId?: number,
 ): Promise<void> {
   if (index >= slots.length) {
+    // Check if shorter duration has available slots
+    const draft = await getDraft(sessionId, chatId);
+    const currentDur = draft?.durationMinutes ?? 60;
+    if (currentDur > 30 && girlId) {
+      const shorterDurations = [45, 30].filter(d => d < currentDur);
+      for (const shorter of shorterDurations) {
+        const shorterSlots = await getAvailableSlots(girlId, date, shorter);
+        if (shorterSlots.length > 0) {
+          const tryMsg = `Pro ${currentDur} min uz neni volny termin u ${girlName}.\nChces zkusit ${shorter} min?`;
+          const tryMarkup = {
+            inline_keyboard: [[
+              { text: `${shorter} min`, callback_data: `bk_dur:${sessionId}:${shorter}` },
+              { text: t(lang, 'btn.cancel'), callback_data: `bk_cancel:${sessionId}` },
+            ]],
+          };
+          if (editMessageId) {
+            await editMessageText(chatId, editMessageId, tryMsg, 'HTML', tryMarkup);
+          } else {
+            await sendMessage(chatId, tryMsg, { replyMarkup: tryMarkup });
+          }
+          return;
+        }
+      }
+    }
+
     const noMoreMsg = t(lang, 'flow.no_more_slots', { name: girlName });
     const noMoreMarkup = girlId ? {
       inline_keyboard: [[
