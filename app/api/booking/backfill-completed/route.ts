@@ -16,27 +16,32 @@ export async function POST(request: NextRequest) {
   await requireBooking();
 
   let girlId: number | null = null;
+  let date: string | null = null;
   try {
     const body = await request.json();
     girlId = body.girlId ?? null;
+    date = body.date ?? null;
   } catch { /* no body */ }
 
-  const today = getPragueToday();
+  if (!girlId) {
+    return NextResponse.json({ error: 'girlId je povinny parametr' }, { status: 400 });
+  }
 
-  // Find past confirmed bookings (not breaks)
-  const whereGirl = girlId ? ' AND b.girl_id = ?' : '';
-  const args: (string | number)[] = [today];
-  if (girlId) args.push(girlId);
+  const today = getPragueToday();
+  const targetDate = date ?? today;
+
+  // Find confirmed bookings for this girl on target date (not breaks)
+  const args: (string | number)[] = [targetDate, girlId];
 
   const pastBookings = await db.execute({
     sql: `
       SELECT b.id, b.client_id, b.price, b.girl_id, b.date, b.start_time, b.end_time
       FROM bookings_v2 b
-      WHERE b.date < ? AND b.status = 'confirmed'
+      WHERE b.date = ? AND b.girl_id = ?
+        AND b.status IN ('confirmed', 'in_progress')
         AND COALESCE(b.booking_type, 'booking') != 'break'
         AND b.client_id > 0
-        ${whereGirl}
-      ORDER BY b.date, b.start_time
+      ORDER BY b.start_time
     `,
     args,
   });
