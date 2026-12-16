@@ -110,6 +110,47 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
       return { type: 'deep_link_user', from: displayName, text, response: 'done' };
     }
 
+    // Pasted activation link (Telegram strips deep-link param for existing chats)
+    const linkMatch = text.match(/GIRL_([a-f0-9]+)/i) ?? text.match(/LG_([a-f0-9]+)/i) ?? text.match(/USER_([a-f0-9]+)/i);
+    if (linkMatch) {
+      const fullToken = linkMatch[0]; // e.g. "GIRL_dc0d7291c6d6ab30"
+      try {
+        if (fullToken.startsWith('GIRL_')) {
+          await handleGirlDeepLinkActivation(chatId, fullToken.replace('GIRL_', ''), username, lang);
+        } else if (fullToken.startsWith('LG_')) {
+          await handleDeepLinkActivation(chatId, fullToken.replace('LG_', ''), lang);
+        } else if (fullToken.startsWith('USER_')) {
+          await handleUserDeepLinkActivation(chatId, fullToken.replace('USER_', ''), lang);
+        }
+      } catch (err) {
+        console.error('[telegram-bot] Pasted link activation error:', err);
+      }
+      return { type: 'pasted_link', from: displayName, text, response: 'done' };
+    }
+
+    // Plain /start without token — check if already linked, otherwise ask for link
+    if (text === '/start') {
+      const linked = await db.execute({
+        sql: 'SELECT g.name FROM telegram_links tl JOIN girls g ON g.id = tl.girl_id WHERE tl.chat_id = ? AND tl.is_active = 1 LIMIT 1',
+        args: [chatId],
+      });
+      if (linked.rows.length > 0) {
+        await sendMessage(chatId, t(lang, 'deeplink.girl_welcome', { name: String(linked.rows[0].name) }));
+      } else {
+        // Check if known client
+        const client = await db.execute({
+          sql: 'SELECT id FROM booking_clients WHERE telegram_id = ? LIMIT 1',
+          args: [chatId],
+        });
+        if (client.rows.length === 0) {
+          // Unknown user — might be a girl whose deep-link param was stripped
+          await sendMessage(chatId, 'Posli mi svuj aktivacni odkaz (zkopiruj ho sem do chatu).');
+          return { type: 'start_no_token', from: displayName, text, response: 'ask_link' };
+        }
+      }
+      // Known client → fall through to showAvailableGirlsMenu below
+    }
+
     // Check if user is entering a promo code (active draft in enter_promo step)
     try {
       const promoHandled = await handlePromoCodeInput(chatId, text, lang);
