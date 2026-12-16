@@ -3,14 +3,29 @@ import { db } from '@/lib/db';
 import { getSharedAccessToken, fetchGoogleContacts } from '@/lib/gcal';
 import { requireBooking } from '@/lib/auth';
 
-// Allow up to 60s for large contact lists (7000+ contacts)
+// Allow up to 60s for large contact lists
 export const maxDuration = 60;
+
+/**
+ * Normalize a name for fuzzy matching:
+ * - lowercase
+ * - remove diacritics (ěščřžýáíé → escrzya ie)
+ * - replace O/o with 0 in codes (KlientO23 → klient023)
+ * - strip extra whitespace
+ */
+function normalize(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // remove diacritics
+    .replace(/o/g, '0')   // O → 0 (common confusion in client codes)
+    .replace(/\s+/g, '')  // remove all whitespace
+    .trim();
+}
 
 /**
  * POST /api/contacts/sync
  * Sync Google Contacts → booking_clients table.
- * Creates new clients for contacts not yet in the system.
- * Updates phone/email for existing clients (matched by nickname = contact name).
+ * Fuzzy matching: normalizes names (case, diacritics, O/0 confusion).
  */
 export async function POST() {
   await requireBooking();
@@ -30,7 +45,20 @@ export async function POST() {
       return NextResponse.json({ error: message }, { status: 502 });
     }
 
-    console.log(`[contacts/sync] Fetched ${contacts.length} contacts, processing...`);
+    console.log(`[contacts/sync] Fetched ${contacts.length} contacts, loading existing clients...`);
+
+    // Pre-load all existing clients for fast fuzzy matching (1 query instead of N)
+    const allClients = await db.execute(
+      `SELECT id, client_number, nickname FROM booking_clients`
+    );
+
+    // Build normalized lookup: normalized name → client ID
+    const clientMap = new Map<string, number>();
+    for (const row of allClients.rows) {
+      const id = Number(row.id);
+      if (row.nickname) clientMap.set(normalize(String(row.nickname)), id);
+      if (row.client_number) clientMap.set(normalize(String(row.client_number)), id);
+    }
 
     let created = 0;
     let updated = 0;
@@ -40,21 +68,17 @@ export async function POST() {
     for (const contact of contacts) {
       if (!contact.name) { skipped++; continue; }
 
-      try {
-        // Check if client already exists (by nickname or client_number)
-        const existing = await db.execute({
-          sql: `SELECT id, nickname FROM booking_clients WHERE nickname = ? OR client_number = ? LIMIT 1`,
-          args: [contact.name, contact.name],
-        });
+      const normalizedName = normalize(contact.name);
+      const existingId = clientMap.get(normalizedName);
 
-        if (existing.rows.length > 0) {
+      try {
+        if (existingId) {
           // Client exists — update phone if missing
           if (contact.phone) {
-            const clientId = Number(existing.rows[0].id);
             await db.execute({
               sql: `UPDATE booking_clients SET phone = ?, updated_at = CURRENT_TIMESTAMP
                     WHERE id = ? AND (phone IS NULL OR phone = '')`,
-              args: [contact.phone, clientId],
+              args: [contact.phone, existingId],
             });
           }
           updated++;
@@ -65,11 +89,13 @@ export async function POST() {
                   VALUES (?, ?, ?, 'google_contacts', 'new', 100, CURRENT_TIMESTAMP)`,
             args: [contact.name, contact.name, contact.phone],
           });
+          // Add to map so duplicates in the same batch don't create double entries
+          clientMap.set(normalizedName, -1);
           created++;
         }
       } catch (dbErr) {
         errors++;
-        if (errors <= 3) {
+        if (errors <= 5) {
           console.error(`[contacts/sync] DB error for "${contact.name}":`, dbErr);
         }
       }
