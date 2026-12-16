@@ -589,7 +589,22 @@ export async function createBreak(input: {
     ],
   });
 
-  return { id: Number(result.lastInsertRowid) };
+  const breakId = Number(result.lastInsertRowid);
+
+  // Push break/pause to girl's Google Calendar (if connected)
+  import('./gcal').then(({ pushBookingToGCal }) => {
+    pushBookingToGCal({
+      girlId: input.girlId,
+      bookingId: breakId,
+      clientNickname: '⏸️ Pauza',
+      date: input.date,
+      startTime: input.startTime,
+      endTime,
+      durationMinutes: input.durationMinutes,
+    }).catch(() => {});
+  }).catch(() => {});
+
+  return { id: breakId };
 }
 
 // ---------------------------------------------------------------------------
