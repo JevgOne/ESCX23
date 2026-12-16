@@ -166,6 +166,14 @@ export default async function ClientDetailPage({ params }: Props) {
   const activeBookings = history.filter(h => h.status === 'confirmed' || h.status === 'pending' || h.status === 'in_progress');
   const favoriteGirl = girlStats.length > 0 ? girlStats[0] : null;
 
+  // Compute "real" trust level from visit data
+  const computedLevel = client.totalVisits >= 10 && client.noShowCount === 0 ? 'vip'
+    : client.totalVisits >= 5 ? 'regular'
+    : client.totalVisits >= 2 ? 'verified'
+    : 'new';
+  const isOverridden = client.trustLevel !== computedLevel;
+  const computedTrust = TRUST_META[computedLevel] ?? TRUST_META.new;
+
   // Trust score percentage (1-4 → 25-100%)
   const trustPct = (trust.level / 4) * 100;
 
@@ -267,30 +275,37 @@ export default async function ClientDetailPage({ params }: Props) {
       <div className="mc-wow-meters">
         {/* Card 1: Trust Level — Badge + Step Path */}
         <div className="mc-wow-card mc-wow-trust">
-          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${trust.color}15, transparent 70%)` }} />
+          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${trust.color}20, transparent 65%)` }} />
           <div className="mc-wow-badge" style={{
             background: trustGradient,
-            boxShadow: `0 8px 32px -4px ${trust.color}50`,
+            boxShadow: `0 0 40px -4px ${trust.color}50, 0 8px 24px -8px rgba(0,0,0,0.3)`,
           }}>
+            <span className="mc-wow-badge-ring" style={{ borderColor: `${trust.color}30` }} />
             <span className="mc-wow-badge-icon">
               {trust.level === 4 ? '\u2605' : trust.level === 3 ? '\u25C6' : trust.level === 2 ? '\u25CF' : '\u25CB'}
             </span>
             <span className="mc-wow-badge-label">{trust.label}</span>
           </div>
+          {isOverridden && (
+            <div className="mc-wow-override">
+              Admin override &middot; Realny level: <strong style={{ color: computedTrust.color }}>{computedTrust.label}</strong> ({client.totalVisits} navstev)
+            </div>
+          )}
           <div className="mc-wow-path">
             {(['Novy', 'Overeny', 'Staly', 'VIP'] as const).map((name, i) => {
               const stepColors = ['#a78bfa', '#60a5fa', '#4ade80', '#fbbf24'];
               const isActive = trust.level >= i + 1;
               const isCurrent = trust.level === i + 1;
+              const isComputed = computedTrust.level >= i + 1;
               return (
                 <div key={name} className="mc-wow-step-wrap">
                   {i > 0 && (
                     <div className={`mc-wow-step-line${isActive ? ' active' : ''}`}
                       style={isActive ? { background: `linear-gradient(90deg, ${stepColors[i - 1]}, ${stepColors[i]})` } : undefined} />
                   )}
-                  <div className={`mc-wow-step${isActive ? ' active' : ''}${isCurrent ? ' current' : ''}`}
-                    style={isActive ? { borderColor: stepColors[i], boxShadow: isCurrent ? `0 0 12px ${stepColors[i]}60` : 'none' } : undefined}>
-                    <div className="mc-wow-step-inner" style={isActive ? { background: stepColors[i] } : undefined} />
+                  <div className={`mc-wow-step${isActive ? ' active' : ''}${isCurrent ? ' current' : ''}${isOverridden && isComputed && !isActive ? ' computed' : ''}`}
+                    style={isActive ? { borderColor: stepColors[i], boxShadow: isCurrent ? `0 0 16px ${stepColors[i]}50` : 'none' } : isOverridden && isComputed ? { borderColor: `${stepColors[i]}40` } : undefined}>
+                    <div className="mc-wow-step-inner" style={isActive ? { background: stepColors[i] } : isOverridden && isComputed ? { background: `${stepColors[i]}40` } : undefined} />
                   </div>
                   <span className={`mc-wow-step-name${isActive ? ' active' : ''}`}>{name}</span>
                 </div>
@@ -347,12 +362,13 @@ export default async function ClientDetailPage({ params }: Props) {
 
         {/* Card 3: Trust Score — Power Bar */}
         <div className="mc-wow-card mc-wow-score">
-          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${client.trustScore >= 80 ? '#4ade8010' : client.trustScore >= 40 ? '#fbbf2410' : '#ef444410'}, transparent 70%)` }} />
+          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${client.trustScore >= 80 ? '#4ade8018' : client.trustScore >= 40 ? '#fbbf2418' : '#ef444418'}, transparent 60%)` }} />
           <div className="mc-wow-score-top">
             <span className="mc-wow-score-title">Trust Score</span>
             <div className="mc-wow-score-value">
               <span className="mc-wow-score-num" style={{
-                color: client.trustScore >= 80 ? '#4ade80' : client.trustScore >= 40 ? '#fbbf24' : '#ef4444'
+                color: client.trustScore >= 80 ? '#4ade80' : client.trustScore >= 40 ? '#fbbf24' : '#ef4444',
+                textShadow: `0 0 24px ${client.trustScore >= 80 ? '#4ade8030' : client.trustScore >= 40 ? '#fbbf2430' : '#ef444430'}`,
               }}>{client.trustScore}</span>
               <span className="mc-wow-score-max">/200</span>
             </div>
@@ -362,11 +378,15 @@ export default async function ClientDetailPage({ params }: Props) {
               <div className="mc-wow-bar-fill" style={{
                 width: `${Math.min(100, (client.trustScore / 200) * 100)}%`,
                 background: client.trustScore >= 80
-                  ? 'linear-gradient(90deg, #22c55e, #4ade80)'
+                  ? 'linear-gradient(90deg, #16a34a, #22c55e, #4ade80)'
                   : client.trustScore >= 40
-                  ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
-                  : 'linear-gradient(90deg, #dc2626, #ef4444)',
-                boxShadow: `0 0 16px ${client.trustScore >= 80 ? '#4ade8040' : client.trustScore >= 40 ? '#fbbf2440' : '#ef444440'}`,
+                  ? 'linear-gradient(90deg, #d97706, #f59e0b, #fbbf24)'
+                  : 'linear-gradient(90deg, #b91c1c, #dc2626, #ef4444)',
+                boxShadow: `0 0 20px ${client.trustScore >= 80 ? '#4ade8050' : client.trustScore >= 40 ? '#fbbf2450' : '#ef444450'}, 0 2px 8px ${client.trustScore >= 80 ? '#4ade8030' : client.trustScore >= 40 ? '#fbbf2430' : '#ef444430'}`,
+              }} />
+              <div className="mc-wow-bar-glow" style={{
+                left: `${Math.min(100, (client.trustScore / 200) * 100)}%`,
+                background: client.trustScore >= 80 ? '#4ade80' : client.trustScore >= 40 ? '#fbbf24' : '#ef4444',
               }} />
               <div className="mc-wow-bar-threshold" title="Hranice blokovani (40)" />
             </div>
@@ -380,7 +400,8 @@ export default async function ClientDetailPage({ params }: Props) {
             color: client.trustScore < 40 ? '#ef4444' : client.trustScore < 80 ? '#fbbf24' : '#4ade80'
           }}>
             <span className="mc-wow-status-dot" style={{
-              background: client.trustScore < 40 ? '#ef4444' : client.trustScore < 80 ? '#fbbf24' : '#4ade80'
+              background: client.trustScore < 40 ? '#ef4444' : client.trustScore < 80 ? '#fbbf24' : '#4ade80',
+              boxShadow: `0 0 8px ${client.trustScore < 40 ? '#ef444460' : client.trustScore < 80 ? '#fbbf2460' : '#4ade8060'}`,
             }} />
             {client.trustScore < 40 ? 'BLOKOVAN \u2014 nemuze rezervovat'
               : client.trustScore < 80 ? 'Nizka duveryhodnost'
@@ -885,61 +906,79 @@ const STYLES = `
 .mc-wow-trust { text-align: center; }
 .mc-wow-badge {
   display: inline-flex; flex-direction: column;
-  align-items: center; gap: 2px;
-  padding: 14px 32px; border-radius: 16px;
-  margin-bottom: 18px;
+  align-items: center; gap: 4px;
+  padding: 18px 36px; border-radius: 18px;
+  margin-bottom: 16px;
   position: relative;
 }
+.mc-wow-badge-ring {
+  position: absolute; inset: -3px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  pointer-events: none;
+}
 .mc-wow-badge-icon {
-  font-size: 26px; color: #fff;
-  text-shadow: 0 2px 10px rgba(0,0,0,0.25);
+  font-size: 30px; color: #fff;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.3), 0 0 20px rgba(255,255,255,0.15);
   line-height: 1;
 }
 .mc-wow-badge-label {
-  font-size: 10px; font-weight: 800; color: rgba(255,255,255,0.95);
-  text-transform: uppercase; letter-spacing: 0.12em;
+  font-size: 11px; font-weight: 800; color: #fff;
+  text-transform: uppercase; letter-spacing: 0.14em;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.mc-wow-override {
+  font-size: 10px; color: var(--dim);
+  margin-bottom: 10px;
+  padding: 4px 10px; border-radius: 6px;
+  background: rgba(251,191,36,0.08);
+  border: 1px solid rgba(251,191,36,0.15);
+  display: inline-block;
 }
 .mc-wow-path {
   display: flex; align-items: flex-start; justify-content: center;
-  gap: 0; margin-bottom: 12px; position: relative;
+  gap: 0; margin-bottom: 14px; position: relative;
 }
 .mc-wow-step-wrap {
   display: flex; flex-direction: column; align-items: center;
-  position: relative; width: 60px;
+  position: relative; width: 64px;
 }
 .mc-wow-step-line {
-  position: absolute; top: 9px; right: 50%; width: 100%;
-  height: 2px; background: rgba(168,156,176,0.15);
+  position: absolute; top: 10px; right: 50%; width: 100%;
+  height: 2px; background: rgba(168,156,176,0.12);
   z-index: 0; transform: translateX(-50%);
 }
-.mc-wow-step-line.active { height: 2px; }
+.mc-wow-step-line.active { height: 2.5px; }
 .mc-wow-step-wrap:first-child .mc-wow-step-line { display: none; }
 .mc-wow-step {
-  width: 20px; height: 20px; border-radius: 50%;
-  border: 2.5px solid rgba(168,156,176,0.2);
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2.5px solid rgba(168,156,176,0.18);
   display: flex; align-items: center; justify-content: center;
   background: var(--bg-elev);
   position: relative; z-index: 1;
   transition: all 0.4s ease;
 }
 .mc-wow-step-inner {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: rgba(168,156,176,0.15);
+  width: 9px; height: 9px; border-radius: 50%;
+  background: rgba(168,156,176,0.12);
   transition: all 0.4s ease;
 }
 .mc-wow-step.current {
-  animation: mc-wow-pulse 2.5s ease-in-out infinite;
+  animation: mc-wow-pulse 2s ease-in-out infinite;
+}
+.mc-wow-step.computed {
+  border-style: dashed;
 }
 @keyframes mc-wow-pulse {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.15); }
+  50% { transform: scale(1.2); }
 }
 .mc-wow-step-name {
-  font-size: 9px; color: var(--dim); margin-top: 5px;
-  font-weight: 600; letter-spacing: 0.03em;
+  font-size: 9px; color: var(--dim); margin-top: 6px;
+  font-weight: 600; letter-spacing: 0.04em;
   transition: color 0.3s;
 }
-.mc-wow-step-name.active { color: var(--text); }
+.mc-wow-step-name.active { color: var(--text); font-weight: 700; }
 .mc-wow-desc {
   font-size: 11px; color: var(--dim); text-align: center;
 }
@@ -980,28 +1019,36 @@ const STYLES = `
 /* Card 3: Trust Score Power Bar */
 .mc-wow-score-top {
   display: flex; align-items: baseline; justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 .mc-wow-score-title {
   font-size: 11px; color: var(--dim); text-transform: uppercase;
-  letter-spacing: 0.06em; font-weight: 700;
+  letter-spacing: 0.08em; font-weight: 700;
 }
-.mc-wow-score-value { display: flex; align-items: baseline; gap: 2px; }
+.mc-wow-score-value { display: flex; align-items: baseline; gap: 3px; }
 .mc-wow-score-num {
-  font-size: 32px; font-weight: 900; line-height: 1;
-  letter-spacing: -0.02em;
+  font-size: 38px; font-weight: 900; line-height: 1;
+  letter-spacing: -0.03em;
 }
-.mc-wow-score-max { font-size: 14px; color: var(--dim); font-weight: 600; }
-.mc-wow-bar-wrap { margin-bottom: 12px; }
+.mc-wow-score-max { font-size: 16px; color: var(--dim); font-weight: 600; }
+.mc-wow-bar-wrap { margin-bottom: 14px; }
 .mc-wow-bar-track {
-  position: relative; height: 10px; border-radius: 5px;
-  background: rgba(168,156,176,0.08);
+  position: relative; height: 12px; border-radius: 6px;
+  background: rgba(168,156,176,0.06);
   overflow: visible;
 }
 .mc-wow-bar-fill {
   position: absolute; top: 0; left: 0; height: 100%;
-  border-radius: 5px;
+  border-radius: 6px;
   transition: width 0.6s ease;
+}
+.mc-wow-bar-glow {
+  position: absolute; top: -6px;
+  width: 24px; height: 24px; border-radius: 50%;
+  transform: translateX(-50%);
+  opacity: 0.35; filter: blur(10px);
+  pointer-events: none;
+  transition: left 0.6s ease;
 }
 .mc-wow-bar-threshold {
   position: absolute; left: 20%; top: -3px; bottom: -3px;
@@ -1015,11 +1062,12 @@ const STYLES = `
   font-weight: 600;
 }
 .mc-wow-score-status {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 .mc-wow-status-dot {
-  width: 6px; height: 6px; border-radius: 50%;
+  width: 8px; height: 8px; border-radius: 50%;
   flex-shrink: 0;
   animation: mc-wow-status-blink 2s ease-in-out infinite;
 }
