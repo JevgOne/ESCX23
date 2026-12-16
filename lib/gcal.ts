@@ -3,7 +3,10 @@ import { db } from './db';
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
-const SCOPES = ['https://www.googleapis.com/auth/calendar']; // full calendar access (events + calendarList)
+const SCOPES = [
+  'https://www.googleapis.com/auth/calendar',
+  'https://www.googleapis.com/auth/contacts.readonly',
+];
 const TIMEZONE = 'Europe/Prague';
 
 function getClientId(): string {
@@ -621,4 +624,61 @@ export async function removeBookingFromGCal(bookingId: number): Promise<void> {
   } catch (e) {
     console.error(`[gcal] Remove booking #${bookingId} from GCal failed:`, e);
   }
+}
+
+// --- Google Contacts (People API) ---
+
+export interface GoogleContact {
+  name: string;
+  phone: string | null;
+  email: string | null;
+}
+
+export async function fetchGoogleContacts(accessToken: string): Promise<GoogleContact[]> {
+  const contacts: GoogleContact[] = [];
+  let pageToken: string | null = null;
+
+  do {
+    const params = new URLSearchParams({
+      personFields: 'names,phoneNumbers,emailAddresses',
+      pageSize: '1000',
+      sortOrder: 'LAST_NAME_ASCENDING',
+    });
+    if (pageToken) params.set('pageToken', pageToken);
+
+    const res = await fetch(
+      `https://people.googleapis.com/v1/people/me/connections?${params.toString()}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+
+    if (!res.ok) {
+      const text = await res.text();
+      console.error('[contacts] Fetch failed:', res.status, text);
+      break;
+    }
+
+    const data = await res.json() as {
+      connections?: Array<{
+        names?: Array<{ displayName?: string }>;
+        phoneNumbers?: Array<{ value?: string }>;
+        emailAddresses?: Array<{ value?: string }>;
+      }>;
+      nextPageToken?: string;
+    };
+
+    for (const person of data.connections ?? []) {
+      const name = person.names?.[0]?.displayName;
+      if (!name) continue;
+
+      contacts.push({
+        name: name.trim(),
+        phone: person.phoneNumbers?.[0]?.value?.trim() ?? null,
+        email: person.emailAddresses?.[0]?.value?.trim() ?? null,
+      });
+    }
+
+    pageToken = data.nextPageToken ?? null;
+  } while (pageToken);
+
+  return contacts;
 }

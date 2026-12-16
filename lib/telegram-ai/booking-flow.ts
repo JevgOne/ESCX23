@@ -1835,7 +1835,7 @@ export async function handleBookingCallback(
 async function handleGirlArrived(chatId: string, bookingId: number, arrived: boolean): Promise<void> {
   // Verify this chat belongs to the girl assigned to this booking
   const result = await db.execute({
-    sql: `SELECT b.id, b.status, b.girl_id, b.date, b.start_time,
+    sql: `SELECT b.id, b.status, b.girl_id, b.client_id, b.date, b.start_time,
                  g.name AS girl_name,
                  bc.nickname AS client_nickname,
                  tl.chat_id AS girl_chat_id,
@@ -1881,6 +1881,14 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
       args: [bookingId],
     });
 
+    // Increment client total_visits
+    if (booking.client_id) {
+      await db.execute({
+        sql: 'UPDATE booking_clients SET total_visits = total_visits + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        args: [Number(booking.client_id)],
+      });
+    }
+
     await sendMessage(chatId, t(girlLang, 'girl.arrived_ok', { client: clientNickname }));
 
     // Update GCal event with 👍
@@ -1922,6 +1930,14 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
             WHERE id = ?`,
       args: [bookingId],
     });
+
+    // Increment client no_show_count
+    if (booking.client_id) {
+      await db.execute({
+        sql: 'UPDATE booking_clients SET no_show_count = no_show_count + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        args: [Number(booking.client_id)],
+      });
+    }
 
     await sendMessage(chatId, t(girlLang, 'girl.noshow_ok', { client: clientNickname }));
 

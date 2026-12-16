@@ -13,6 +13,7 @@ import {
   unlinkGirlTelegram,
 } from '@/lib/admin-actions';
 import GcalBackfillButton from '@/components/booking/GcalBackfillButton';
+import ContactsSyncButton from '@/components/booking/ContactsSyncButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -431,6 +432,26 @@ export default async function SettingsPage() {
             </div>
           </div>
         )}
+      {/* SECTION 6: Google Contacts sync */}
+      {/* ============================================================ */}
+      <div className="st-section">
+        <div className="st-section-head">
+          <h2 className="st-section-title">Google Kontakty</h2>
+        </div>
+        {hasGoogleAccount ? (
+          <div>
+            <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
+              Importuj klienty z Google Kontaktu do systemu. Nazev kontaktu = jmeno klienta.
+            </p>
+            <ContactsSyncButton />
+          </div>
+        ) : (
+          <p style={{ fontSize: '13px', color: 'var(--muted)' }}>
+            Nejdriv propoj Google ucet vyse.
+          </p>
+        )}
+      </div>
+
       </div>
     </div>
   );
