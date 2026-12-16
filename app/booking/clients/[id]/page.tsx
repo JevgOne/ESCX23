@@ -268,142 +268,150 @@ export default async function ClientDetailPage({ params }: Props) {
         </div>
       </div>
 
-      {/* ─── TRUST & RELIABILITY METERS — WOW ─── */}
-      <div className="mc-wow-meters">
-        {/* Card 1: Trust Level — Badge + Step Path */}
-        <div className="mc-wow-card mc-wow-trust">
-          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${trust.color}20, transparent 65%)` }} />
-          <div className="mc-wow-badge" style={{
-            background: trustGradient,
-            boxShadow: `0 0 40px -4px ${trust.color}50, 0 8px 24px -8px rgba(0,0,0,0.3)`,
-          }}>
-            <span className="mc-wow-badge-ring" style={{ borderColor: `${trust.color}30` }} />
-            <span className="mc-wow-badge-icon">
-              {trust.level === 4 ? '\u2605' : trust.level === 3 ? '\u25C6' : trust.level === 2 ? '\u25CF' : '\u25CB'}
-            </span>
-            <span className="mc-wow-badge-label">{trust.label}</span>
+      {/* ─── TRUST RANK CARD — Premium Single Panel ─── */}
+      <div className="mc-rank-card" style={{ '--rank-color': trust.color, '--rank-gradient': trustGradient } as React.CSSProperties}>
+        <div className="mc-rank-bg" />
+        <div className="mc-rank-glow" style={{ background: `radial-gradient(ellipse at 30% 0%, ${trust.color}15, transparent 60%)` }} />
+
+        {/* Left: Rank Emblem */}
+        <div className="mc-rank-left">
+          <div className="mc-rank-emblem" style={{ borderColor: `${trust.color}40` }}>
+            <div className="mc-rank-emblem-inner" style={{ background: trustGradient, boxShadow: `0 0 30px ${trust.color}30` }}>
+              <span className="mc-rank-icon">
+                {trust.level === 4 ? '\u2605' : trust.level === 3 ? '\u25C6' : trust.level === 2 ? '\u25CF' : '\u25CB'}
+              </span>
+            </div>
           </div>
+          <div className="mc-rank-name" style={{ color: trust.color }}>{trust.label}</div>
+          <div className="mc-rank-desc">{trust.desc}</div>
           {isOverridden && (
-            <div className="mc-wow-override">
-              Admin nastavil: <strong style={{ color: adminTrust.color }}>{adminTrust.label}</strong> &middot; Skutecny: {trust.label} ({client.totalVisits} navstev)
+            <div className="mc-rank-override">
+              Admin: <strong style={{ color: adminTrust.color }}>{adminTrust.label}</strong>
             </div>
           )}
-          <div className="mc-wow-path">
-            {(['Novy', 'Overeny', 'Staly', 'VIP'] as const).map((name, i) => {
+          {/* Step progression */}
+          <div className="mc-rank-steps">
+            {(['new', 'verified', 'regular', 'vip'] as const).map((key, i) => {
               const stepColors = ['#a78bfa', '#60a5fa', '#4ade80', '#fbbf24'];
+              const meta = TRUST_META[key];
               const isActive = trust.level >= i + 1;
-              const isCurrent = trust.level === i + 1;
-              const isAdminSet = adminTrust.level >= i + 1;
               return (
-                <div key={name} className="mc-wow-step-wrap">
-                  {i > 0 && (
-                    <div className={`mc-wow-step-line${isActive ? ' active' : ''}`}
-                      style={isActive ? { background: `linear-gradient(90deg, ${stepColors[i - 1]}, ${stepColors[i]})` } : undefined} />
-                  )}
-                  <div className={`mc-wow-step${isActive ? ' active' : ''}${isCurrent ? ' current' : ''}${isOverridden && isAdminSet && !isActive ? ' computed' : ''}`}
-                    style={isActive ? { borderColor: stepColors[i], boxShadow: isCurrent ? `0 0 16px ${stepColors[i]}50` : 'none' } : isOverridden && isAdminSet ? { borderColor: `${stepColors[i]}40` } : undefined}>
-                    <div className="mc-wow-step-inner" style={isActive ? { background: stepColors[i] } : isOverridden && isAdminSet ? { background: `${stepColors[i]}40` } : undefined} />
-                  </div>
-                  <span className={`mc-wow-step-name${isActive ? ' active' : ''}`}>{name}</span>
+                <div key={key} className="mc-rank-step-item">
+                  {i > 0 && <div className={`mc-rank-step-line${isActive ? ' active' : ''}`} style={isActive ? { background: stepColors[i] } : undefined} />}
+                  <div className={`mc-rank-step-dot${isActive ? ' active' : ''}`}
+                    style={isActive ? { background: stepColors[i], borderColor: stepColors[i], boxShadow: trust.level === i + 1 ? `0 0 10px ${stepColors[i]}60` : 'none' } : undefined} />
+                  <span className={`mc-rank-step-label${isActive ? ' active' : ''}`}>{meta.label}</span>
                 </div>
               );
             })}
           </div>
-          <div className="mc-wow-desc">{trust.desc}</div>
         </div>
 
-        {/* Card 2: Reliability — Radial Gauge */}
-        <div className="mc-wow-card mc-wow-rel">
-          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${reliabilityPct >= 80 ? '#4ade8010' : reliabilityPct >= 50 ? '#fbbf2410' : '#ef444410'}, transparent 70%)` }} />
-          <div className="mc-wow-gauge-wrap">
-            <svg viewBox="0 0 120 120" className="mc-wow-gauge">
+        {/* Center divider */}
+        <div className="mc-rank-divider" />
+
+        {/* Center: Trust Score gauge */}
+        <div className="mc-rank-center">
+          <div className="mc-rank-gauge-wrap">
+            <svg viewBox="0 0 140 140" className="mc-rank-gauge-svg">
               <defs>
-                <linearGradient id="gauge-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <linearGradient id="ts-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor={client.trustScore < 40 ? '#dc2626' : client.trustScore < 120 ? '#f59e0b' : '#22c55e'} />
+                  <stop offset="100%" stopColor={client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80'} />
+                </linearGradient>
+                <filter id="ts-glow">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              {/* Track */}
+              <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(168,156,176,0.06)"
+                strokeWidth="10" strokeDasharray="264 88" strokeLinecap="round"
+                transform="rotate(135 70 70)" />
+              {/* Score arc */}
+              <circle cx="70" cy="70" r="56" fill="none" stroke="url(#ts-grad)"
+                strokeWidth="10"
+                strokeDasharray={`${Math.min(1, client.trustScore / 200) * 264} 352`}
+                strokeLinecap="round"
+                transform="rotate(135 70 70)"
+                filter="url(#ts-glow)"
+                className="mc-wow-gauge-arc" />
+              {/* Threshold mark at 40/200 = 20% */}
+              <circle cx="70" cy="70" r="56" fill="none" stroke="#ef4444"
+                strokeWidth="2" strokeOpacity="0.3"
+                strokeDasharray="1 351"
+                strokeDashoffset={`${-0.2 * 264}`}
+                strokeLinecap="round"
+                transform="rotate(135 70 70)" />
+            </svg>
+            <div className="mc-rank-gauge-inner">
+              <span className="mc-rank-score-num" style={{
+                color: client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80',
+              }}>{client.trustScore}</span>
+              <span className="mc-rank-score-max">/ 200</span>
+            </div>
+          </div>
+          <div className="mc-rank-score-label">Trust Score</div>
+          <div className="mc-rank-score-status" style={{
+            color: client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80',
+          }}>
+            <span className="mc-rank-status-dot" style={{
+              background: client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80',
+            }} />
+            {client.trustScore < 40 ? 'Blokovany'
+              : client.trustScore < 120 ? 'Standardni'
+              : 'Duveryhodny'}
+          </div>
+        </div>
+
+        {/* Right divider */}
+        <div className="mc-rank-divider" />
+
+        {/* Right: Reliability gauge */}
+        <div className="mc-rank-right">
+          <div className="mc-rank-gauge-wrap mc-rank-gauge-sm">
+            <svg viewBox="0 0 120 120" className="mc-rank-gauge-svg">
+              <defs>
+                <linearGradient id="rel-grad" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor={client.isBanned ? '#ef4444' : reliabilityPct >= 80 ? '#22c55e' : reliabilityPct >= 50 ? '#f59e0b' : '#dc2626'} />
                   <stop offset="100%" stopColor={client.isBanned ? '#ef4444' : reliabilityPct >= 80 ? '#4ade80' : reliabilityPct >= 50 ? '#fbbf24' : '#ef4444'} />
                 </linearGradient>
-                <filter id="gauge-glow">
+                <filter id="rel-glow">
                   <feGaussianBlur stdDeviation="3" result="blur" />
                   <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
                 </filter>
               </defs>
-              <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(168,156,176,0.08)"
+              <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(168,156,176,0.06)"
                 strokeWidth="8" strokeDasharray="226 75" strokeLinecap="round"
                 transform="rotate(135 60 60)" />
-              <circle cx="60" cy="60" r="48" fill="none" stroke="url(#gauge-grad)"
+              <circle cx="60" cy="60" r="48" fill="none" stroke="url(#rel-grad)"
                 strokeWidth="8"
                 strokeDasharray={`${((client.isBanned || noHistory) ? 0 : reliabilityPct) / 100 * 226} 301`}
                 strokeLinecap="round"
                 transform="rotate(135 60 60)"
-                filter="url(#gauge-glow)"
+                filter="url(#rel-glow)"
                 className="mc-wow-gauge-arc" />
             </svg>
-            <div className="mc-wow-gauge-center">
-              <span className="mc-wow-gauge-num" style={{
-                color: client.isBanned ? '#ef4444' : noHistory ? 'var(--dim)' : reliabilityPct >= 80 ? '#4ade80' : reliabilityPct >= 50 ? '#fbbf24' : '#ef4444'
+            <div className="mc-rank-gauge-inner">
+              <span className="mc-rank-rel-num" style={{
+                color: client.isBanned ? '#ef4444' : noHistory ? 'var(--dim)' : reliabilityPct >= 80 ? '#4ade80' : reliabilityPct >= 50 ? '#fbbf24' : '#ef4444',
               }}>
                 {client.isBanned ? '!' : noHistory ? '\u2014' : `${reliabilityPct}%`}
               </span>
-              <span className="mc-wow-gauge-label">Spolehlivost</span>
             </div>
           </div>
-          <div className="mc-wow-gauge-stats">
+          <div className="mc-rank-score-label">Spolehlivost</div>
+          <div className="mc-rank-rel-detail">
             {client.isBanned
-              ? <span className="mc-wow-banned-tag">BANOVANY</span>
+              ? <span style={{ color: '#ef4444', fontWeight: 700 }}>BANOVANY</span>
               : noHistory
-              ? <span style={{ color: 'var(--dim)' }}>Zatim zadne navstevy</span>
-              : <>{client.totalVisits} navstev / {client.noShowCount} no-show{client.firstVisitDate && <> &middot; Od {fmtDate(client.firstVisitDate)}</>}</>
+              ? <span style={{ color: 'var(--dim)' }}>Bez historie</span>
+              : <span>{client.totalVisits} navstev &middot; {client.noShowCount} no-show</span>
             }
           </div>
-        </div>
-
-        {/* Card 3: Trust Score — Radial Arc */}
-        <div className="mc-wow-card mc-wow-score">
-          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${client.trustScore >= 80 ? '#4ade8018' : client.trustScore >= 40 ? '#fbbf2418' : '#ef444418'}, transparent 60%)` }} />
-          <div className="mc-wow-score-gauge-wrap">
-            <svg viewBox="0 0 120 120" className="mc-wow-score-gauge">
-              <defs>
-                <linearGradient id="score-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor={client.trustScore >= 80 ? '#22c55e' : client.trustScore >= 40 ? '#f59e0b' : '#dc2626'} />
-                  <stop offset="100%" stopColor={client.trustScore >= 80 ? '#4ade80' : client.trustScore >= 40 ? '#fbbf24' : '#ef4444'} />
-                </linearGradient>
-                <filter id="score-glow">
-                  <feGaussianBlur stdDeviation="3" result="blur" />
-                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-                </filter>
-              </defs>
-              <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(168,156,176,0.08)"
-                strokeWidth="8" strokeDasharray="226 75" strokeLinecap="round"
-                transform="rotate(135 60 60)" />
-              <circle cx="60" cy="60" r="48" fill="none" stroke="url(#score-grad)"
-                strokeWidth="8"
-                strokeDasharray={`${Math.min(1, client.trustScore / 200) * 226} 301`}
-                strokeLinecap="round"
-                transform="rotate(135 60 60)"
-                filter="url(#score-glow)"
-                className="mc-wow-gauge-arc" />
-            </svg>
-            <div className="mc-wow-gauge-center">
-              <span className="mc-wow-gauge-num" style={{
-                color: client.trustScore >= 80 ? '#4ade80' : client.trustScore >= 40 ? '#fbbf24' : '#ef4444',
-              }}>
-                {client.trustScore}
-              </span>
-              <span className="mc-wow-gauge-label">/ 200</span>
-            </div>
-          </div>
-          <div className="mc-wow-score-title-row">Trust Score</div>
-          <div className="mc-wow-score-status" style={{
-            color: client.trustScore < 40 ? '#ef4444' : client.trustScore < 80 ? '#fbbf24' : '#4ade80'
-          }}>
-            <span className="mc-wow-status-dot" style={{
-              background: client.trustScore < 40 ? '#ef4444' : client.trustScore < 80 ? '#fbbf24' : '#4ade80',
-              boxShadow: `0 0 8px ${client.trustScore < 40 ? '#ef444460' : client.trustScore < 80 ? '#fbbf2460' : '#4ade8060'}`,
-            }} />
-            {client.trustScore < 40 ? 'Blokovany'
-              : client.trustScore < 80 ? 'Nizka duvera'
-              : 'Duveryhodny'}
-          </div>
+          {client.firstVisitDate && !client.isBanned && (
+            <div className="mc-rank-rel-since">Od {fmtDate(client.firstVisitDate)}</div>
+          )}
         </div>
       </div>
 
@@ -872,173 +880,172 @@ const STYLES = `
 .mc-stat-num { font-size: 18px; font-weight: 800; color: var(--text); line-height: 1.2; }
 .mc-stat-label { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
 
-/* ─── WOW Trust/Reliability Meters ─── */
-.mc-wow-meters {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  max-width: 1100px;
-  margin: 0 auto 20px;
-}
-.mc-wow-card {
+/* ─── Premium Rank Card ─── */
+.mc-rank-card {
   position: relative;
+  display: flex; align-items: stretch;
   background: var(--bg-elev);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 22px 20px;
-  overflow: hidden;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-}
-.mc-wow-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 40px -8px rgba(0,0,0,0.25);
-  border-color: rgba(168,156,176,0.15);
-}
-.mc-wow-card-bg {
-  position: absolute; inset: 0;
-  pointer-events: none; border-radius: 18px;
-}
-
-/* Card 1: Trust Level */
-.mc-wow-trust { text-align: center; }
-.mc-wow-badge {
-  display: inline-flex; flex-direction: column;
-  align-items: center; gap: 4px;
-  padding: 18px 36px; border-radius: 18px;
-  margin-bottom: 16px;
-  position: relative;
-}
-.mc-wow-badge-ring {
-  position: absolute; inset: -3px;
-  border: 2px solid transparent;
   border-radius: 20px;
+  padding: 28px 24px;
+  max-width: 1100px;
+  margin: 0 auto 20px;
+  overflow: hidden;
+  gap: 0;
+}
+.mc-rank-bg {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(20,15,25,0.5), transparent 70%);
   pointer-events: none;
 }
-.mc-wow-badge-icon {
-  font-size: 30px; color: #fff;
-  text-shadow: 0 2px 12px rgba(0,0,0,0.3), 0 0 20px rgba(255,255,255,0.15);
-  line-height: 1;
+.mc-rank-glow {
+  position: absolute; inset: 0;
+  pointer-events: none;
 }
-.mc-wow-badge-label {
-  font-size: 11px; font-weight: 800; color: #fff;
-  text-transform: uppercase; letter-spacing: 0.14em;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+.mc-rank-divider {
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--line), transparent);
+  margin: 0 24px;
+  flex-shrink: 0;
 }
-.mc-wow-override {
+
+/* Left: Rank Emblem */
+.mc-rank-left {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  text-align: center; position: relative; min-width: 0;
+}
+.mc-rank-emblem {
+  width: 72px; height: 72px; border-radius: 50%;
+  border: 3px solid; padding: 4px;
+  margin-bottom: 12px;
+}
+.mc-rank-emblem-inner {
+  width: 100%; height: 100%; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.mc-rank-icon {
+  font-size: 28px; color: #fff;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.4);
+}
+.mc-rank-name {
+  font-size: 18px; font-weight: 900; text-transform: uppercase;
+  letter-spacing: 0.1em; margin-bottom: 4px;
+}
+.mc-rank-desc {
+  font-size: 11px; color: var(--dim); margin-bottom: 8px;
+}
+.mc-rank-override {
   font-size: 10px; color: var(--dim);
-  margin-bottom: 10px;
-  padding: 4px 10px; border-radius: 6px;
+  padding: 3px 10px; border-radius: 6px;
   background: rgba(251,191,36,0.08);
   border: 1px solid rgba(251,191,36,0.15);
-  display: inline-block;
+  margin-bottom: 10px;
 }
-.mc-wow-path {
-  display: flex; align-items: flex-start; justify-content: center;
-  gap: 0; margin-bottom: 14px; position: relative;
+.mc-rank-steps {
+  display: flex; align-items: center; gap: 0;
+  margin-top: auto;
 }
-.mc-wow-step-wrap {
-  display: flex; flex-direction: column; align-items: center;
-  position: relative; width: 64px;
+.mc-rank-step-item {
+  display: flex; align-items: center; gap: 0;
 }
-.mc-wow-step-line {
-  position: absolute; top: 10px; right: 50%; width: 100%;
-  height: 2px; background: rgba(168,156,176,0.12);
-  z-index: 0; transform: translateX(-50%);
-}
-.mc-wow-step-line.active { height: 2.5px; }
-.mc-wow-step-wrap:first-child .mc-wow-step-line { display: none; }
-.mc-wow-step {
-  width: 22px; height: 22px; border-radius: 50%;
-  border: 2.5px solid rgba(168,156,176,0.18);
-  display: flex; align-items: center; justify-content: center;
-  background: var(--bg-elev);
-  position: relative; z-index: 1;
-  transition: all 0.4s ease;
-}
-.mc-wow-step-inner {
-  width: 9px; height: 9px; border-radius: 50%;
+.mc-rank-step-line {
+  width: 20px; height: 2px;
   background: rgba(168,156,176,0.12);
-  transition: all 0.4s ease;
 }
-.mc-wow-step.current {
-  animation: mc-wow-pulse 2s ease-in-out infinite;
+.mc-rank-step-line.active { height: 2.5px; }
+.mc-rank-step-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid rgba(168,156,176,0.2);
+  background: transparent;
+  flex-shrink: 0;
+  transition: all 0.3s;
 }
-.mc-wow-step.computed {
-  border-style: dashed;
+.mc-rank-step-dot.active {
+  border-width: 0;
 }
-@keyframes mc-wow-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.2); }
-}
-.mc-wow-step-name {
-  font-size: 9px; color: var(--dim); margin-top: 6px;
-  font-weight: 600; letter-spacing: 0.04em;
-  transition: color 0.3s;
-}
-.mc-wow-step-name.active { color: var(--text); font-weight: 700; }
-.mc-wow-desc {
-  font-size: 11px; color: var(--dim); text-align: center;
+.mc-rank-step-label {
+  display: none;
 }
 
-/* Card 2: Radial Gauge */
-.mc-wow-rel { text-align: center; }
-.mc-wow-gauge-wrap {
-  position: relative;
-  width: 130px; height: 130px;
-  margin: 0 auto 10px;
+/* Center: Trust Score */
+.mc-rank-center {
+  flex: 1.2; display: flex; flex-direction: column; align-items: center;
+  text-align: center; position: relative;
 }
-.mc-wow-gauge { width: 100%; height: 100%; }
+.mc-rank-gauge-wrap {
+  position: relative;
+  width: 150px; height: 150px;
+  margin: 0 auto 8px;
+}
+.mc-rank-gauge-sm {
+  width: 120px; height: 120px;
+}
+.mc-rank-gauge-svg { width: 100%; height: 100%; }
 .mc-wow-gauge-arc { transition: stroke-dasharray 0.8s ease; }
-.mc-wow-gauge-center {
+.mc-rank-gauge-inner {
   position: absolute; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  display: flex; flex-direction: column; align-items: center;
-  gap: 1px;
+  display: flex; flex-direction: column; align-items: center; gap: 0;
 }
-.mc-wow-gauge-num {
-  font-size: 28px; font-weight: 900; line-height: 1;
-  letter-spacing: -0.02em;
+.mc-rank-score-num {
+  font-size: 36px; font-weight: 900; line-height: 1;
+  letter-spacing: -0.03em;
 }
-.mc-wow-gauge-label {
+.mc-rank-score-max {
+  font-size: 14px; color: var(--dim); font-weight: 600;
+  margin-top: 2px;
+}
+.mc-rank-score-label {
   font-size: 9px; color: var(--dim); text-transform: uppercase;
-  letter-spacing: 0.08em; font-weight: 700;
+  letter-spacing: 0.1em; font-weight: 700; margin-bottom: 6px;
 }
-.mc-wow-gauge-stats {
-  font-size: 11px; color: var(--dim); text-align: center;
+.mc-rank-score-status {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
-.mc-wow-banned-tag {
-  display: inline-block;
-  padding: 3px 12px; border-radius: 6px;
-  background: rgba(239,68,68,0.12); color: #ef4444;
-  font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+.mc-rank-status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  flex-shrink: 0;
+  animation: mc-rank-pulse 2s ease-in-out infinite;
+}
+@keyframes mc-rank-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
 }
 
-/* Card 3: Trust Score — Radial Arc (matches reliability gauge) */
-.mc-wow-score { text-align: center; }
-.mc-wow-score-gauge-wrap {
-  position: relative;
-  width: 130px; height: 130px;
-  margin: 0 auto 10px;
+/* Right: Reliability */
+.mc-rank-right {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  text-align: center; position: relative;
 }
-.mc-wow-score-gauge { width: 100%; height: 100%; }
-.mc-wow-score-title-row {
-  font-size: 9px; color: var(--dim); text-transform: uppercase;
-  letter-spacing: 0.08em; font-weight: 700;
-  margin-bottom: 8px;
+.mc-rank-rel-num {
+  font-size: 28px; font-weight: 900; line-height: 1;
 }
-.mc-wow-score-status {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  font-size: 11px; font-weight: 800; letter-spacing: 0.03em;
-  text-transform: uppercase;
+.mc-rank-rel-detail {
+  font-size: 11px; color: var(--dim); margin-top: 2px;
 }
-.mc-wow-status-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  flex-shrink: 0;
-  animation: mc-wow-status-blink 2s ease-in-out infinite;
+.mc-rank-rel-since {
+  font-size: 10px; color: var(--dim); margin-top: 2px; opacity: 0.7;
 }
-@keyframes mc-wow-status-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .mc-rank-card { flex-direction: column; gap: 20px; padding: 20px; }
+  .mc-rank-divider { width: 100%; height: 1px; margin: 0;
+    background: linear-gradient(90deg, transparent, var(--line), transparent); }
+  .mc-rank-center { order: -1; }
+  .mc-rank-gauge-wrap { width: 130px; height: 130px; }
+}
+@media (max-width: 600px) {
+  .mc-rank-card { padding: 16px; gap: 16px; }
+  .mc-rank-gauge-wrap { width: 110px; height: 110px; }
+  .mc-rank-gauge-sm { width: 100px; height: 100px; }
+  .mc-rank-score-num { font-size: 28px; }
+  .mc-rank-rel-num { font-size: 22px; }
+  .mc-rank-emblem { width: 56px; height: 56px; }
+  .mc-rank-icon { font-size: 22px; }
+  .mc-rank-name { font-size: 15px; }
 }
 
 /* ─── Two-column layout ─── */
@@ -1280,7 +1287,6 @@ const STYLES = `
   .mc-hero-cta { width: 100%; text-align: center; justify-content: center; }
 
   .mc-stats-row { grid-template-columns: 1fr 1fr; }
-  .mc-wow-meters { grid-template-columns: 1fr 1fr; }
 
   .mc-layout { grid-template-columns: 1fr; }
   .mc-left { order: 0; }
@@ -1294,10 +1300,6 @@ const STYLES = `
   .mc-hero-name { font-size: 18px; }
 
   .mc-stats-row { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .mc-wow-meters { grid-template-columns: 1fr; }
-  .mc-wow-gauge-wrap { width: 110px; height: 110px; }
-  .mc-wow-gauge-num { font-size: 22px; }
-  .mc-wow-score-gauge-wrap { width: 110px; height: 110px; }
   .mc-wow-badge { padding: 12px 24px; }
   .mc-wow-step-wrap { width: 50px; }
   .mc-stat-card { padding: 10px 12px; }
