@@ -350,9 +350,6 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         )}
       </div>
 
-      {/* === A: pod status řádek === */}
-      {wsScheduleEl && <div className="profile-desktop-only" style={{ marginTop: '4px' }}><span style={{ fontSize: '10px', color: '#f27d8d', fontWeight: 800 }}>A:</span> {wsScheduleEl}</div>}
-
       {/* Stat hero — big numbers (same as mobile) */}
       {(age != null || girl.height != null || girl.weight != null) && (
         <div className="profile-stat-hero profile-desktop-only">
@@ -376,9 +373,6 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
           )}
         </div>
       )}
-
-      {/* === B: pod stats === */}
-      {wsScheduleEl && <div className="profile-desktop-only" style={{ marginTop: '4px' }}><span style={{ fontSize: '10px', color: '#f27d8d', fontWeight: 800 }}>B:</span> {wsScheduleEl}</div>}
 
       {/* Pill badges (same as mobile) */}
       <div className="profile-stat-details profile-desktop-only">
@@ -408,9 +402,6 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         ))}
       </div>
 
-      {/* === C: pod pills === */}
-      {wsScheduleEl && <div className="profile-desktop-only" style={{ marginTop: '8px' }}><span style={{ fontSize: '10px', color: '#f27d8d', fontWeight: 800 }}>C:</span> {wsScheduleEl}</div>}
-
       {bio && <p className="profile-bio profile-desktop-only">{bio}</p>}
 
       {voiceUrl && (
@@ -429,9 +420,6 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
           </audio>
         </div>
       )}
-
-      {/* === D: pod bio === */}
-      {wsScheduleEl && <div className="profile-desktop-only" style={{ marginTop: '8px' }}><span style={{ fontSize: '10px', color: '#f27d8d', fontWeight: 800 }}>D:</span> {wsScheduleEl}</div>}
 
       {/* SLUŽBY — desktop only, mobile has them in ProfilHero IG section */}
       {includedServices.length + extraServices.length > 0 && (
@@ -553,6 +541,60 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
       {/* Ceník — clean rows, desktop + mobile */}
       {plans.length > 0 && (
         <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} girlName={name} phone={phone} />
+      )}
+
+      {/* Týdenní rozvrh — pod ceníkem */}
+      {wsUpcoming.length > 0 && (
+        <div style={{
+          padding: '14px 18px',
+          background: 'rgba(255,255,255,0.02)',
+          border: '1px solid var(--color-line)',
+          borderRadius: '14px',
+          marginTop: '6px',
+        }}>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            marginBottom: '12px',
+          }}>
+            <span style={{
+              fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' as const,
+              letterSpacing: '0.12em', color: 'var(--color-text-muted)',
+            }}>{locale === 'cs' ? 'Tento týden' : locale === 'de' ? 'Diese Woche' : locale === 'uk' ? 'Цього тижня' : 'This week'}</span>
+            <a href={localeHref(locale, '/rozvrh')} style={{
+              fontSize: '12px', color: 'var(--color-coral)', textDecoration: 'none',
+              fontWeight: 500,
+            }}>{locale === 'cs' ? 'Celý rozvrh' : locale === 'de' ? 'Zeitplan' : locale === 'uk' ? 'Розклад' : 'Full schedule'} →</a>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '6px' }}>
+            {wsUpcoming.map((d) => {
+              const isTomorrow = d.date === wsTomorrowDate;
+              return (
+                <div key={d.date} style={{
+                  display: 'flex', alignItems: 'center', gap: '10px',
+                  padding: '8px 12px',
+                  background: isTomorrow ? 'rgba(245,166,35,0.08)' : 'rgba(255,255,255,0.02)',
+                  border: isTomorrow ? '1px solid rgba(245,166,35,0.25)' : '1px solid transparent',
+                  borderRadius: '10px',
+                }}>
+                  <span style={{
+                    fontSize: '13px', fontWeight: 800, textTransform: 'uppercase' as const,
+                    color: isTomorrow ? '#f5a623' : 'var(--color-text-muted)',
+                    minWidth: '28px',
+                  }}>{wsDn[d.dayOfWeek]}</span>
+                  <span style={{
+                    fontSize: '13px', fontWeight: 600,
+                    color: isTomorrow ? '#f5a623' : 'var(--color-text)',
+                  }}>{d.from}–{d.to}</span>
+                  {d.location && (
+                    <span style={{
+                      fontSize: '11px', color: 'var(--color-text-muted)', marginLeft: 'auto',
+                    }}>{d.location}</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
       )}
 
     </div>
