@@ -88,7 +88,7 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
       if (text === '/start') {
         await sendMessage(chatId, t(lang, 'deeplink.girl_welcome', { name: girlName }));
       } else {
-        await sendMessage(chatId, `Ahoj ${girlName} 👋\n\nTento chat slouží pouze pro tvé notifikace o rezervacích. Rezervace vytváří admin nebo klienti.`);
+        await sendMessage(chatId, `Ahoj ${girlName} 👋\n\nTento chat slouží pouze pro tvé notifikace o rezervacích. Rezervace vytváří operátor nebo klienti.`);
       }
       return { type: 'girl_blocked', from: displayName, text, response: 'girls_cannot_book' };
     }
@@ -237,7 +237,7 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
           args: [chatId],
         }).catch(() => ({ rows: [] }));
         if (girlCb.rows.length > 0) {
-          await sendMessage(chatId, 'Tento chat slouží pouze pro notifikace. Rezervace vytváří admin nebo klienti.');
+          await sendMessage(chatId, 'Tento chat slouží pouze pro notifikace. Rezervace vytváří operátor nebo klienti.');
           return { type: 'girl_blocked_callback', from: displayName, text: data, response: 'girls_cannot_book' };
         }
       }
