@@ -251,6 +251,10 @@ export default async function BookingCalendarPage({ searchParams }: Props) {
               Admin
             </div>
             <div className="cal-legend-item">
+              <div className="cal-legend-sw" style={{ background: 'rgba(251,146,60,0.15)', borderLeftColor: '#F59E0B' }} />
+              Google Cal
+            </div>
+            <div className="cal-legend-item">
               <div className="cal-legend-sw" style={{ background: 'rgba(251,191,36,0.12)', borderLeftColor: 'var(--yellow)' }} />
               Ceka na potvrzeni
             </div>

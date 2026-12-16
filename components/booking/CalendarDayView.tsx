@@ -31,6 +31,7 @@ function getSourceClass(channel: string): string {
     case 'telegram': return 'cal-bk-telegram';
     case 'whatsapp': return 'cal-bk-whatsapp';
     case 'admin': return 'cal-bk-admin';
+    case 'google_calendar': return 'cal-bk-gcal';
     default: return 'cal-bk-phone';
   }
 }
@@ -396,6 +397,10 @@ const DAY_VIEW_STYLES = `
   background: rgba(167, 139, 250, 0.15);
   border-left-color: var(--purple);
 }
+.cal-bk-gcal {
+  background: rgba(251, 146, 60, 0.15);
+  border-left-color: #F59E0B;
+}
 
 /* Status overrides */
 .cal-bk-pending {
@@ -416,12 +421,16 @@ const DAY_VIEW_STYLES = `
 
 /* Break/pause */
 .cal-bk-break {
-  background: rgba(45, 212, 191, 0.10) !important;
+  background: rgba(45, 212, 191, 0.22) !important;
   border-left-color: var(--teal) !important;
-  border-left-style: dotted;
+  opacity: 1 !important;
 }
 .cal-bk-break .cal-bk-client {
   color: var(--teal);
+  font-weight: 700;
+}
+.cal-bk-break .cal-bk-meta {
+  color: var(--text);
 }
 
 .cal-bk-client {
