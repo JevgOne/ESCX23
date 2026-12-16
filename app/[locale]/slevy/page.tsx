@@ -9,6 +9,7 @@ import { getCanonicalUrl, getAlternates, ogLocale } from '@/lib/seo/meta';
 import DiscountsGrid from '@/components/slevy/DiscountsGrid';
 import LoyaltyExplainer from '@/components/slevy/LoyaltyExplainer';
 import HowToUse from '@/components/slevy/HowToUse';
+import TelegramBotBenefits from '@/components/slevy/TelegramBotBenefits';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import { Link } from '@/i18n/navigation';
 
@@ -252,6 +253,8 @@ export default async function SlevyPage({
           )}
 
           <HowToUse locale={locale} />
+
+          <TelegramBotBenefits locale={locale} />
 
           <div style={{ marginTop: '48px' }}>
             <h2 className="section-h2 faq-section-title" style={{ fontSize: '28px', marginBottom: '16px' }}>

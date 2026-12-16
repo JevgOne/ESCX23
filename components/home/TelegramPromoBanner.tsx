@@ -1,20 +1,23 @@
 /**
- * Promo banner — Telegram booking coming soon with 200 CZK discount.
+ * Promo banner — Telegram booking with daily 200 CZK discount chance.
  * Uses Telegram blue to stand out from the site's coral/dark palette.
  */
 
 const TEXTS: Record<string, string> = {
-  cs: 'Jiz brzy bude mozne delat rezervace pres Telegram se slevou 200 Kc!',
-  en: 'Coming soon: Book via Telegram and get 200 CZK discount!',
-  de: 'Bald verfugbar: Buchen Sie uber Telegram und erhalten Sie 200 CZK Rabatt!',
-  uk: '\u041D\u0435\u0437\u0430\u0431\u0430\u0440\u043E\u043C: \u0431\u0440\u043E\u043D\u044E\u0439\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 Telegram \u0437\u0456 \u0437\u043D\u0438\u0436\u043A\u043E\u044E 200 CZK!',
+  cs: 'Rezervujte přes Telegram a každý den má jeden šťastlivec slevu 200 Kč!',
+  en: 'Book via Telegram — every day one lucky client gets 200 CZK off!',
+  de: 'Buchen Sie über Telegram — jeden Tag erhält ein Glücklicher 200 CZK Rabatt!',
+  uk: 'Бронюйте через Telegram — щодня один щасливець отримує знижку 200 CZK!',
 };
 
 export default function TelegramPromoBanner({ locale }: { locale: string }) {
   const text = TEXTS[locale] ?? TEXTS.cs;
 
   return (
-    <section
+    <a
+      href="https://t.me/studioflow3_bot"
+      target="_blank"
+      rel="noopener noreferrer"
       style={{
         background: 'rgba(34,158,217,0.08)',
         border: '1px solid rgba(34,158,217,0.3)',
@@ -25,6 +28,9 @@ export default function TelegramPromoBanner({ locale }: { locale: string }) {
         alignItems: 'center',
         justifyContent: 'center',
         gap: '10px',
+        textDecoration: 'none',
+        cursor: 'pointer',
+        transition: 'background 0.2s',
       }}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
@@ -40,6 +46,6 @@ export default function TelegramPromoBanner({ locale }: { locale: string }) {
       >
         {text}
       </span>
-    </section>
+    </a>
   );
 }
