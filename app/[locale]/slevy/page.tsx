@@ -248,12 +248,6 @@ export default async function SlevyPage({
 
           <PermanentDiscounts locale={locale} />
 
-          {discounts.length > 0 && (
-            <div style={{ marginTop: '48px' }}>
-              <DiscountsGrid discounts={discounts} locale={locale} />
-            </div>
-          )}
-
           <HowToUse locale={locale} />
 
           <div style={{ marginTop: '48px' }}>
