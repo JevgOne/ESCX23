@@ -161,7 +161,7 @@ export async function getClientList(opts: {
       orderBy = 'bc.nickname COLLATE NOCASE';
       break;
     case 'visits':
-      orderBy = 'bc.total_visits DESC';
+      orderBy = 'computed_visits DESC';
       break;
     case 'last_visit':
       orderBy = 'last_visit DESC';
@@ -183,8 +183,10 @@ export async function getClientList(opts: {
       SELECT
         bc.id, bc.client_number, bc.nickname, bc.trust_level, bc.trust_score,
         bc.total_visits, bc.no_show_count, bc.is_banned, bc.total_spent,
+        (SELECT COUNT(*) FROM bookings_v2 b WHERE b.client_id = bc.id
+         AND b.status IN ('completed', 'confirmed', 'in_progress')) AS computed_visits,
         (SELECT b.date FROM bookings_v2 b WHERE b.client_id = bc.id
-         AND b.status IN ('completed', 'confirmed', 'in_progress')
+         AND b.status IN ('completed', 'confirmed', 'in_progress', 'pending')
          ORDER BY b.date DESC, b.start_time DESC LIMIT 1) AS last_visit,
         (SELECT GROUP_CONCAT(DISTINCT cc.channel) FROM client_contacts cc WHERE cc.client_id = bc.id) AS channels
       FROM booking_clients bc
@@ -201,7 +203,7 @@ export async function getClientList(opts: {
     nickname: String(r.nickname),
     trustLevel: String(r.trust_level),
     trustScore: Number(r.trust_score ?? 100),
-    totalVisits: Number(r.total_visits),
+    totalVisits: Number(r.computed_visits ?? r.total_visits),
     noShowCount: Number(r.no_show_count),
     isBanned: Number(r.is_banned) === 1,
     lastVisitDate: r.last_visit ? String(r.last_visit) : null,
@@ -220,11 +222,13 @@ export async function getClientDetail(id: number): Promise<ClientDetail | null> 
     sql: `
       SELECT
         bc.*,
+        (SELECT COUNT(*) FROM bookings_v2 b WHERE b.client_id = bc.id
+         AND b.status IN ('completed', 'confirmed', 'in_progress')) AS computed_visits,
         (SELECT b.date FROM bookings_v2 b WHERE b.client_id = bc.id
-         AND b.status IN ('completed', 'confirmed', 'in_progress')
+         AND b.status IN ('completed', 'confirmed', 'in_progress', 'pending')
          ORDER BY b.date ASC LIMIT 1) AS first_visit,
         (SELECT b.date FROM bookings_v2 b WHERE b.client_id = bc.id
-         AND b.status IN ('completed', 'confirmed', 'in_progress')
+         AND b.status IN ('completed', 'confirmed', 'in_progress', 'pending')
          ORDER BY b.date DESC LIMIT 1) AS last_visit,
         tu.telegram_user_id AS tg_user_id,
         tu.telegram_user_id_encrypted AS tg_user_id_enc,
@@ -273,7 +277,7 @@ export async function getClientDetail(id: number): Promise<ClientDetail | null> 
     source: String(r.source),
     trustLevel: String(r.trust_level),
     trustScore: Number(r.trust_score ?? 100),
-    totalVisits: Number(r.total_visits),
+    totalVisits: Number(r.computed_visits ?? r.total_visits),
     totalSpent: Number(r.total_spent),
     totalPoints: Number(r.total_points),
     noShowCount: Number(r.no_show_count),
@@ -284,7 +288,7 @@ export async function getClientDetail(id: number): Promise<ClientDetail | null> 
     updatedAt: String(r.updated_at),
     firstVisitDate: r.first_visit ? String(r.first_visit) : null,
     lastVisitDate: r.last_visit ? String(r.last_visit) : null,
-    regularSince: Number(r.total_visits) >= 5 ? 5 : null,
+    regularSince: Number(r.computed_visits ?? r.total_visits) >= 5 ? 5 : null,
     telegramUserId: safeDecrypt(r.tg_user_id_enc ? String(r.tg_user_id_enc) : null) ?? (r.tg_user_id ? String(r.tg_user_id) : null),
     telegramName: safeDecrypt(r.tg_name_enc ? String(r.tg_name_enc) : null) ?? (r.tg_name ? String(r.tg_name) : null),
     telegramChatId: safeDecrypt(r.tg_chat_id_enc ? String(r.tg_chat_id_enc) : null) ?? (r.tg_chat_id ? String(r.tg_chat_id) : null),

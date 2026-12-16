@@ -207,7 +207,21 @@ export default async function ClientDetailPage({ params }: Props) {
             <div className="mc-hero-meta">
               <span className="mc-hero-code">{client.clientNumber}</span>
               {client.source && <span className="mc-hero-source">{client.source}</span>}
-              {favoriteGirl && <span className="mc-hero-fav">★ {favoriteGirl.girlName}</span>}
+              {favoriteGirl && <span className="mc-hero-fav">{'\u2605'} {favoriteGirl.girlName}</span>}
+              <span className={`mc-hero-tg${client.telegramUserId ? (client.telegramActive ? ' active' : ' inactive') : client.deepLinkToken ? ' pending' : ''}`}
+                title={client.telegramUserId
+                  ? `${client.telegramName ?? 'Telegram'} — ${client.telegramActive ? 'aktivni' : 'neaktivni'}${client.telegramLastInteraction ? `, posl. ${fmtDate(client.telegramLastInteraction)}` : ''}`
+                  : client.deepLinkToken
+                  ? 'Deep-link odeslan, ceka na propojeni'
+                  : 'Telegram nepropojen'
+                }>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0h-.056zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                {client.telegramUserId
+                  ? (client.telegramActive ? 'TG propojen' : 'TG neaktivni')
+                  : client.deepLinkToken
+                  ? 'Ceka na propojeni'
+                  : 'TG nepropojen'}
+              </span>
             </div>
           </div>
           <a href={`/booking/calendar/new?client=${client.id}`} className="mc-hero-cta">
@@ -249,89 +263,128 @@ export default async function ClientDetailPage({ params }: Props) {
         </div>
       </div>
 
-      {/* ─── TRUST & RELIABILITY METERS ─── */}
-      <div className="mc-meters-row">
-        <div className="mc-meter-card">
-          <div className="mc-meter-header">
-            <span className="mc-meter-title">Duveryhodnost</span>
-            <span className="mc-meter-value" style={{ color: trust.color }}>{trust.label}</span>
+      {/* ─── TRUST & RELIABILITY METERS — WOW ─── */}
+      <div className="mc-wow-meters">
+        {/* Card 1: Trust Level — Badge + Step Path */}
+        <div className="mc-wow-card mc-wow-trust">
+          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${trust.color}15, transparent 70%)` }} />
+          <div className="mc-wow-badge" style={{
+            background: trustGradient,
+            boxShadow: `0 8px 32px -4px ${trust.color}50`,
+          }}>
+            <span className="mc-wow-badge-icon">
+              {trust.level === 4 ? '\u2605' : trust.level === 3 ? '\u25C6' : trust.level === 2 ? '\u25CF' : '\u25CB'}
+            </span>
+            <span className="mc-wow-badge-label">{trust.label}</span>
           </div>
-          <div className="mc-meter-track">
-            <div className="mc-meter-fill" style={{ width: `${trustPct}%`, background: trustGradient }} />
-            <div className="mc-meter-steps">
-              <div className={`mc-meter-dot${trust.level >= 1 ? ' active' : ''}`} style={{ left: '12.5%' }} title="Novy" />
-              <div className={`mc-meter-dot${trust.level >= 2 ? ' active' : ''}`} style={{ left: '37.5%' }} title="Overeny" />
-              <div className={`mc-meter-dot${trust.level >= 3 ? ' active' : ''}`} style={{ left: '62.5%' }} title="Staly" />
-              <div className={`mc-meter-dot${trust.level >= 4 ? ' active' : ''}`} style={{ left: '87.5%' }} title="VIP" />
+          <div className="mc-wow-path">
+            {(['Novy', 'Overeny', 'Staly', 'VIP'] as const).map((name, i) => {
+              const stepColors = ['#a78bfa', '#60a5fa', '#4ade80', '#fbbf24'];
+              const isActive = trust.level >= i + 1;
+              const isCurrent = trust.level === i + 1;
+              return (
+                <div key={name} className="mc-wow-step-wrap">
+                  {i > 0 && (
+                    <div className={`mc-wow-step-line${isActive ? ' active' : ''}`}
+                      style={isActive ? { background: `linear-gradient(90deg, ${stepColors[i - 1]}, ${stepColors[i]})` } : undefined} />
+                  )}
+                  <div className={`mc-wow-step${isActive ? ' active' : ''}${isCurrent ? ' current' : ''}`}
+                    style={isActive ? { borderColor: stepColors[i], boxShadow: isCurrent ? `0 0 12px ${stepColors[i]}60` : 'none' } : undefined}>
+                    <div className="mc-wow-step-inner" style={isActive ? { background: stepColors[i] } : undefined} />
+                  </div>
+                  <span className={`mc-wow-step-name${isActive ? ' active' : ''}`}>{name}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mc-wow-desc">{trust.desc}</div>
+        </div>
+
+        {/* Card 2: Reliability — Radial Gauge */}
+        <div className="mc-wow-card mc-wow-rel">
+          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${reliabilityPct >= 80 ? '#4ade8010' : reliabilityPct >= 50 ? '#fbbf2410' : '#ef444410'}, transparent 70%)` }} />
+          <div className="mc-wow-gauge-wrap">
+            <svg viewBox="0 0 120 120" className="mc-wow-gauge">
+              <defs>
+                <linearGradient id="gauge-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor={client.isBanned ? '#ef4444' : reliabilityPct >= 80 ? '#22c55e' : reliabilityPct >= 50 ? '#f59e0b' : '#dc2626'} />
+                  <stop offset="100%" stopColor={client.isBanned ? '#ef4444' : reliabilityPct >= 80 ? '#4ade80' : reliabilityPct >= 50 ? '#fbbf24' : '#ef4444'} />
+                </linearGradient>
+                <filter id="gauge-glow">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(168,156,176,0.08)"
+                strokeWidth="8" strokeDasharray="226 75" strokeLinecap="round"
+                transform="rotate(135 60 60)" />
+              <circle cx="60" cy="60" r="48" fill="none" stroke="url(#gauge-grad)"
+                strokeWidth="8"
+                strokeDasharray={`${((client.isBanned || noHistory) ? 0 : reliabilityPct) / 100 * 226} 301`}
+                strokeLinecap="round"
+                transform="rotate(135 60 60)"
+                filter="url(#gauge-glow)"
+                className="mc-wow-gauge-arc" />
+            </svg>
+            <div className="mc-wow-gauge-center">
+              <span className="mc-wow-gauge-num" style={{
+                color: client.isBanned ? '#ef4444' : noHistory ? 'var(--dim)' : reliabilityPct >= 80 ? '#4ade80' : reliabilityPct >= 50 ? '#fbbf24' : '#ef4444'
+              }}>
+                {client.isBanned ? '!' : noHistory ? '\u2014' : `${reliabilityPct}%`}
+              </span>
+              <span className="mc-wow-gauge-label">Spolehlivost</span>
             </div>
           </div>
-          <div className="mc-meter-labels">
-            <span title="Prvni rezervace, bez historie">Novy</span>
-            <span title="2+ navstevy, dorazil">Overeny</span>
-            <span title="5+ navstev, spolehlivy">Staly</span>
-            <span title="10+ navstev, 0 no-show">VIP</span>
-          </div>
-          <div className="mc-meter-sub">{trust.desc}</div>
-        </div>
-
-        <div className="mc-meter-card">
-          <div className="mc-meter-header">
-            <span className="mc-meter-title">Spolehlivost</span>
-            <span className="mc-meter-value" style={{
-              color: client.isBanned ? '#ef4444' : noHistory ? 'var(--text-muted)' : reliabilityPct >= 80 ? '#4ade80' : reliabilityPct >= 50 ? '#fbbf24' : '#ef4444'
-            }}>
-              {client.isBanned ? 'BANOVANY' : noHistory ? 'Bez historie' : `${reliabilityPct}%`}
-            </span>
-          </div>
-          <div className="mc-meter-track">
-            <div className="mc-meter-fill" style={{
-              width: `${client.isBanned ? 0 : noHistory ? 0 : reliabilityPct}%`,
-              background: reliabilityPct >= 80 ? 'linear-gradient(90deg, #4ade80, #22c55e)' : reliabilityPct >= 50 ? 'linear-gradient(90deg, #fbbf24, #f59e0b)' : 'linear-gradient(90deg, #ef4444, #dc2626)',
-            }} />
-          </div>
-          <div className="mc-meter-sub">
+          <div className="mc-wow-gauge-stats">
             {client.isBanned
-              ? 'Klient je zablokovany'
+              ? <span className="mc-wow-banned-tag">BANOVANY</span>
               : noHistory
-              ? 'Zatim zadne navstevy'
-              : <>{client.totalVisits} navstev / {client.noShowCount} no-show{client.firstVisitDate && <> · Od {fmtDate(client.firstVisitDate)}</>}</>
+              ? <span style={{ color: 'var(--dim)' }}>Zatim zadne navstevy</span>
+              : <>{client.totalVisits} navstev / {client.noShowCount} no-show{client.firstVisitDate && <> &middot; Od {fmtDate(client.firstVisitDate)}</>}</>
             }
           </div>
         </div>
 
-        <div className="mc-meter-card">
-          <div className="mc-meter-header">
-            <span className="mc-meter-title">Trust Score</span>
-            <span className="mc-meter-value" style={{
-              color: client.trustScore >= 80 ? '#4ade80'
-                : client.trustScore >= 40 ? '#fbbf24'
-                : '#ef4444'
-            }}>
-              {client.trustScore}/200
-            </span>
+        {/* Card 3: Trust Score — Power Bar */}
+        <div className="mc-wow-card mc-wow-score">
+          <div className="mc-wow-card-bg" style={{ background: `radial-gradient(ellipse at 50% 0%, ${client.trustScore >= 80 ? '#4ade8010' : client.trustScore >= 40 ? '#fbbf2410' : '#ef444410'}, transparent 70%)` }} />
+          <div className="mc-wow-score-top">
+            <span className="mc-wow-score-title">Trust Score</span>
+            <div className="mc-wow-score-value">
+              <span className="mc-wow-score-num" style={{
+                color: client.trustScore >= 80 ? '#4ade80' : client.trustScore >= 40 ? '#fbbf24' : '#ef4444'
+              }}>{client.trustScore}</span>
+              <span className="mc-wow-score-max">/200</span>
+            </div>
           </div>
-          <div className="mc-meter-track" style={{ position: 'relative' }}>
-            <div className="mc-meter-fill" style={{
-              width: `${Math.min(100, (client.trustScore / 200) * 100)}%`,
-              background: client.trustScore >= 80
-                ? 'linear-gradient(90deg, #4ade80, #22c55e)'
-                : client.trustScore >= 40
-                ? 'linear-gradient(90deg, #fbbf24, #f59e0b)'
-                : 'linear-gradient(90deg, #ef4444, #dc2626)',
-            }} />
-            {/* Block threshold marker at 20% (40/200) */}
-            <div style={{
-              position: 'absolute', left: '20%', top: 0, bottom: 0,
-              width: '2px', background: '#ef4444', opacity: 0.6,
-            }} />
+          <div className="mc-wow-bar-wrap">
+            <div className="mc-wow-bar-track">
+              <div className="mc-wow-bar-fill" style={{
+                width: `${Math.min(100, (client.trustScore / 200) * 100)}%`,
+                background: client.trustScore >= 80
+                  ? 'linear-gradient(90deg, #22c55e, #4ade80)'
+                  : client.trustScore >= 40
+                  ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
+                  : 'linear-gradient(90deg, #dc2626, #ef4444)',
+                boxShadow: `0 0 16px ${client.trustScore >= 80 ? '#4ade8040' : client.trustScore >= 40 ? '#fbbf2440' : '#ef444440'}`,
+              }} />
+              <div className="mc-wow-bar-threshold" title="Hranice blokovani (40)" />
+            </div>
+            <div className="mc-wow-bar-labels">
+              <span style={{ color: '#ef4444' }}>0</span>
+              <span style={{ color: 'var(--dim)', left: '20%', position: 'absolute' }}>40</span>
+              <span style={{ color: 'var(--dim)' }}>200</span>
+            </div>
           </div>
-          <div className="mc-meter-sub">
-            {client.trustScore < 40
-              ? 'BLOKOVAN — nemuze rezervovat'
-              : client.trustScore < 80
-              ? 'Nizka duveryhodnost'
-              : 'Duveryhodny klient'
-            }
+          <div className="mc-wow-score-status" style={{
+            color: client.trustScore < 40 ? '#ef4444' : client.trustScore < 80 ? '#fbbf24' : '#4ade80'
+          }}>
+            <span className="mc-wow-status-dot" style={{
+              background: client.trustScore < 40 ? '#ef4444' : client.trustScore < 80 ? '#fbbf24' : '#4ade80'
+            }} />
+            {client.trustScore < 40 ? 'BLOKOVAN \u2014 nemuze rezervovat'
+              : client.trustScore < 80 ? 'Nizka duveryhodnost'
+              : 'Duveryhodny klient'}
           </div>
         </div>
       </div>
@@ -736,6 +789,29 @@ const STYLES = `
 .mc-hero-fav {
   font-size: 11px; color: var(--coral); font-weight: 600;
 }
+.mc-hero-tg {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600;
+  padding: 2px 10px; border-radius: 4px;
+  color: var(--dim);
+  background: rgba(168,156,176,0.08);
+}
+.mc-hero-tg svg { opacity: 0.6; }
+.mc-hero-tg.active {
+  color: #229ED9;
+  background: rgba(34,158,217,0.12);
+}
+.mc-hero-tg.active svg { opacity: 1; }
+.mc-hero-tg.inactive {
+  color: #fbbf24;
+  background: rgba(251,191,36,0.1);
+}
+.mc-hero-tg.inactive svg { opacity: 0.8; }
+.mc-hero-tg.pending {
+  color: #fb923c;
+  background: rgba(251,146,60,0.1);
+}
+.mc-hero-tg.pending svg { opacity: 0.8; }
 .mc-hero-cta {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 10px 20px;
@@ -778,58 +854,178 @@ const STYLES = `
 .mc-stat-num { font-size: 18px; font-weight: 800; color: var(--text); line-height: 1.2; }
 .mc-stat-label { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
 
-/* ─── Trust/Reliability Meters ─── */
-.mc-meters-row {
+/* ─── WOW Trust/Reliability Meters ─── */
+.mc-wow-meters {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 14px;
   max-width: 1100px;
   margin: 0 auto 20px;
 }
-.mc-meter-card {
+.mc-wow-card {
+  position: relative;
   background: var(--bg-elev);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 16px;
+  border-radius: 18px;
+  padding: 22px 20px;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
-.mc-meter-header {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 10px;
+.mc-wow-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px -8px rgba(0,0,0,0.25);
+  border-color: rgba(168,156,176,0.15);
 }
-.mc-meter-title { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
-.mc-meter-value { font-size: 13px; font-weight: 800; }
-.mc-meter-track {
+.mc-wow-card-bg {
+  position: absolute; inset: 0;
+  pointer-events: none; border-radius: 18px;
+}
+
+/* Card 1: Trust Level */
+.mc-wow-trust { text-align: center; }
+.mc-wow-badge {
+  display: inline-flex; flex-direction: column;
+  align-items: center; gap: 2px;
+  padding: 14px 32px; border-radius: 16px;
+  margin-bottom: 18px;
   position: relative;
-  height: 8px; border-radius: 4px;
-  background: rgba(168,156,176,0.1);
-  overflow: visible;
-  margin-bottom: 8px;
 }
-.mc-meter-fill {
-  position: absolute; top: 0; left: 0; height: 100%;
-  border-radius: 4px;
-  transition: width 0.5s ease;
+.mc-wow-badge-icon {
+  font-size: 26px; color: #fff;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.25);
+  line-height: 1;
 }
-.mc-meter-steps { position: absolute; inset: 0; }
-.mc-meter-dot {
-  position: absolute; top: 50%; transform: translate(-50%, -50%);
-  width: 12px; height: 12px; border-radius: 50%;
-  background: var(--bg-elev);
+.mc-wow-badge-label {
+  font-size: 10px; font-weight: 800; color: rgba(255,255,255,0.95);
+  text-transform: uppercase; letter-spacing: 0.12em;
+}
+.mc-wow-path {
+  display: flex; align-items: flex-start; justify-content: center;
+  gap: 0; margin-bottom: 12px; position: relative;
+}
+.mc-wow-step-wrap {
+  display: flex; flex-direction: column; align-items: center;
+  position: relative; width: 60px;
+}
+.mc-wow-step-line {
+  position: absolute; top: 9px; right: 50%; width: 100%;
+  height: 2px; background: rgba(168,156,176,0.15);
+  z-index: 0; transform: translateX(-50%);
+}
+.mc-wow-step-line.active { height: 2px; }
+.mc-wow-step-wrap:first-child .mc-wow-step-line { display: none; }
+.mc-wow-step {
+  width: 20px; height: 20px; border-radius: 50%;
   border: 2.5px solid rgba(168,156,176,0.2);
-  transition: all 0.3s;
-}
-.mc-meter-dot.active {
-  border-color: currentColor;
+  display: flex; align-items: center; justify-content: center;
   background: var(--bg-elev);
-  box-shadow: 0 0 0 2px rgba(168,156,176,0.1);
+  position: relative; z-index: 1;
+  transition: all 0.4s ease;
 }
-.mc-meter-labels {
+.mc-wow-step-inner {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(168,156,176,0.15);
+  transition: all 0.4s ease;
+}
+.mc-wow-step.current {
+  animation: mc-wow-pulse 2.5s ease-in-out infinite;
+}
+@keyframes mc-wow-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+.mc-wow-step-name {
+  font-size: 9px; color: var(--dim); margin-top: 5px;
+  font-weight: 600; letter-spacing: 0.03em;
+  transition: color 0.3s;
+}
+.mc-wow-step-name.active { color: var(--text); }
+.mc-wow-desc {
+  font-size: 11px; color: var(--dim); text-align: center;
+}
+
+/* Card 2: Radial Gauge */
+.mc-wow-rel { text-align: center; }
+.mc-wow-gauge-wrap {
+  position: relative;
+  width: 130px; height: 130px;
+  margin: 0 auto 10px;
+}
+.mc-wow-gauge { width: 100%; height: 100%; }
+.mc-wow-gauge-arc { transition: stroke-dasharray 0.8s ease; }
+.mc-wow-gauge-center {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center;
+  gap: 1px;
+}
+.mc-wow-gauge-num {
+  font-size: 28px; font-weight: 900; line-height: 1;
+  letter-spacing: -0.02em;
+}
+.mc-wow-gauge-label {
+  font-size: 9px; color: var(--dim); text-transform: uppercase;
+  letter-spacing: 0.08em; font-weight: 700;
+}
+.mc-wow-gauge-stats {
+  font-size: 11px; color: var(--dim); text-align: center;
+}
+.mc-wow-banned-tag {
+  display: inline-block;
+  padding: 3px 12px; border-radius: 6px;
+  background: rgba(239,68,68,0.12); color: #ef4444;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+}
+
+/* Card 3: Trust Score Power Bar */
+.mc-wow-score-top {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.mc-wow-score-title {
+  font-size: 11px; color: var(--dim); text-transform: uppercase;
+  letter-spacing: 0.06em; font-weight: 700;
+}
+.mc-wow-score-value { display: flex; align-items: baseline; gap: 2px; }
+.mc-wow-score-num {
+  font-size: 32px; font-weight: 900; line-height: 1;
+  letter-spacing: -0.02em;
+}
+.mc-wow-score-max { font-size: 14px; color: var(--dim); font-weight: 600; }
+.mc-wow-bar-wrap { margin-bottom: 12px; }
+.mc-wow-bar-track {
+  position: relative; height: 10px; border-radius: 5px;
+  background: rgba(168,156,176,0.08);
+  overflow: visible;
+}
+.mc-wow-bar-fill {
+  position: absolute; top: 0; left: 0; height: 100%;
+  border-radius: 5px;
+  transition: width 0.6s ease;
+}
+.mc-wow-bar-threshold {
+  position: absolute; left: 20%; top: -3px; bottom: -3px;
+  width: 2px; background: #ef4444; opacity: 0.5;
+  border-radius: 1px;
+}
+.mc-wow-bar-labels {
   display: flex; justify-content: space-between;
-  font-size: 9px; color: var(--dim); letter-spacing: 0.02em;
+  position: relative;
+  font-size: 9px; color: var(--dim); margin-top: 4px;
+  font-weight: 600;
 }
-.mc-meter-sub {
-  font-size: 11px; color: var(--dim);
-  margin-top: 4px;
+.mc-wow-score-status {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+}
+.mc-wow-status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  flex-shrink: 0;
+  animation: mc-wow-status-blink 2s ease-in-out infinite;
+}
+@keyframes mc-wow-status-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
 
 /* ─── Two-column layout ─── */
@@ -1071,7 +1267,7 @@ const STYLES = `
   .mc-hero-cta { width: 100%; text-align: center; justify-content: center; }
 
   .mc-stats-row { grid-template-columns: 1fr 1fr; }
-  .mc-meters-row { grid-template-columns: 1fr 1fr; }
+  .mc-wow-meters { grid-template-columns: 1fr 1fr; }
 
   .mc-layout { grid-template-columns: 1fr; }
   .mc-left { order: 0; }
@@ -1085,7 +1281,12 @@ const STYLES = `
   .mc-hero-name { font-size: 18px; }
 
   .mc-stats-row { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .mc-meters-row { grid-template-columns: 1fr; }
+  .mc-wow-meters { grid-template-columns: 1fr; }
+  .mc-wow-gauge-wrap { width: 110px; height: 110px; }
+  .mc-wow-gauge-num { font-size: 22px; }
+  .mc-wow-score-num { font-size: 26px; }
+  .mc-wow-badge { padding: 12px 24px; }
+  .mc-wow-step-wrap { width: 50px; }
   .mc-stat-card { padding: 10px 12px; }
   .mc-stat-icon { width: 34px; height: 34px; border-radius: 10px; }
   .mc-stat-num { font-size: 15px; }

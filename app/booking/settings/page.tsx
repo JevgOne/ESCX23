@@ -373,48 +373,57 @@ export default async function SettingsPage() {
       <div className="st-section">
         <div className="st-section-head">
           <h2 className="st-section-title">Google Calendar</h2>
-          <span className={`st-dot ${hasGoogleAccount ? 'green' : 'dim'}`} />
-          <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+          <span className={`st-gcal-status-pill ${hasGoogleAccount ? 'connected' : ''}`}>
+            <span className={`st-dot ${hasGoogleAccount ? 'green' : 'dim'}`} />
             {hasGoogleAccount ? 'Propojeno' : 'Nepropojeno'}
           </span>
         </div>
 
         {!hasGoogleAccount ? (
-          <div>
-            <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
-              Propoj Google ucet a prirad kalendare k divkam pro obousmerny sync.
-            </p>
-            <a href="/api/gcal/auth?girl_id=0&redirect=/booking/settings" className="st-btn-primary">
-              Propojit Google ucet
-            </a>
+          <div className="st-gcal-connect-box">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <div>
+              <p style={{ fontSize: '13px', color: 'var(--text)', marginBottom: '4px', fontWeight: 600 }}>
+                Propoj Google ucet
+              </p>
+              <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '12px' }}>
+                Prirad kalendare k divkam pro automaticky obousmerny sync rezervaci.
+              </p>
+              <a href="/api/gcal/auth?girl_id=0&redirect=/booking/settings" className="st-btn-primary">
+                Pripojit Google Calendar
+              </a>
+            </div>
           </div>
         ) : (
           <div>
             <div className="st-sub-title">Prirazeni kalendaru</div>
-            <div className="st-notif-list">
+            <div className="st-gcal-grid">
               {gcalGirls.map((g) => {
                 const calId = g.gcal_calendar_id ? String(g.gcal_calendar_id) : '';
+                const isConnected = !!calId;
                 return (
-                  <div key={Number(g.id)} className="st-notif-row">
-                    <div className="st-notif-info">
-                      <span className="st-notif-name">{String(g.name)}</span>
-                      {calId ? (
-                        <span className="st-tag st-tag-green" style={{ marginLeft: 6 }}>
-                          {calId.length > 30 ? calId.substring(0, 27) + '...' : calId}
+                  <div key={Number(g.id)} className={`st-gcal-card${isConnected ? ' connected' : ''}`}>
+                    <div className="st-gcal-card-top">
+                      <div className="st-gcal-avatar">{String(g.name).charAt(0).toUpperCase()}</div>
+                      <div className="st-gcal-card-info">
+                        <span className="st-gcal-card-name">{String(g.name)}</span>
+                        <span className={`st-gcal-card-state${isConnected ? ' on' : ''}`}>
+                          <span className={`st-dot ${isConnected ? 'green' : 'dim'}`} />
+                          {isConnected ? 'Kalendar pripojen' : 'Neprirazeno'}
                         </span>
-                      ) : (
-                        <span className="st-tag st-tag-dim" style={{ marginLeft: 6 }}>Neprirazeno</span>
-                      )}
+                      </div>
                     </div>
-                    <div className="st-notif-status">
-                      {calId ? (
+                    <div className="st-gcal-card-action">
+                      {isConnected ? (
                         <form action={disconnectGirlCalendar}>
                           <input type="hidden" name="girl_id" value={Number(g.id)} />
-                          <button type="submit" className="st-btn-sm st-btn-danger">Odpojit</button>
+                          <button type="submit" className="st-btn-sm st-gcal-btn-disconnect">Odpojit</button>
                         </form>
                       ) : (
-                        <a href={`/booking/settings/gcal-assign?girl_id=${Number(g.id)}`} className="st-btn-sm st-btn-assign">
-                          Prirazit
+                        <a href={`/booking/settings/gcal-assign?girl_id=${Number(g.id)}`} className="st-btn-sm st-gcal-btn-connect">
+                          Prirazit kalendar
                         </a>
                       )}
                     </div>
@@ -424,7 +433,7 @@ export default async function SettingsPage() {
               {gcalGirls.length === 0 && <div className="st-empty">Zadne divky</div>}
             </div>
 
-            <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="st-gcal-footer">
               <a href="/api/gcal/auth?girl_id=0&redirect=/booking/settings" className="st-link">
                 Znovu propojit Google ucet
               </a>
@@ -437,18 +446,35 @@ export default async function SettingsPage() {
       <div className="st-section">
         <div className="st-section-head">
           <h2 className="st-section-title">Google Kontakty</h2>
+          <span className={`st-gcal-status-pill ${hasGoogleAccount ? 'connected' : ''}`}>
+            <span className={`st-dot ${hasGoogleAccount ? 'green' : 'dim'}`} />
+            {hasGoogleAccount ? 'Dostupne' : 'Nepropojeno'}
+          </span>
         </div>
         {hasGoogleAccount ? (
-          <div>
-            <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
-              Importuj klienty z Google Kontaktu do systemu. Nazev kontaktu = jmeno klienta.
-            </p>
-            <ContactsSyncButton />
+          <div className="st-contacts-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <div>
+              <p style={{ fontSize: '13px', color: 'var(--text)', marginBottom: '2px', fontWeight: 600 }}>
+                Import kontaktu
+              </p>
+              <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '12px' }}>
+                Importuje klienty z Google Kontaktu i Ostatnich kontaktu. Nazev kontaktu = jmeno klienta.
+              </p>
+              <ContactsSyncButton />
+            </div>
           </div>
         ) : (
-          <p style={{ fontSize: '13px', color: 'var(--muted)' }}>
-            Nejdriv propoj Google ucet vyse.
-          </p>
+          <div className="st-gcal-connect-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <p style={{ fontSize: '13px', color: 'var(--muted)' }}>
+              Nejdriv propoj Google ucet v sekci vyse.
+            </p>
+          </div>
         )}
       </div>
 
@@ -611,6 +637,103 @@ const STYLES = `
 }
 .st-btn-assign:hover { background: rgba(74,222,128,0.18); border-color: var(--green); }
 
+/* Google Calendar section */
+.st-gcal-status-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; color: var(--dim);
+  padding: 3px 10px; border-radius: 999px;
+  background: rgba(106,94,114,0.1);
+}
+.st-gcal-status-pill.connected {
+  color: var(--green);
+  background: rgba(74,222,128,0.1);
+}
+.st-gcal-connect-box {
+  display: flex; align-items: flex-start; gap: 16px;
+  padding: 20px;
+  background: rgba(168,156,176,0.04);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+.st-gcal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.st-gcal-card {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.st-gcal-card:hover {
+  border-color: rgba(168,156,176,0.2);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+}
+.st-gcal-card.connected {
+  border-color: rgba(74,222,128,0.2);
+}
+.st-gcal-card.connected:hover {
+  border-color: rgba(74,222,128,0.35);
+  box-shadow: 0 4px 16px rgba(74,222,128,0.08);
+}
+.st-gcal-card-top {
+  display: flex; align-items: center; gap: 10px;
+}
+.st-gcal-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: rgba(242,125,141,0.12);
+  color: var(--coral);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 15px; flex-shrink: 0;
+}
+.st-gcal-card-info {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.st-gcal-card-name {
+  font-weight: 600; font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.st-gcal-card-state {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--dim); font-weight: 500;
+}
+.st-gcal-card-state.on { color: var(--green); }
+.st-gcal-card-action {
+  display: flex;
+}
+.st-gcal-btn-connect {
+  flex: 1; text-align: center;
+  background: rgba(74,222,128,0.08); border-color: rgba(74,222,128,0.25);
+  color: var(--green); text-decoration: none; font-weight: 600;
+  padding: 5px 10px; border-radius: 6px;
+}
+.st-gcal-btn-connect:hover {
+  background: rgba(74,222,128,0.16); border-color: var(--green);
+  color: var(--green);
+}
+.st-gcal-btn-disconnect {
+  flex: 1;
+  color: var(--dim); font-weight: 500;
+}
+.st-gcal-btn-disconnect:hover {
+  color: var(--red); border-color: rgba(239,68,68,0.3);
+  background: rgba(239,68,68,0.06);
+}
+.st-gcal-footer {
+  display: flex; gap: 12px; margin-top: 14px;
+  align-items: center; flex-wrap: wrap;
+}
+.st-contacts-box {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 16px;
+  background: rgba(168,156,176,0.03);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
 @media (max-width: 1024px) {
   .st-form-row { flex-direction: column; }
   .st-field { min-width: auto; }
@@ -619,5 +742,6 @@ const STYLES = `
   .st-grid-2 { grid-template-columns: 1fr; }
   .st-table { font-size: 12px; }
   .st-table th, .st-table td { padding: 6px 6px; }
+  .st-gcal-grid { grid-template-columns: 1fr; }
 }
 `;

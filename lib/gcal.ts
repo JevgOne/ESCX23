@@ -636,8 +636,26 @@ export interface GoogleContact {
 
 export async function fetchGoogleContacts(accessToken: string): Promise<GoogleContact[]> {
   const contacts: GoogleContact[] = [];
-  let pageToken: string | null = null;
 
+  // Helper to parse person entries from People API responses
+  function parsePeople(people: Array<{
+    names?: Array<{ displayName?: string }>;
+    phoneNumbers?: Array<{ value?: string }>;
+    emailAddresses?: Array<{ value?: string }>;
+  }>) {
+    for (const person of people) {
+      const name = person.names?.[0]?.displayName;
+      if (!name) continue;
+      contacts.push({
+        name: name.trim(),
+        phone: person.phoneNumbers?.[0]?.value?.trim() ?? null,
+        email: person.emailAddresses?.[0]?.value?.trim() ?? null,
+      });
+    }
+  }
+
+  // 1) Fetch "My Contacts" (connections)
+  let pageToken: string | null = null;
   do {
     const params = new URLSearchParams({
       personFields: 'names,phoneNumbers,emailAddresses',
@@ -653,8 +671,7 @@ export async function fetchGoogleContacts(accessToken: string): Promise<GoogleCo
 
     if (!res.ok) {
       const text = await res.text();
-      console.error('[contacts] Fetch failed:', res.status, text);
-      break;
+      throw new Error(`Google Contacts API error (connections): ${res.status} ${text}`);
     }
 
     const data = await res.json() as {
@@ -666,17 +683,41 @@ export async function fetchGoogleContacts(accessToken: string): Promise<GoogleCo
       nextPageToken?: string;
     };
 
-    for (const person of data.connections ?? []) {
-      const name = person.names?.[0]?.displayName;
-      if (!name) continue;
+    parsePeople(data.connections ?? []);
+    pageToken = data.nextPageToken ?? null;
+  } while (pageToken);
 
-      contacts.push({
-        name: name.trim(),
-        phone: person.phoneNumbers?.[0]?.value?.trim() ?? null,
-        email: person.emailAddresses?.[0]?.value?.trim() ?? null,
-      });
+  // 2) Fetch "Other Contacts" (auto-saved contacts from Gmail etc.)
+  pageToken = null;
+  do {
+    const params = new URLSearchParams({
+      readMask: 'names,phoneNumbers,emailAddresses',
+      pageSize: '1000',
+    });
+    if (pageToken) params.set('pageToken', pageToken);
+
+    const res = await fetch(
+      `https://people.googleapis.com/v1/otherContacts?${params.toString()}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+
+    if (!res.ok) {
+      // otherContacts may fail if scope is missing — log but don't throw
+      const text = await res.text();
+      console.warn('[contacts] otherContacts fetch failed (scope may be missing):', res.status, text);
+      break;
     }
 
+    const data = await res.json() as {
+      otherContacts?: Array<{
+        names?: Array<{ displayName?: string }>;
+        phoneNumbers?: Array<{ value?: string }>;
+        emailAddresses?: Array<{ value?: string }>;
+      }>;
+      nextPageToken?: string;
+    };
+
+    parsePeople(data.otherContacts ?? []);
     pageToken = data.nextPageToken ?? null;
   } while (pageToken);
 

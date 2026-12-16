@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { getValidAccessTokenByGirl, getGirlCalendarId, incrementalSync, watchCalendar } from '@/lib/gcal';
 import { getPragueNow } from '@/lib/date-utils';
 import { notifyGirlNewBooking, notifyGirlBookingCancelled, notifyGirlBookingRescheduled, getGirlLang } from '@/lib/telegram';
+import { findClientFuzzy } from '@/lib/gcal-client-match';
 
 /**
  * Cron: every 15 minutes.
@@ -142,13 +143,10 @@ export async function GET(request: Request) {
 
           // Find or create client in booking_clients (client_id is NOT NULL)
           let clientId: number;
-          const existingClient = await db.execute({
-            sql: `SELECT id FROM booking_clients WHERE nickname = ? LIMIT 1`,
-            args: [clientName],
-          });
+          const foundClientId = await findClientFuzzy(clientName);
 
-          if (existingClient.rows.length > 0) {
-            clientId = Number(existingClient.rows[0].id);
+          if (foundClientId) {
+            clientId = foundClientId;
           } else {
             // Create new client for this GCal event
             const clientNum = `GCAL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;

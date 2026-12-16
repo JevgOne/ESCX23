@@ -353,12 +353,24 @@ export async function mergeClients(
     args: [keepId, mergeId],
   });
 
-  // Merge statistics
+  // Recompute statistics from actual bookings (avoids counter drift after merge)
+  const statsRes = await db.execute({
+    sql: `SELECT
+            SUM(CASE WHEN status IN ('completed', 'confirmed', 'in_progress') THEN 1 ELSE 0 END) AS visit_count,
+            COALESCE(SUM(CASE WHEN status = 'completed' THEN price ELSE 0 END), 0) AS spent,
+            SUM(CASE WHEN status = 'no_show' THEN 1 ELSE 0 END) AS no_show_count
+          FROM bookings_v2 WHERE client_id = ?`,
+    args: [keepId],
+  });
+  const computedVisits = Number(statsRes.rows[0]?.visit_count ?? 0);
+  const computedSpent = Number(statsRes.rows[0]?.spent ?? 0);
+  const computedNoShow = Number(statsRes.rows[0]?.no_show_count ?? 0);
+
   await db.execute({
     sql: `UPDATE booking_clients SET
-            total_visits = total_visits + ?,
-            total_spent = total_spent + ?,
-            no_show_count = no_show_count + ?,
+            total_visits = ?,
+            total_spent = ?,
+            no_show_count = ?,
             notes = CASE
               WHEN notes IS NULL OR notes = '' THEN ?
               WHEN ? IS NULL OR ? = '' THEN notes
@@ -367,9 +379,9 @@ export async function mergeClients(
             updated_at = CURRENT_TIMESTAMP
           WHERE id = ?`,
     args: [
-      Number(mergeRow.total_visits),
-      Number(mergeRow.total_spent),
-      Number(mergeRow.no_show_count),
+      computedVisits,
+      computedSpent,
+      computedNoShow,
       mergeRow.notes ? String(mergeRow.notes) : null,
       mergeRow.notes, mergeRow.notes,
       String(mergeRow.client_number),

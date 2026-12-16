@@ -17,7 +17,14 @@ export async function POST() {
     return NextResponse.json({ error: 'Google ucet neni propojen' }, { status: 400 });
   }
 
-  const contacts = await fetchGoogleContacts(shared.token);
+  let contacts;
+  try {
+    contacts = await fetchGoogleContacts(shared.token);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Neznama chyba pri nacitani kontaktu';
+    console.error('[contacts/sync] fetchGoogleContacts error:', message);
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 
   let created = 0;
   let updated = 0;
