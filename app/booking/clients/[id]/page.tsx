@@ -331,7 +331,7 @@ export default async function ClientDetailPage({ params }: Props) {
               {/* Score arc */}
               <circle cx="70" cy="70" r="56" fill="none" stroke="url(#ts-grad)"
                 strokeWidth="10"
-                strokeDasharray={`${Math.min(1, client.trustScore / 200) * 264} 352`}
+                strokeDasharray={`${noHistory ? 0 : Math.min(1, client.trustScore / 200) * 264} 352`}
                 strokeLinecap="round"
                 transform="rotate(135 70 70)"
                 filter="url(#ts-glow)"
@@ -346,19 +346,20 @@ export default async function ClientDetailPage({ params }: Props) {
             </svg>
             <div className="mc-rank-gauge-inner">
               <span className="mc-rank-score-num" style={{
-                color: client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80',
-              }}>{client.trustScore}</span>
-              <span className="mc-rank-score-max">/ 200</span>
+                color: noHistory ? 'var(--dim)' : client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80',
+              }}>{noHistory ? '\u2014' : client.trustScore}</span>
+              {!noHistory && <span className="mc-rank-score-max">/ 200</span>}
             </div>
           </div>
           <div className="mc-rank-score-label">Trust Score</div>
           <div className="mc-rank-score-status" style={{
-            color: client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80',
+            color: noHistory ? 'var(--dim)' : client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80',
           }}>
             <span className="mc-rank-status-dot" style={{
-              background: client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80',
+              background: noHistory ? 'var(--dim)' : client.trustScore < 40 ? '#ef4444' : client.trustScore < 120 ? '#fbbf24' : '#4ade80',
             }} />
-            {client.trustScore < 40 ? 'Blokovany'
+            {noHistory ? 'Bez historie'
+              : client.trustScore < 40 ? 'Blokovany'
               : client.trustScore < 120 ? 'Standardni'
               : 'Duveryhodny'}
           </div>

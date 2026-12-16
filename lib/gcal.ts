@@ -687,39 +687,8 @@ export async function fetchGoogleContacts(accessToken: string): Promise<GoogleCo
     pageToken = data.nextPageToken ?? null;
   } while (pageToken);
 
-  // 2) Fetch "Other Contacts" (auto-saved contacts from Gmail etc.)
-  pageToken = null;
-  do {
-    const params = new URLSearchParams({
-      readMask: 'names,phoneNumbers,emailAddresses',
-      pageSize: '1000',
-    });
-    if (pageToken) params.set('pageToken', pageToken);
-
-    const res = await fetch(
-      `https://people.googleapis.com/v1/otherContacts?${params.toString()}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-    );
-
-    if (!res.ok) {
-      // otherContacts may fail if scope is missing — log but don't throw
-      const text = await res.text();
-      console.warn('[contacts] otherContacts fetch failed (scope may be missing):', res.status, text);
-      break;
-    }
-
-    const data = await res.json() as {
-      otherContacts?: Array<{
-        names?: Array<{ displayName?: string }>;
-        phoneNumbers?: Array<{ value?: string }>;
-        emailAddresses?: Array<{ value?: string }>;
-      }>;
-      nextPageToken?: string;
-    };
-
-    parsePeople(data.otherContacts ?? []);
-    pageToken = data.nextPageToken ?? null;
-  } while (pageToken);
+  // Note: "Other Contacts" (otherContacts) skipped — they're auto-saved from Gmail,
+  // not real clients. Would add thousands of entries and cause timeouts.
 
   return contacts;
 }
