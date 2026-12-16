@@ -77,22 +77,18 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
       updateClientLang(chatId, lang).catch(() => {});
     }
 
-    // ---- GIRL GUARD: girls linked via telegram_links CANNOT use booking flow ----
+    // ---- GIRL GUARD: girls CANNOT create bookings, but CAN use /start and other interactions ----
     const girlLink = await db.execute({
       sql: 'SELECT tl.girl_id, g.name FROM telegram_links tl JOIN girls g ON g.id = tl.girl_id WHERE tl.chat_id = ? AND tl.is_active = 1 LIMIT 1',
       args: [chatId],
     }).catch(() => ({ rows: [] }));
-    if (girlLink.rows.length > 0) {
+    const isGirlChat = girlLink.rows.length > 0;
+    if (isGirlChat && text === '/start') {
       const girlName = String(girlLink.rows[0].name);
-      // Girl can only use /start and receive notifications — no booking, no menu
-      if (text === '/start') {
-        await sendMessage(chatId, t(lang, 'deeplink.girl_welcome', { name: girlName }));
-      } else {
-        await sendMessage(chatId, `Ahoj ${girlName} 👋\n\nTento chat slouží pouze pro tvé notifikace o rezervacích. Rezervace vytváří operátor nebo klienti.`);
-      }
-      return { type: 'girl_blocked', from: displayName, text, response: 'girls_cannot_book' };
+      await sendMessage(chatId, t(lang, 'deeplink.girl_welcome', { name: girlName }));
+      return { type: 'girl_start', from: displayName, text, response: 'done' };
     }
-    // ---- END GIRL GUARD ----
+    // ---- END GIRL GUARD (booking menu blocked below) ----
 
     // Deep-link activation: /start LG_{token}
     if (text.startsWith('/start LG_')) {
@@ -200,10 +196,13 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
     }
 
     // Default: show available girls menu (button-driven, no AI)
-    try {
-      await showAvailableGirlsMenu(chatId, lang);
-    } catch (err) {
-      console.error('[telegram-bot] Menu error:', err);
+    // Girls cannot access booking menu — silently ignore their messages
+    if (!isGirlChat) {
+      try {
+        await showAvailableGirlsMenu(chatId, lang);
+      } catch (err) {
+        console.error('[telegram-bot] Menu error:', err);
+      }
     }
 
     return {
@@ -230,14 +229,16 @@ export async function handleUpdate(update: TelegramUpdate): Promise<{
       // Resolve language for callback
       const cbLang: Lang = await getClientLang(chatId) ?? 'cs';
 
-      // ---- GIRL GUARD for callbacks: girls cannot interact with booking buttons ----
-      if (data.startsWith('bk_')) {
+      // ---- GIRL GUARD for callbacks: girls cannot use booking flow buttons ----
+      // BUT allow girl-specific callbacks (arrival confirmation, etc.)
+      const isGirlCallback = data.startsWith('bk_girl_');
+      if (data.startsWith('bk_') && !isGirlCallback) {
         const girlCb = await db.execute({
           sql: 'SELECT 1 FROM telegram_links WHERE chat_id = ? AND is_active = 1 LIMIT 1',
           args: [chatId],
         }).catch(() => ({ rows: [] }));
         if (girlCb.rows.length > 0) {
-          await sendMessage(chatId, 'Tento chat slouží pouze pro notifikace. Rezervace vytváří operátor nebo klienti.');
+          // Silently ignore — no spam
           return { type: 'girl_blocked_callback', from: displayName, text: data, response: 'girls_cannot_book' };
         }
       }
