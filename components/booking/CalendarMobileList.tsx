@@ -70,7 +70,7 @@ export default function CalendarMobileList({ girls, bookings, date }: Props) {
               </div>
               <div className="cal-ml-bookings">
                 {girlBookings.sort((a, b) => a.startTime.localeCompare(b.startTime)).map((b) => {
-                  const isBreak = b.bookingType === 'break';
+                  const isBreak = b.bookingType === 'break' || b.clientId === 0 || b.clientId === null;
                   const statusCls = isBreak ? 'break'
                     : b.status === 'pending' ? 'pending'
                     : b.status === 'confirmed' || b.status === 'in_progress' ? 'confirmed'

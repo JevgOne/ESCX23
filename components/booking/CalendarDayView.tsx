@@ -182,7 +182,7 @@ export default function CalendarDayView({ girls, bookings, date, pragueHour, pra
                 {girlBookings.map((b) => {
                   const top = timeToSlotOffset(b.startTime) + 4;
                   const height = durationToHeight(b.startTime, b.endTime) - 4;
-                  const isBreak = b.bookingType === 'break';
+                  const isBreak = b.bookingType === 'break' || b.clientId === 0 || b.clientId === null;
                   const srcCls = isBreak ? 'cal-bk-break' : getSourceClass(b.channel);
                   const [eh, em] = b.endTime.split(':').map(Number);
                   const isPast = (eh * 60 + em) <= nowMinutes;

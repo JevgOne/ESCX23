@@ -578,9 +578,10 @@ export async function createBreak(input: {
       INSERT INTO bookings_v2 (
         client_id, girl_id, location_id, date, start_time, end_time,
         duration_minutes, price, points_earned, status, channel,
-        source, booking_type, notes_encrypted, created_by, created_at, updated_at
-      ) VALUES (0, ?, ?, ?, ?, ?, ?, 0, 0, 'confirmed', 'admin', 'manual', 'break', ?, ?,
-        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        source, booking_type, needs_confirmation, confirmation_step,
+        notes_encrypted, created_by, created_at, updated_at
+      ) VALUES (0, ?, ?, ?, ?, ?, ?, 0, 0, 'confirmed', 'admin', 'manual', 'break', 0, 4,
+        ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `,
     args: [
       input.girlId, locationId, input.date,
