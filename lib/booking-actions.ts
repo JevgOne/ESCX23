@@ -39,13 +39,12 @@ export async function searchClient(query: string): Promise<ClientSearchResult | 
       FROM booking_clients bc
       WHERE bc.client_number = ? OR bc.nickname = ?
          OR bc.nickname LIKE ? OR bc.client_number LIKE ?
-         OR bc.phone LIKE ?
       ORDER BY
         CASE WHEN bc.client_number = ? OR bc.nickname = ? THEN 0 ELSE 1 END,
         bc.total_visits DESC
       LIMIT 1
     `,
-    args: [q, q, `%${q}%`, `%${q}%`, `%${q}%`, q, q],
+    args: [q, q, `%${q}%`, `%${q}%`, q, q],
   });
 
   if (result.rows.length === 0) return null;
@@ -728,6 +727,12 @@ export async function updateBookingStatus(
   if (['cancelled_client', 'cancelled_girl', 'declined'].includes(newStatus)) {
     import('./gcal').then(({ removeBookingFromGCal }) => {
       removeBookingFromGCal(bookingId).catch(() => {});
+    }).catch(() => {});
+
+    // Mark pending reminders as sent so cron doesn't send them
+    db.execute({
+      sql: 'UPDATE booking_reminders SET sent = 1 WHERE booking_id = ? AND sent = 0',
+      args: [bookingId],
     }).catch(() => {});
   }
 

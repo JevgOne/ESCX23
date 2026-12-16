@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { db } from '@/lib/db';
 import { getSharedAccessToken } from '@/lib/gcal';
 import { requireBooking } from '@/lib/auth';
+import { encrypt, hmacSearch } from '@/lib/crypto';
 
 export const maxDuration = 60;
 
@@ -95,18 +97,26 @@ export async function POST(request: NextRequest) {
 
     console.log(`[contacts/sync] Fetched page with ${page.contacts.length} contacts, hasMore: ${!!page.nextPageToken}`);
 
-    // Load all existing clients in ONE query
+    // Load all existing clients + phone HMACs for dedup
     const allClients = await db.execute(
-      `SELECT id, client_number, nickname FROM booking_clients`
+      `SELECT id, client_number, nickname, phone_hmac FROM booking_clients`
     );
     const clientMap = new Map<string, number>();
+    const existingHmacs = new Set<string>();
     for (const row of allClients.rows) {
       const id = Number(row.id);
       if (row.nickname) clientMap.set(normalize(String(row.nickname)), id);
       if (row.client_number) clientMap.set(normalize(String(row.client_number)), id);
+      if (row.phone_hmac) existingHmacs.add(String(row.phone_hmac));
     }
 
-    // Split contacts into "new" (to create) and "existing" (to update)
+    // Get max LG- number for new client_numbers
+    const maxRes = await db.execute(
+      "SELECT MAX(CAST(REPLACE(client_number, 'LG-', '') AS INTEGER)) AS max_num FROM booking_clients WHERE client_number LIKE 'LG-%'"
+    );
+    let nextNum = Number(maxRes.rows[0]?.max_num ?? 0) + 1;
+
+    // Split contacts into "new" (to create) and "existing" (to update phone)
     const toCreate: Array<{ name: string; phone: string | null }> = [];
     const toUpdatePhone: Array<{ id: number; phone: string }> = [];
     let skipped = 0;
@@ -116,9 +126,14 @@ export async function POST(request: NextRequest) {
       if (!contact.name) { skipped++; continue; }
 
       const norm = normalize(contact.name);
-
       if (seenNormalized.has(norm)) { skipped++; continue; }
       seenNormalized.add(norm);
+
+      // Skip if phone already exists in DB
+      if (contact.phone) {
+        const hmac = hmacSearch(contact.phone.replace(/[\s\-\(\)]/g, ''));
+        if (existingHmacs.has(hmac)) { skipped++; continue; }
+      }
 
       const existingId = clientMap.get(norm);
       if (existingId) {
@@ -132,45 +147,46 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Batch CREATE in chunks of 50
+    // CREATE new clients with proper encryption
     let created = 0;
-    const CHUNK = 50;
-    for (let i = 0; i < toCreate.length; i += CHUNK) {
-      const chunk = toCreate.slice(i, i + CHUNK);
-      const placeholders = chunk.map(() => `(?, ?, ?, 'google_contacts', 'new', 100, CURRENT_TIMESTAMP)`).join(', ');
-      const args: (string | null)[] = [];
-      for (const c of chunk) {
-        args.push(c.name, c.name, c.phone);
-      }
+    for (const c of toCreate) {
       try {
-        await db.execute({
-          sql: `INSERT INTO booking_clients (client_number, nickname, phone, source, trust_level, trust_score, created_at)
-                VALUES ${placeholders}`,
-          args,
-        });
-        created += chunk.length;
-      } catch {
-        for (const c of chunk) {
-          try {
-            await db.execute({
-              sql: `INSERT INTO booking_clients (client_number, nickname, phone, source, trust_level, trust_score, created_at)
-                    VALUES (?, ?, ?, 'google_contacts', 'new', 100, CURRENT_TIMESTAMP)`,
-              args: [c.name, c.name, c.phone],
-            });
-            created++;
-          } catch { /* skip duplicates */ }
+        const clientNumber = `LG-${nextNum}`;
+        const deepLinkToken = crypto.randomBytes(8).toString('hex');
+        nextNum++;
+
+        let phoneEncrypted: string | null = null;
+        let phoneHmac: string | null = null;
+        if (c.phone) {
+          const cleanPhone = c.phone.replace(/[\s\-\(\)]/g, '');
+          phoneEncrypted = encrypt(cleanPhone);
+          phoneHmac = hmacSearch(cleanPhone);
+          existingHmacs.add(phoneHmac);
         }
-      }
+
+        await db.execute({
+          sql: `INSERT INTO booking_clients (
+            client_number, nickname, phone_encrypted, phone_hmac,
+            deep_link_token, source, trust_level, trust_score,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, 'google_contacts', 'new', 100, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+          args: [clientNumber, c.name, phoneEncrypted, phoneHmac, deepLinkToken],
+        });
+        created++;
+      } catch { /* skip duplicates */ }
     }
 
-    // Batch UPDATE phones
+    // UPDATE phones for existing clients (encrypted)
     let updated = 0;
     for (const u of toUpdatePhone) {
       try {
+        const cleanPhone = u.phone.replace(/[\s\-\(\)]/g, '');
+        const enc = encrypt(cleanPhone);
+        const hmac = hmacSearch(cleanPhone);
         const r = await db.execute({
-          sql: `UPDATE booking_clients SET phone = ?, updated_at = CURRENT_TIMESTAMP
-                WHERE id = ? AND (phone IS NULL OR phone = '')`,
-          args: [u.phone, u.id],
+          sql: `UPDATE booking_clients SET phone_encrypted = ?, phone_hmac = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND phone_hmac IS NULL`,
+          args: [enc, hmac, u.id],
         });
         if (r.rowsAffected > 0) updated++;
       } catch { /* skip */ }
