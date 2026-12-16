@@ -27,7 +27,8 @@ export async function searchClient(query: string): Promise<ClientSearchResult | 
 
   if (!query.trim()) return null;
 
-  // Try exact match on client_number or nickname
+  // Try exact match first, then fuzzy (LIKE) match
+  const q = query.trim();
   const result = await db.execute({
     sql: `
       SELECT
@@ -37,9 +38,14 @@ export async function searchClient(query: string): Promise<ClientSearchResult | 
         (SELECT g.name FROM bookings_v2 b JOIN girls g ON g.id = b.girl_id WHERE b.client_id = bc.id ORDER BY b.date DESC LIMIT 1) AS last_girl
       FROM booking_clients bc
       WHERE bc.client_number = ? OR bc.nickname = ?
+         OR bc.nickname LIKE ? OR bc.client_number LIKE ?
+         OR bc.phone LIKE ?
+      ORDER BY
+        CASE WHEN bc.client_number = ? OR bc.nickname = ? THEN 0 ELSE 1 END,
+        bc.total_visits DESC
       LIMIT 1
     `,
-    args: [query.trim(), query.trim()],
+    args: [q, q, `%${q}%`, `%${q}%`, `%${q}%`, q, q],
   });
 
   if (result.rows.length === 0) return null;

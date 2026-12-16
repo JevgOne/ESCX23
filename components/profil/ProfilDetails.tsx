@@ -532,31 +532,24 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
 
       {/* Týdenní rozvrh — pod ceníkem */}
       {wsUpcoming.length > 0 && (
-        <div style={{
+        <div className="ws-week" style={{
           padding: '14px 18px',
           background: 'rgba(255,255,255,0.02)',
           border: '1px solid var(--color-line)',
           borderRadius: '14px',
           marginTop: '6px',
         }}>
-          <div style={{
-            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            marginBottom: '12px',
-          }}>
+          <div style={{ marginBottom: '10px' }}>
             <span style={{
               fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' as const,
               letterSpacing: '0.12em', color: 'var(--color-text-muted)',
             }}>{locale === 'cs' ? 'Tento týden' : locale === 'de' ? 'Diese Woche' : locale === 'uk' ? 'Цього тижня' : 'This week'}</span>
-            <a href={localeHref(locale, '/rozvrh')} style={{
-              fontSize: '12px', color: 'var(--color-coral)', textDecoration: 'none',
-              fontWeight: 500,
-            }}>{locale === 'cs' ? 'Celý rozvrh' : locale === 'de' ? 'Zeitplan' : locale === 'uk' ? 'Розклад' : 'Full schedule'} →</a>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '6px' }}>
             {wsUpcoming.map((d) => {
               const isTomorrow = d.date === wsTomorrowDate;
               return (
-                <div key={d.date} style={{
+                <div key={d.date} className="ws-row" style={{
                   display: 'flex', alignItems: 'center', gap: '10px',
                   padding: '8px 12px',
                   background: isTomorrow ? 'rgba(245,166,35,0.08)' : 'rgba(255,255,255,0.02)',

@@ -4753,6 +4753,12 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
 }
 @media (max-width: 540px) { .profile-cta-row { grid-template-columns: 1fr; } }
 
+/* Week schedule mobile */
+@media (max-width: 540px) {
+  .ws-week { padding: 10px 12px !important; }
+  .ws-week .ws-row { padding: 6px 8px !important; gap: 8px !important; }
+}
+
 /* Gallery */
 .gallery-6col {
   display: grid;
