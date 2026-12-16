@@ -73,13 +73,16 @@ export async function POST(request: Request) {
         const startDate = event.start.substring(0, 10);
         const startTime = event.start.substring(11, 16);
         const endTime = event.end.substring(11, 16);
+        const [_sh, _sm] = startTime.split(':').map(Number);
+        const [_eh, _em] = endTime.split(':').map(Number);
+        const updatedDuration = (_eh * 60 + _em) - (_sh * 60 + _sm);
 
         const updateRes = await db.execute({
           sql: `UPDATE bookings_v2 SET date = ?, start_time = ?, end_time = ?,
-                                      updated_at = CURRENT_TIMESTAMP
+                                      duration_minutes = ?, updated_at = CURRENT_TIMESTAMP
                 WHERE id = ? AND (date != ? OR start_time != ? OR end_time != ?)
                   AND status NOT IN ('cancelled_client', 'cancelled_girl', 'expired', 'declined')`,
-          args: [startDate, startTime, endTime, bookingId, startDate, startTime, endTime],
+          args: [startDate, startTime, endTime, updatedDuration, bookingId, startDate, startTime, endTime],
         });
 
         // Time actually changed → notify girl
