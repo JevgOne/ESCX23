@@ -294,19 +294,6 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
     return true;
   });
   const wsTomorrowDate = weekSchedule.length > 1 ? weekSchedule[1].date : null;
-  const wsScheduleEl = wsUpcoming.length > 0 ? (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' as const, fontSize: '12px' }}>
-      {wsUpcoming.map((d, i) => {
-        const isTomorrow = d.date === wsTomorrowDate;
-        return (
-          <span key={d.date} style={{ color: isTomorrow ? '#f5a623' : 'var(--color-text-muted)', fontWeight: isTomorrow ? 700 : 500 }}>
-            {i > 0 && <span style={{ margin: '0 2px', opacity: 0.3 }}>·</span>}
-            <strong>{wsDn[d.dayOfWeek]}</strong> {d.from}–{d.to}
-          </span>
-        );
-      })}
-    </div>
-  ) : null;
 
   return (
     <div className="profile-info-col">
