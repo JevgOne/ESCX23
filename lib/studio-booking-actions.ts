@@ -25,7 +25,7 @@ export async function markClientArrived(
   if (Number(row.girl_id) !== user.girl_id) {
     return { error: 'Tato rezervace ti nepatri.' };
   }
-  if (String(row.status) !== 'confirmed') {
+  if (String(row.status) !== 'confirmed' && String(row.status) !== 'pending') {
     return { error: 'Rezervace neni ve stavu "potvrzena".' };
   }
 

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getValidAccessTokenByGirl, getGirlCalendarId, incrementalSync } from '@/lib/gcal';
 import { getPragueNow } from '@/lib/date-utils';
-import { notifyGirlNewBooking, notifyGirlBookingCancelled } from '@/lib/telegram';
+import { notifyGirlNewBooking, notifyGirlBookingCancelled, notifyGirlBookingRescheduled, getGirlLang } from '@/lib/telegram';
 
 /**
  * Google Calendar Push Notification webhook.
@@ -66,13 +66,33 @@ export async function POST(request: Request) {
         const startTime = event.start.substring(11, 16);
         const endTime = event.end.substring(11, 16);
 
-        await db.execute({
+        const updateRes = await db.execute({
           sql: `UPDATE bookings_v2 SET date = ?, start_time = ?, end_time = ?,
                                       updated_at = CURRENT_TIMESTAMP
                 WHERE id = ? AND (date != ? OR start_time != ? OR end_time != ?)
                   AND status NOT IN ('cancelled_client', 'cancelled_girl', 'expired', 'declined')`,
           args: [startDate, startTime, endTime, bookingId, startDate, startTime, endTime],
         });
+
+        // Time actually changed → notify girl
+        if (updateRes.rowsAffected > 0) {
+          try {
+            const chatRes = await db.execute({
+              sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
+              args: [girlId],
+            });
+            if (chatRes.rows[0]?.telegram_chat_id) {
+              const lang = await getGirlLang(girlId);
+              await notifyGirlBookingRescheduled(
+                String(chatRes.rows[0].telegram_chat_id),
+                bookingId, startDate, startTime, endTime, lang,
+              );
+              console.log(`[gcal-webhook] Reschedule TG notification sent for booking #${bookingId} (lang=${lang})`);
+            }
+          } catch (e) {
+            console.error(`[gcal-webhook] Reschedule TG notification failed:`, e);
+          }
+        }
         continue;
       }
 
@@ -116,7 +136,7 @@ export async function POST(request: Request) {
                 girl_id, client_id, date, start_time, end_time, duration_minutes,
                 status, booking_type, channel, source, google_event_id, google_calendar_id,
                 notes, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, 'confirmed', 'booking', 'admin', 'gcal_import', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+              ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 'booking', 'admin', 'gcal_import', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         args: [girlId, clientId, startDate, startTime, endTime, durationMinutes, event.id, calendarId, `Z Google Calendar: ${clientName}`],
       });
       const newBookingId = Number(insertRes.lastInsertRowid);
@@ -130,11 +150,12 @@ export async function POST(request: Request) {
           args: [girlId],
         });
         if (chatRes.rows[0]?.telegram_chat_id) {
+          const lang = await getGirlLang(girlId);
           await notifyGirlNewBooking(
             String(chatRes.rows[0].telegram_chat_id),
-            newBookingId, startDate, startTime, endTime, durationMinutes,
+            newBookingId, startDate, startTime, endTime, durationMinutes, lang,
           );
-          console.log(`[gcal-webhook] TG notification sent to girl ${girlId}`);
+          console.log(`[gcal-webhook] TG notification sent to girl ${girlId} (lang=${lang})`);
         } else {
           console.log(`[gcal-webhook] Girl ${girlId} has no telegram_chat_id`);
         }
@@ -168,9 +189,11 @@ export async function POST(request: Request) {
             args: [girlId],
           });
           if (chatRes.rows[0]?.telegram_chat_id) {
+            const cancelLang = await getGirlLang(girlId);
+            const { t } = await import('@/lib/telegram-i18n');
             await notifyGirlBookingCancelled(
               String(chatRes.rows[0].telegram_chat_id),
-              cancelledBookingId, 'Smazáno z Google Calendar',
+              cancelledBookingId, t(cancelLang, 'notif.gcal_deleted'), cancelLang,
             );
           }
         } catch (e) {

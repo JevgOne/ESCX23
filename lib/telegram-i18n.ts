@@ -197,6 +197,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'notif.booking_id': 'Rezervace #{id}',
     'notif.reason': 'Důvod: {reason}',
     'notif.location': 'Pobočka: {location}',
+    'notif.booking_rescheduled': '🔄 <b>Změna času rezervace</b>',
+    'notif.new_time_label': 'Nový čas: {start} — {end}',
+    'notif.gcal_deleted': 'Smazáno z Google Calendar',
 
     // cron
     'cron.confirm_title': '\u{1F514} <b>Potvrzeni rezervace</b>',
@@ -335,6 +338,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'notif.booking_id': 'Booking #{id}',
     'notif.reason': 'Reason: {reason}',
     'notif.location': 'Location: {location}',
+    'notif.booking_rescheduled': '🔄 <b>Booking rescheduled</b>',
+    'notif.new_time_label': 'New time: {start} — {end}',
+    'notif.gcal_deleted': 'Deleted from Google Calendar',
 
     // cron
     'cron.confirm_title': '\u{1F514} <b>Booking confirmation</b>',
@@ -473,6 +479,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'notif.booking_id': 'Бронювання #{id}',
     'notif.reason': 'Причина: {reason}',
     'notif.location': 'Локація: {location}',
+    'notif.booking_rescheduled': '🔄 <b>Зміна часу бронювання</b>',
+    'notif.new_time_label': 'Новий час: {start} — {end}',
+    'notif.gcal_deleted': 'Видалено з Google Calendar',
 
     // cron
     'cron.confirm_title': '\u{1F514} <b>Підтвердження бронювання</b>',

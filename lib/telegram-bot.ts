@@ -316,13 +316,13 @@ async function handleGirlDeepLinkActivation(chatId: string, token: string, usern
     return;
   }
 
-  // Upsert into telegram_links
+  // Upsert into telegram_links (store detected language for notifications)
   await db.execute({
-    sql: `INSERT INTO telegram_links (girl_id, chat_id, username, is_active, linked_at)
-          VALUES (?, ?, ?, 1, CURRENT_TIMESTAMP)
+    sql: `INSERT INTO telegram_links (girl_id, chat_id, username, is_active, linked_at, telegram_lang)
+          VALUES (?, ?, ?, 1, CURRENT_TIMESTAMP, ?)
           ON CONFLICT(girl_id) DO UPDATE SET
-            chat_id = ?, username = ?, is_active = 1, linked_at = CURRENT_TIMESTAMP`,
-    args: [matchedGirl.id, chatId, username, chatId, username],
+            chat_id = ?, username = ?, is_active = 1, linked_at = CURRENT_TIMESTAMP, telegram_lang = ?`,
+    args: [matchedGirl.id, chatId, username, lang, chatId, username, lang],
   });
 
   // Also update users table if girl has a user account

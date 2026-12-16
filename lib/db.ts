@@ -333,6 +333,13 @@ async function runMigrations(client: Client) {
     // Table already exists — OK
   }
 
+  // Add telegram_lang to telegram_links for per-girl notification language
+  try {
+    await client.execute('ALTER TABLE telegram_links ADD COLUMN telegram_lang TEXT DEFAULT NULL');
+  } catch {
+    // Column already exists — OK
+  }
+
   // Expand users.role CHECK constraint to include 'operator'
   // SQLite can't ALTER CHECK — recreate table with new constraint
   try {

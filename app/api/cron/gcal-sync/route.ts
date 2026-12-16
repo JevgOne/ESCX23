@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getValidAccessTokenByGirl, getGirlCalendarId, incrementalSync, watchCalendar } from '@/lib/gcal';
 import { getPragueNow } from '@/lib/date-utils';
+import { notifyGirlNewBooking, notifyGirlBookingCancelled, notifyGirlBookingRescheduled, getGirlLang } from '@/lib/telegram';
 
 /**
  * Cron: every 15 minutes.
@@ -91,13 +92,32 @@ export async function GET(request: Request) {
             const startTime = event.start.substring(11, 16);
             const endTime = event.end.substring(11, 16);
 
-            await db.execute({
+            const updateRes = await db.execute({
               sql: `UPDATE bookings_v2 SET date = ?, start_time = ?, end_time = ?,
                                           updated_at = CURRENT_TIMESTAMP
                     WHERE id = ? AND (date != ? OR start_time != ? OR end_time != ?)
                       AND status NOT IN ('cancelled_client', 'cancelled_girl', 'expired', 'declined')`,
               args: [startDate, startTime, endTime, bookingId, startDate, startTime, endTime],
             });
+
+            // Time actually changed → notify girl
+            if (updateRes.rowsAffected > 0) {
+              try {
+                const chatRes = await db.execute({
+                  sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
+                  args: [girlId],
+                });
+                if (chatRes.rows[0]?.telegram_chat_id) {
+                  const lang = await getGirlLang(girlId);
+                  await notifyGirlBookingRescheduled(
+                    String(chatRes.rows[0].telegram_chat_id),
+                    bookingId, startDate, startTime, endTime, lang,
+                  );
+                }
+              } catch (e) {
+                console.error(`[gcal-sync] Reschedule TG notification failed:`, e);
+              }
+            }
             continue;
           }
 
@@ -146,7 +166,7 @@ export async function GET(request: Request) {
                     girl_id, client_id, date, start_time, end_time, duration_minutes,
                     status, booking_type, channel, source, google_event_id, google_calendar_id,
                     notes, created_at, updated_at
-                  ) VALUES (?, ?, ?, ?, ?, ?, 'confirmed', 'booking', 'admin', 'gcal_import', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+                  ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 'booking', 'admin', 'gcal_import', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
             args: [
               girlId, clientId, startDate, startTime, endTime, durationMinutes,
               event.id, calendarId,
@@ -159,18 +179,21 @@ export async function GET(request: Request) {
           console.log(`[gcal-sync] Created booking #${newBookingId} from GCal: ${girlName}, ${startDate} ${startTime}-${endTime} "${event.summary}"`);
 
           // Notify girl via Telegram
-          import('@/lib/telegram').then(async ({ notifyGirlNewBooking }) => {
+          try {
             const chatRes = await db.execute({
               sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
               args: [girlId],
             });
             if (chatRes.rows[0]?.telegram_chat_id) {
-              notifyGirlNewBooking(
+              const lang = await getGirlLang(girlId);
+              await notifyGirlNewBooking(
                 String(chatRes.rows[0].telegram_chat_id),
-                newBookingId, startDate, startTime, endTime, durationMinutes,
-              ).catch(() => {});
+                newBookingId, startDate, startTime, endTime, durationMinutes, lang,
+              );
             }
-          }).catch(() => {});
+          } catch (e) {
+            console.error(`[gcal-sync] TG new booking notification failed:`, e);
+          }
         }
 
         // Process deleted events
@@ -194,18 +217,22 @@ export async function GET(request: Request) {
             console.log(`[gcal-sync] Cancelled booking #${bookingId} (GCal event deleted)`);
 
             // Notify girl via Telegram
-            import('@/lib/telegram').then(async ({ notifyGirlBookingCancelled }) => {
+            try {
               const chatRes = await db.execute({
                 sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
                 args: [girlId],
               });
               if (chatRes.rows[0]?.telegram_chat_id) {
-                notifyGirlBookingCancelled(
+                const cancelLang = await getGirlLang(girlId);
+                const { t } = await import('@/lib/telegram-i18n');
+                await notifyGirlBookingCancelled(
                   String(chatRes.rows[0].telegram_chat_id),
-                  bookingId, 'Smazáno z Google Calendar',
-                ).catch(() => {});
+                  bookingId, t(cancelLang, 'notif.gcal_deleted'), cancelLang,
+                );
               }
-            }).catch(() => {});
+            } catch (e) {
+              console.error(`[gcal-sync] TG cancel notification failed:`, e);
+            }
           }
         }
 

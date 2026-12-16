@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import { db } from './db';
+import { type Lang, t } from './telegram-i18n';
 
 // ---------------------------------------------------------------------------
 // Config
@@ -6,6 +8,22 @@ import crypto from 'crypto';
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? '';
 const LINK_SECRET = process.env.TELEGRAM_LINK_SECRET ?? 'default-link-secret';
 const API = `https://api.telegram.org/bot${BOT_TOKEN}`;
+
+// ---------------------------------------------------------------------------
+// Girl language helper
+// ---------------------------------------------------------------------------
+
+export async function getGirlLang(girlId: number): Promise<Lang> {
+  try {
+    const res = await db.execute({
+      sql: 'SELECT telegram_lang FROM telegram_links WHERE girl_id = ? AND is_active = 1 LIMIT 1',
+      args: [girlId],
+    });
+    const lang = res.rows[0]?.telegram_lang ? String(res.rows[0].telegram_lang) : null;
+    if (lang === 'cs' || lang === 'en' || lang === 'uk') return lang;
+  } catch { /* no link record */ }
+  return 'cs';
+}
 
 // ---------------------------------------------------------------------------
 // Telegram Bot API — low-level
@@ -163,15 +181,33 @@ export async function notifyGirlNewBooking(
   startTime: string,
   endTime: string,
   duration: number,
+  lang: Lang = 'cs',
 ): Promise<boolean> {
   return sendMessage(chatId, [
-    '📅 <b>Nová rezervace</b>',
+    t(lang, 'notif.new_booking'),
     '',
-    `Datum: ${date}`,
-    `Čas: ${startTime} — ${endTime} (${duration} min)`,
-    `Status: Potvrzena`,
+    t(lang, 'notif.date_label', { date }),
+    t(lang, 'notif.time_label', { start: startTime, end: endTime, duration }),
     '',
-    `Rezervace #${bookingId}`,
+    t(lang, 'notif.booking_id', { id: bookingId }),
+  ].join('\n'));
+}
+
+export async function notifyGirlBookingRescheduled(
+  chatId: string,
+  bookingId: number,
+  date: string,
+  newStartTime: string,
+  newEndTime: string,
+  lang: Lang = 'cs',
+): Promise<boolean> {
+  return sendMessage(chatId, [
+    t(lang, 'notif.booking_rescheduled'),
+    '',
+    t(lang, 'notif.date_label', { date }),
+    t(lang, 'notif.new_time_label', { start: newStartTime, end: newEndTime }),
+    '',
+    t(lang, 'notif.booking_id', { id: bookingId }),
   ].join('\n'));
 }
 
@@ -179,12 +215,13 @@ export async function notifyGirlBookingCancelled(
   chatId: string,
   bookingId: number,
   reason?: string,
+  lang: Lang = 'cs',
 ): Promise<boolean> {
   return sendMessage(chatId, [
-    '❌ <b>Zrušená rezervace</b>',
+    t(lang, 'notif.booking_cancelled'),
     '',
-    `Rezervace #${bookingId}`,
-    reason ? `Důvod: ${reason}` : '',
+    t(lang, 'notif.booking_id', { id: bookingId }),
+    reason ? t(lang, 'notif.reason', { reason }) : '',
   ].filter(Boolean).join('\n'));
 }
 
@@ -194,14 +231,15 @@ export async function sendBookingReminder(
   startTime: string,
   endTime: string,
   location?: string,
+  lang: Lang = 'cs',
 ): Promise<boolean> {
   return sendMessage(chatId, [
-    '⏰ <b>Připomenutí — za 1 hodinu</b>',
+    t(lang, 'notif.reminder_1h'),
     '',
     `${startTime} — ${endTime}`,
-    location ? `Pobočka: ${location}` : '',
+    location ? t(lang, 'notif.location', { location }) : '',
     '',
-    `Rezervace #${bookingId}`,
+    t(lang, 'notif.booking_id', { id: bookingId }),
   ].filter(Boolean).join('\n'));
 }
 

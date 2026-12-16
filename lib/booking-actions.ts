@@ -452,18 +452,22 @@ export async function createBooking(input: CreateBookingInput): Promise<{ id: nu
   }).catch(() => {});
 
   // Telegram notification to girl
-  import('./telegram').then(async ({ notifyGirlNewBooking }) => {
+  try {
+    const { notifyGirlNewBooking, getGirlLang } = await import('./telegram');
     const chatRes = await db.execute({
       sql: "SELECT telegram_chat_id FROM users WHERE girl_id = ? AND role = 'girl' AND telegram_chat_id IS NOT NULL LIMIT 1",
       args: [input.girlId],
     });
     if (chatRes.rows[0]?.telegram_chat_id) {
-      notifyGirlNewBooking(
+      const lang = await getGirlLang(input.girlId);
+      await notifyGirlNewBooking(
         String(chatRes.rows[0].telegram_chat_id),
-        bookingId, input.date, input.startTime, endTime, input.durationMinutes,
-      ).catch(() => {});
+        bookingId, input.date, input.startTime, endTime, input.durationMinutes, lang,
+      );
     }
-  }).catch(() => {});
+  } catch (e) {
+    console.error('[booking-actions] TG notification failed:', e);
+  }
 
   // Push to girl's Google Calendar (if connected)
   import('./gcal').then(({ pushBookingToGCal }) => {

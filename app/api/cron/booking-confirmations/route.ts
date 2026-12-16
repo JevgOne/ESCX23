@@ -603,12 +603,13 @@ export async function GET(request: Request) {
       sql: `SELECT b.id, b.girl_id, b.date, b.start_time, b.end_time,
                    g.name AS girl_name,
                    bc.nickname AS client_nickname,
-                   tl.chat_id AS girl_chat_id
+                   tl.chat_id AS girl_chat_id,
+                   tl.telegram_lang AS girl_lang
             FROM bookings_v2 b
             JOIN girls g ON g.id = b.girl_id
             LEFT JOIN booking_clients bc ON bc.id = b.client_id
             LEFT JOIN telegram_links tl ON tl.girl_id = b.girl_id AND tl.is_active = 1
-            WHERE b.status = 'confirmed'
+            WHERE b.status IN ('confirmed', 'pending')
               AND b.date = ?
               AND b.start_time <= ?
               AND b.girl_arrival_sent = 0
@@ -623,24 +624,17 @@ export async function GET(request: Request) {
       const clientNickname = row.client_nickname ? String(row.client_nickname) : 'Klient';
       const startTime = String(row.start_time).substring(0, 5);
       const dateStr = String(row.date);
+      const girlLang = (row.girl_lang === 'en' || row.girl_lang === 'uk' ? row.girl_lang : 'cs') as Lang;
 
       if (girlChatId) {
-        // Girl has Telegram linked — send ask message with buttons
-        // Girls always get Czech messages (internal communication)
-        const msg = [
-          `\u{1F464} <b>Klient ${clientNickname} ma prijit v ${startTime}</b>`,
-          '',
-          `\u{1F469} ${girlName}, ${dateStr}`,
-          '',
-          `Dorazil klient?`,
-        ].join('\n');
+        const msg = t(girlLang, 'girl.arrival_ask', { client: clientNickname, time: startTime, girl: girlName, date: dateStr });
 
         await sendMessage(girlChatId, msg, {
           replyMarkup: {
             inline_keyboard: [
               [
-                { text: '\u2705 Ano, dorazil', callback_data: `bk_girl_arrived:${bookingId}` },
-                { text: '\u274C Ne, neprisel', callback_data: `bk_girl_noshow:${bookingId}` },
+                { text: t(girlLang, 'btn.girl_arrived'), callback_data: `bk_girl_arrived:${bookingId}` },
+                { text: t(girlLang, 'btn.girl_noshow'), callback_data: `bk_girl_noshow:${bookingId}` },
               ],
             ],
           },
@@ -674,7 +668,7 @@ export async function GET(request: Request) {
             FROM bookings_v2 b
             JOIN girls g ON g.id = b.girl_id
             LEFT JOIN booking_clients bc ON bc.id = b.client_id
-            WHERE b.status = 'confirmed'
+            WHERE b.status IN ('confirmed', 'pending')
               AND b.date = ?
               AND b.start_time <= ?
               AND b.arrival_reminder_sent < 2

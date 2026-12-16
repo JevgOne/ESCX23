@@ -452,6 +452,7 @@ function getDemoBookings(dateFrom: string, dateTo: string): CalendarBooking[] {
         notes: null,
         isDraft: false,
         bookingType: 'booking',
+        girlConfirmedArrival: null,
       };
     })
     .filter((b) => {

@@ -1838,7 +1838,8 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
     sql: `SELECT b.id, b.status, b.girl_id, b.date, b.start_time,
                  g.name AS girl_name,
                  bc.nickname AS client_nickname,
-                 tl.chat_id AS girl_chat_id
+                 tl.chat_id AS girl_chat_id,
+                 tl.telegram_lang AS girl_lang
           FROM bookings_v2 b
           JOIN girls g ON g.id = b.girl_id
           LEFT JOIN booking_clients bc ON bc.id = b.client_id
@@ -1854,16 +1855,17 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
 
   const booking = result.rows[0];
   const girlChatId = booking.girl_chat_id ? String(booking.girl_chat_id) : null;
+  const girlLang = (booking.girl_lang === 'en' || booking.girl_lang === 'uk' ? String(booking.girl_lang) : 'cs') as Lang;
 
   // Security: only the assigned girl can confirm
   if (girlChatId !== chatId) {
-    await sendMessage(chatId, 'Rezervace nenalezena.');
+    await sendMessage(chatId, t(girlLang, 'girl.arrival_not_found'));
     return;
   }
 
   const status = String(booking.status);
-  if (status !== 'confirmed' && status !== 'in_progress') {
-    await sendMessage(chatId, 'Tento prichod uz byl potvrzen.');
+  if (status !== 'confirmed' && status !== 'pending' && status !== 'in_progress') {
+    await sendMessage(chatId, t(girlLang, 'girl.arrival_already'));
     return;
   }
 
@@ -1879,7 +1881,7 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
       args: [bookingId],
     });
 
-    await sendMessage(chatId, `\u2705 Super! Klient ${clientNickname} oznacen jako dorazil. Peknou schuzku!`);
+    await sendMessage(chatId, t(girlLang, 'girl.arrived_ok', { client: clientNickname }));
 
     // Update GCal event with 👍
     try {
@@ -1921,7 +1923,7 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
       args: [bookingId],
     });
 
-    await sendMessage(chatId, `\u274C Klient ${clientNickname} oznacen jako neprisel. Manager bude informovan.`);
+    await sendMessage(chatId, t(girlLang, 'girl.noshow_ok', { client: clientNickname }));
 
     // Update GCal event with 👎
     try {
