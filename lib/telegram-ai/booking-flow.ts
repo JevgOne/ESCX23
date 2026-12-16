@@ -1891,6 +1891,41 @@ async function handleGirlArrived(chatId: string, bookingId: number, arrived: boo
 
     await sendMessage(chatId, t(girlLang, 'girl.arrived_ok', { client: clientNickname }));
 
+    // Check loyalty discount — notify girl if applicable
+    if (booking.client_id) {
+      try {
+        const clientStats = await db.execute({
+          sql: 'SELECT total_visits FROM booking_clients WHERE id = ?',
+          args: [Number(booking.client_id)],
+        });
+        if (clientStats.rows.length > 0) {
+          const visits = Number(clientStats.rows[0].total_visits);
+          const { checkLoyaltyDiscount } = await import('@/lib/booking-loyalty');
+          const discount = checkLoyaltyDiscount(visits);
+          if (discount.eligible) {
+            // Notify girl about discount
+            await sendMessage(chatId, [
+              `💰 <b>SLEVA ${discount.amount} Kc</b>`,
+              discount.visitNumber === 1
+                ? `Klient ${clientNickname} je tu poprve — sleva ${discount.amount} Kc na tuto navstevu.`
+                : `Klient ${clientNickname} ma ${discount.visitNumber}. navstevu — sleva ${discount.amount} Kc.`,
+            ].join('\n'), { parseMode: 'HTML' });
+
+            // Add note to booking
+            await db.execute({
+              sql: `UPDATE bookings_v2 SET notes = COALESCE(notes, '') || ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+              args: [
+                `\n💰 SLEVA ${discount.amount} Kc (${discount.visitNumber}. navsteva)`,
+                bookingId,
+              ],
+            });
+          }
+        }
+      } catch (e) {
+        console.error('[loyalty] Failed to check/notify discount:', e);
+      }
+    }
+
     // Update GCal event with 👍
     try {
       const gcalRes = await db.execute({

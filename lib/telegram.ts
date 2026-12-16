@@ -182,15 +182,22 @@ export async function notifyGirlNewBooking(
   endTime: string,
   duration: number,
   lang: Lang = 'cs',
+  extra?: { clientName?: string; discountNote?: string },
 ): Promise<boolean> {
-  return sendMessage(chatId, [
+  const lines = [
     t(lang, 'notif.new_booking'),
     '',
     t(lang, 'notif.date_label', { date }),
     t(lang, 'notif.time_label', { start: startTime, end: endTime, duration }),
-    '',
-    t(lang, 'notif.booking_id', { id: bookingId }),
-  ].join('\n'));
+  ];
+  if (extra?.clientName) {
+    lines.push('', `👤 ${extra.clientName}`);
+  }
+  if (extra?.discountNote) {
+    lines.push('', `💰 ${extra.discountNote}`);
+  }
+  lines.push('', t(lang, 'notif.booking_id', { id: bookingId }));
+  return sendMessage(chatId, lines.join('\n'));
 }
 
 export async function notifyGirlBookingRescheduled(

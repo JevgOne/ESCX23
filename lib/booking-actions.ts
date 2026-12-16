@@ -434,12 +434,22 @@ export async function createBooking(input: CreateBookingInput): Promise<{ id: nu
     args: [points, input.clientId],
   });
 
-  // Get client nickname for notification
+  // Get client info for notification + discount check
   const clientRes = await db.execute({
-    sql: 'SELECT nickname FROM booking_clients WHERE id = ?',
+    sql: 'SELECT nickname, total_visits FROM booking_clients WHERE id = ?',
     args: [input.clientId],
   });
   const clientName = clientRes.rows[0] ? String(clientRes.rows[0].nickname) : 'Klient';
+  const clientVisits = clientRes.rows[0] ? Number(clientRes.rows[0].total_visits) : 0;
+
+  // Check if upcoming visit triggers a discount
+  const { getUpcomingDiscount } = await import('./booking-loyalty');
+  const upcoming = getUpcomingDiscount(clientVisits);
+  const discountNote = upcoming.hasDiscount
+    ? (upcoming.visitNumber === 1
+        ? `NOVY KLIENT — sleva ${upcoming.amount} Kc`
+        : `${upcoming.visitNumber}. navsteva — sleva ${upcoming.amount} Kc`)
+    : undefined;
 
   // Send push + Telegram notification to the girl (fire and forget)
   import('./push').then(({ sendPushToGirl }) => {
@@ -463,10 +473,19 @@ export async function createBooking(input: CreateBookingInput): Promise<{ id: nu
       await notifyGirlNewBooking(
         String(chatRes.rows[0].telegram_chat_id),
         bookingId, input.date, input.startTime, endTime, input.durationMinutes, lang,
+        { clientName, discountNote },
       );
     }
   } catch (e) {
     console.error('[booking-actions] TG notification failed:', e);
+  }
+
+  // Add discount note to booking if applicable
+  if (discountNote) {
+    await db.execute({
+      sql: `UPDATE bookings_v2 SET notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND (notes IS NULL OR notes = '')`,
+      args: [`💰 ${discountNote}`, bookingId],
+    }).catch(() => {});
   }
 
   // Push to girl's Google Calendar (if connected)

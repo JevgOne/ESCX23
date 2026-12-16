@@ -17,7 +17,7 @@ import ClientNotes from '@/components/booking/ClientNotes';
 import ClientTrustActions from '@/components/booking/ClientTrustActions';
 import ContactSection from '@/components/booking/ContactSection';
 import ClientDuplicates from '@/components/booking/ClientDuplicates';
-import { visitsUntilNextDiscount } from '@/lib/booking-loyalty';
+import { visitsUntilNextDiscount, getUpcomingDiscount } from '@/lib/booking-loyalty';
 import { getAllGirlNotesForClient } from '@/lib/girl-notes-actions';
 
 export const dynamic = 'force-dynamic';
@@ -181,7 +181,7 @@ export default async function ClientDetailPage({ params }: Props) {
 
   // Loyalty discount info
   const untilDiscount = visitsUntilNextDiscount(client.totalVisits);
-  const discountAmount = client.trustLevel === 'vip' ? 500 : client.trustLevel === 'regular' ? 250 : 0;
+  const upcoming = getUpcomingDiscount(client.totalVisits);
 
   return (
     <>
@@ -417,12 +417,14 @@ export default async function ClientDetailPage({ params }: Props) {
       </div>
 
       {/* ─── LOYALTY DISCOUNT INFO ─── */}
-      {discountAmount > 0 && (
+      {(
         <div className="mc-loyalty-bar">
           <div className="mc-loyalty-icon">🎁</div>
           <div className="mc-loyalty-info">
             <span className="mc-loyalty-text">
-              Loyalty sleva {discountAmount} Kc kazdou 5. navstevu
+              {client.totalVisits === 0
+                ? 'Novy klient — 200 Kc sleva na 1. navstevu'
+                : 'Loyalty sleva 500 Kc kazdou 5. navstevu'}
             </span>
             <span className="mc-loyalty-next">
               {untilDiscount === 0

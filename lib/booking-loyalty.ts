@@ -60,30 +60,43 @@ export interface LoyaltyDiscount {
 }
 
 /**
- * Check if a completed visit triggers a loyalty discount.
- * Discount applies on every 5th visit (5, 10, 15, 20, ...).
- *   - regular: 250 Kč
- *   - vip: 500 Kč
+ * Check if a visit triggers a discount.
+ *
+ * Rules:
+ *   - 1st visit (new client): 200 Kč off
+ *   - Every 5th visit (5, 10, 15, ...): 500 Kč off
  */
 export function checkLoyaltyDiscount(
   completedVisitsAfter: number,
-  trustLevel: TrustLevel,
+  _trustLevel?: TrustLevel,
 ): LoyaltyDiscount {
-  const isEveryFifth = completedVisitsAfter > 0 && completedVisitsAfter % 5 === 0;
-
-  if (!isEveryFifth) {
-    return { eligible: false, amount: 0, visitNumber: completedVisitsAfter };
+  // First visit discount for new clients
+  if (completedVisitsAfter === 1) {
+    return { eligible: true, amount: 200, visitNumber: 1 };
   }
 
-  if (trustLevel === 'vip') {
+  // Every 5th visit: 500 Kč
+  const isEveryFifth = completedVisitsAfter > 0 && completedVisitsAfter % 5 === 0;
+  if (isEveryFifth) {
     return { eligible: true, amount: 500, visitNumber: completedVisitsAfter };
   }
-  if (trustLevel === 'regular') {
-    return { eligible: true, amount: 250, visitNumber: completedVisitsAfter };
-  }
 
-  // new/verified clients don't get loyalty discounts yet
   return { eligible: false, amount: 0, visitNumber: completedVisitsAfter };
+}
+
+/**
+ * Get discount info for an upcoming visit (before it happens).
+ * Used to notify girl in advance.
+ */
+export function getUpcomingDiscount(currentVisits: number): { hasDiscount: boolean; amount: number; visitNumber: number } {
+  const nextVisit = currentVisits + 1;
+  if (nextVisit === 1) {
+    return { hasDiscount: true, amount: 200, visitNumber: 1 };
+  }
+  if (nextVisit % 5 === 0) {
+    return { hasDiscount: true, amount: 500, visitNumber: nextVisit };
+  }
+  return { hasDiscount: false, amount: 0, visitNumber: nextVisit };
 }
 
 /**
