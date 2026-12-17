@@ -576,7 +576,7 @@ async function runMigrations(client: Client) {
         email_encrypted TEXT,
         telegram_id TEXT,
         source TEXT NOT NULL DEFAULT 'phone'
-          CHECK (source IN ('phone', 'telegram', 'whatsapp', 'walkin', 'web')),
+          CHECK (source IN ('phone', 'telegram', 'whatsapp', 'walkin', 'web', 'gcal_import', 'google_contacts')),
         trust_level TEXT NOT NULL DEFAULT 'new'
           CHECK (trust_level IN ('new', 'verified', 'regular', 'vip')),
         total_visits INTEGER NOT NULL DEFAULT 0,
@@ -610,6 +610,44 @@ async function runMigrations(client: Client) {
   try {
     await client.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_bc_deeplink ON booking_clients(deep_link_token)');
   } catch { /* OK */ }
+
+  // Normalized nickname for dedup matching (lowercase, no diacritics, no spaces)
+  try {
+    await client.execute('ALTER TABLE booking_clients ADD COLUMN nickname_normalized TEXT');
+  } catch { /* column already exists */ }
+  try {
+    await client.execute('CREATE INDEX IF NOT EXISTS idx_bc_nick_norm ON booking_clients(nickname_normalized)');
+  } catch { /* OK */ }
+
+  // Backfill nickname_normalized for existing rows
+  try {
+    const nnDone = await client.execute({
+      sql: `SELECT 1 FROM _migrations WHERE name = ?`,
+      args: ['nickname_normalized_backfill'],
+    });
+    if (nnDone.rows.length === 0) {
+      // SQLite doesn't have full Unicode normalization, so we do it in JS
+      const allClients = await client.execute('SELECT id, nickname FROM booking_clients WHERE nickname_normalized IS NULL');
+      for (const row of allClients.rows) {
+        const normalized = String(row.nickname)
+          .toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/\s+/g, '')
+          .trim();
+        await client.execute({
+          sql: 'UPDATE booking_clients SET nickname_normalized = ? WHERE id = ?',
+          args: [normalized, Number(row.id)],
+        });
+      }
+      await client.execute({
+        sql: `INSERT INTO _migrations (name) VALUES (?)`,
+        args: ['nickname_normalized_backfill'],
+      });
+      console.log(`[db] Backfilled nickname_normalized for ${allClients.rows.length} clients`);
+    }
+  } catch (e) {
+    console.error('[db] nickname_normalized backfill error:', e);
+  }
 
   // Bookings V2 (main reservation table)
   try {

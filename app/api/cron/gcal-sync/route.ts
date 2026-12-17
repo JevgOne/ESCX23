@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { getValidAccessTokenByGirl, getGirlCalendarId, incrementalSync, watchCalendar } from '@/lib/gcal';
 import { getPragueNow } from '@/lib/date-utils';
 import { notifyGirlNewBooking, notifyGirlBookingCancelled, notifyGirlBookingRescheduled, getGirlLang } from '@/lib/telegram';
-import { findClientFuzzy } from '@/lib/gcal-client-match';
+import { findClientFuzzy, normalizeNickname } from '@/lib/gcal-client-match';
 
 /**
  * Cron: every 15 minutes.
@@ -154,9 +154,9 @@ export async function GET(request: Request) {
             // Create new client for this GCal event
             const clientNum = `GCAL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
             const newClient = await db.execute({
-              sql: `INSERT INTO booking_clients (client_number, nickname, source, trust_level, created_at)
-                    VALUES (?, ?, 'web', 'new', CURRENT_TIMESTAMP)`,
-              args: [clientNum, clientName],
+              sql: `INSERT INTO booking_clients (client_number, nickname, nickname_normalized, source, trust_level, created_at)
+                    VALUES (?, ?, ?, 'gcal_import', 'new', CURRENT_TIMESTAMP)`,
+              args: [clientNum, clientName, normalizeNickname(clientName)],
             });
             clientId = Number(newClient.lastInsertRowid);
           }

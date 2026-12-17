@@ -620,8 +620,27 @@ export async function createBreak(input: {
 export async function createClient(
   nickname: string,
   channel: string,
-): Promise<{ id: number; clientNumber: string }> {
+): Promise<{ id: number; clientNumber: string; isExisting?: boolean }> {
   await requireBooking();
+
+  // Dedup check: case-insensitive + normalized nickname match
+  const { normalizeNickname } = await import('./gcal-client-match');
+  const normalized = normalizeNickname(nickname);
+
+  const existing = await db.execute({
+    sql: `SELECT id, client_number, nickname FROM booking_clients
+          WHERE LOWER(nickname) = LOWER(?) OR nickname_normalized = ?
+          LIMIT 1`,
+    args: [nickname, normalized],
+  });
+
+  if (existing.rows.length > 0) {
+    return {
+      id: Number(existing.rows[0].id),
+      clientNumber: String(existing.rows[0].client_number),
+      isExisting: true,
+    };
+  }
 
   // Generate client number
   const countRes = await db.execute('SELECT COUNT(*) AS c FROM booking_clients');
@@ -630,10 +649,10 @@ export async function createClient(
 
   const result = await db.execute({
     sql: `
-      INSERT INTO booking_clients (client_number, nickname, source, trust_level, created_at, updated_at)
-      VALUES (?, ?, ?, 'new', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      INSERT INTO booking_clients (client_number, nickname, nickname_normalized, source, trust_level, created_at, updated_at)
+      VALUES (?, ?, ?, ?, 'new', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `,
-    args: [clientNumber, nickname, channel],
+    args: [clientNumber, nickname, normalized, channel],
   });
 
   return {

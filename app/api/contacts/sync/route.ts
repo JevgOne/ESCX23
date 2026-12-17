@@ -4,17 +4,13 @@ import { db } from '@/lib/db';
 import { getSharedAccessToken } from '@/lib/gcal';
 import { requireBooking } from '@/lib/auth';
 import { encrypt, hmacSearch } from '@/lib/crypto';
+import { normalizeNickname } from '@/lib/gcal-client-match';
 
 export const maxDuration = 60;
 
-/** Normalize name for fuzzy matching: lowercase, no diacritics, O→0, no spaces */
+/** Normalize name for fuzzy matching: lowercase, no diacritics, no spaces */
 function normalize(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/o/g, '0')
-    .replace(/\s+/g, '')
-    .trim();
+  return normalizeNickname(name);
 }
 
 interface GoogleContact {
@@ -99,14 +95,24 @@ export async function POST(request: NextRequest) {
 
     // Load all existing clients + phone HMACs for dedup
     const allClients = await db.execute(
-      `SELECT id, client_number, nickname, phone_hmac FROM booking_clients`
+      `SELECT id, client_number, nickname, nickname_normalized, phone_hmac FROM booking_clients`
     );
     const clientMap = new Map<string, number>();
+    const normMap = new Map<string, number>(); // nickname_normalized → id
     const existingHmacs = new Set<string>();
+    // Also load client_contacts phone HMACs (catches TG clients who got phone via other channel)
+    const ccHmacs = await db.execute(
+      `SELECT value_hmac, client_id FROM client_contacts WHERE channel IN ('phone', 'whatsapp') AND value_hmac IS NOT NULL`
+    );
+    const contactPhoneMap = new Map<string, number>();
+    for (const row of ccHmacs.rows) {
+      contactPhoneMap.set(String(row.value_hmac), Number(row.client_id));
+    }
     for (const row of allClients.rows) {
       const id = Number(row.id);
       if (row.nickname) clientMap.set(normalize(String(row.nickname)), id);
       if (row.client_number) clientMap.set(normalize(String(row.client_number)), id);
+      if (row.nickname_normalized) normMap.set(String(row.nickname_normalized), id);
       if (row.phone_hmac) existingHmacs.add(String(row.phone_hmac));
     }
 
@@ -135,7 +141,26 @@ export async function POST(request: NextRequest) {
         if (existingHmacs.has(hmac)) { skipped++; continue; }
       }
 
-      const existingId = clientMap.get(norm);
+      // Multi-step matching: exact normalized → nickname_normalized column → prefix → phone cross-check
+      let existingId = clientMap.get(norm) ?? normMap.get(norm) ?? null;
+
+      // Fallback: prefix match for names like "Mustafa B." → matches "Mustafa"
+      if (!existingId && norm.length >= 4) {
+        for (const [key, id] of normMap.entries()) {
+          if (key.length >= 4 && (norm.startsWith(key) || key.startsWith(norm))) {
+            existingId = id;
+            break;
+          }
+        }
+      }
+
+      // Fallback: phone cross-check against client_contacts (catches TG clients with phone added separately)
+      if (!existingId && contact.phone) {
+        const hmac = hmacSearch(contact.phone.replace(/[\s\-\(\)]/g, ''));
+        const ccMatch = contactPhoneMap.get(hmac);
+        if (ccMatch) existingId = ccMatch;
+      }
+
       if (existingId) {
         if (contact.phone) {
           toUpdatePhone.push({ id: existingId, phone: contact.phone });
@@ -166,11 +191,11 @@ export async function POST(request: NextRequest) {
 
         await db.execute({
           sql: `INSERT INTO booking_clients (
-            client_number, nickname, phone_encrypted, phone_hmac,
+            client_number, nickname, nickname_normalized, phone_encrypted, phone_hmac,
             deep_link_token, source, trust_level, trust_score,
             created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, 'google_contacts', 'new', 100, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-          args: [clientNumber, c.name, phoneEncrypted, phoneHmac, deepLinkToken],
+          ) VALUES (?, ?, ?, ?, ?, ?, 'google_contacts', 'new', 100, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+          args: [clientNumber, c.name, normalize(c.name), phoneEncrypted, phoneHmac, deepLinkToken],
         });
         created++;
       } catch { /* skip duplicates */ }

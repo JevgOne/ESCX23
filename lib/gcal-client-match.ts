@@ -4,18 +4,32 @@
  * GCal event summaries often contain girl name + client identifier.
  * After stripping the girl name, we need to match the remaining text
  * to an existing booking_client. This module provides a multi-step
- * fuzzy lookup: exact nickname → exact client_number → LIKE prefix.
+ * fuzzy lookup: exact → case-insensitive → normalized → prefix.
  */
 
 import { db } from './db';
+
+/**
+ * Normalize a nickname for dedup matching:
+ * lowercase, strip diacritics, collapse whitespace.
+ */
+export function normalizeNickname(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '')
+    .trim();
+}
 
 /**
  * Find a booking client by nickname with fuzzy fallback.
  *
  * Match order:
  * 1. Exact match on nickname
- * 2. Exact match on client_number (e.g. "LG-42" typed into GCal title)
- * 3. LIKE prefix match — nickname starts with clientName OR clientName starts with nickname
+ * 2. Exact match on client_number
+ * 3. Case-insensitive exact match
+ * 4. Normalized nickname match (strip diacritics + lowercase + no spaces)
+ * 5. LIKE prefix match (5+ chars guard)
  *
  * Returns client ID or null if no match found.
  */
@@ -36,11 +50,29 @@ export async function findClientFuzzy(clientName: string): Promise<number | null
   });
   if (byNumber.rows.length > 0) return Number(byNumber.rows[0].id);
 
-  // 3. Fuzzy prefix: nickname starts with clientName OR clientName starts with nickname
+  // 3. Case-insensitive exact match
+  const ciMatch = await db.execute({
+    sql: 'SELECT id FROM booking_clients WHERE LOWER(nickname) = LOWER(?) LIMIT 1',
+    args: [clientName],
+  });
+  if (ciMatch.rows.length > 0) return Number(ciMatch.rows[0].id);
+
+  // 4. Normalized match (uses nickname_normalized column)
+  const normalized = normalizeNickname(clientName);
+  if (normalized.length >= 3) {
+    const normMatch = await db.execute({
+      sql: `SELECT id FROM booking_clients
+            WHERE nickname_normalized = ?
+            ORDER BY total_visits DESC
+            LIMIT 1`,
+      args: [normalized],
+    });
+    if (normMatch.rows.length > 0) return Number(normMatch.rows[0].id);
+  }
+
+  // 5. Fuzzy prefix: nickname starts with clientName OR clientName starts with nickname
   //    Only match if the stored nickname is long enough (5+ chars) to avoid
   //    false positives like "Novy" matching "Novy1612" (different clients).
-  //    e.g. "Cizinec140301" matches stored "Cizinec" (7 chars, OK)
-  //    e.g. "Novy1612" should NOT match stored "Novy" (4 chars, too short)
   const fuzzy = await db.execute({
     sql: `SELECT id FROM booking_clients
           WHERE (nickname LIKE ? || '%' AND LENGTH(?) >= 5)

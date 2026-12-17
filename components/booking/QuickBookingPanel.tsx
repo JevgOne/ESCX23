@@ -170,6 +170,7 @@ export default function QuickBookingPanel({ girls, weekSchedules, pricingPlans, 
   const [slots, setSlots] = useState<{ time: string; available: boolean }[]>([]);
   const [successId, setSuccessId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dedupWarning, setDedupWarning] = useState<string | null>(null);
 
   const [isPending, startTransition] = useTransition();
   const [isLoadingSlots, startSlotTransition] = useTransition();
@@ -267,6 +268,17 @@ export default function QuickBookingPanel({ girls, weekSchedules, pricingPlans, 
     if (!clientQuery.trim()) return;
     startSearchTransition(async () => {
       const result = await createClient(clientQuery.trim(), 'phone');
+      if (result.isExisting) {
+        // Dedup: client with this name already exists — load full details
+        const full = await searchClient(result.clientNumber);
+        if (full) {
+          setClient(full);
+          setClientSearched(true);
+          setDedupWarning(`Klient "${full.nickname}" (${full.clientNumber}) uz existuje — pouzit?`);
+          return;
+        }
+      }
+      setDedupWarning(null);
       setClient({
         id: result.id,
         clientNumber: result.clientNumber,
@@ -311,6 +323,7 @@ export default function QuickBookingPanel({ girls, weekSchedules, pricingPlans, 
     setClientQuery('');
     setClient(null);
     setClientSearched(false);
+    setDedupWarning(null);
     setNotes('');
     setSlots([]);
     setSuccessId(null);
@@ -476,7 +489,7 @@ export default function QuickBookingPanel({ girls, weekSchedules, pricingPlans, 
                 className="qb-input"
                 placeholder="Jmeno nebo kod klienta"
                 value={clientQuery}
-                onChange={(e) => { setClientQuery(e.target.value); setClientSearched(false); setClient(null); }}
+                onChange={(e) => { setClientQuery(e.target.value); setClientSearched(false); setClient(null); setDedupWarning(null); }}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearchClient()}
               />
               <button className="qb-btn-sm" onClick={handleSearchClient} disabled={isSearching}>
@@ -495,6 +508,11 @@ export default function QuickBookingPanel({ girls, weekSchedules, pricingPlans, 
                   {client.trustLevel} &middot; {client.totalVisits} navstev
                   {client.lastVisitGirl && <> &middot; posl. {client.lastVisitGirl}</>}
                 </span>
+              </div>
+            )}
+            {dedupWarning && client && (
+              <div style={{ marginTop: 6, padding: '8px 12px', background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: 8, fontSize: 12, color: '#fbbf24' }}>
+                {dedupWarning}
               </div>
             )}
             {clientSearched && !client && !isSearching && (
