@@ -140,13 +140,25 @@ export async function POST(request: Request) {
         clientId = Number(newClient.lastInsertRowid);
       }
 
+      // Lookup base price from pricing_plans
+      let price: number | null = null;
+      try {
+        const priceRes = await db.execute({
+          sql: `SELECT price FROM pricing_plans WHERE girl_id = ? AND duration_minutes = ? AND is_active = 1 LIMIT 1`,
+          args: [girlId, durationMinutes],
+        });
+        if (priceRes.rows.length > 0) {
+          price = Number(priceRes.rows[0].price);
+        }
+      } catch {}
+
       const insertRes = await db.execute({
         sql: `INSERT INTO bookings_v2 (
                 girl_id, client_id, date, start_time, end_time, duration_minutes,
                 status, booking_type, channel, source, google_event_id, google_calendar_id,
-                notes, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 'booking', 'admin', 'gcal_import', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-        args: [girlId, clientId, startDate, startTime, endTime, durationMinutes, event.id, calendarId, `Z Google Calendar: ${clientName}`],
+                price, notes, created_at, updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 'booking', 'admin', 'gcal_import', ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+        args: [girlId, clientId, startDate, startTime, endTime, durationMinutes, event.id, calendarId, price, `Z Google Calendar: ${clientName}`],
       });
       const newBookingId = Number(insertRes.lastInsertRowid);
 

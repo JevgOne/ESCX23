@@ -197,6 +197,7 @@ export default function CalendarDayView({ girls, bookings, date, pragueHour, pra
                       className={`cal-booking ${srcCls} ${statusCls}`}
                       style={{ top, height: Math.max(height, 32) }}
                       data-booking-id={b.isDraft ? undefined : b.id}
+                      data-booking-status={b.isDraft ? undefined : b.status}
                     >
                       <div className="cal-bk-client">
                         {isBreak ? 'Pauza' : b.clientNickname}

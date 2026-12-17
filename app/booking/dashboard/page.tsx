@@ -105,7 +105,7 @@ export default async function BookingDashboardPage({
       sql: `SELECT COUNT(*) AS cnt, COALESCE(SUM(price), 0) AS revenue
             FROM bookings_v2
             WHERE date >= ? AND date <= ?
-              AND status IN ('confirmed', 'completed', 'in_progress')`,
+              AND status IN ('pending', 'confirmed', 'completed', 'in_progress')`,
       args: [weekMonday, weekSunday],
     }),
     // Month stats (revenue + count)
@@ -113,7 +113,7 @@ export default async function BookingDashboardPage({
       sql: `SELECT COUNT(*) AS cnt, COALESCE(SUM(price), 0) AS revenue
             FROM bookings_v2
             WHERE date >= ? AND date <= ?
-              AND status IN ('confirmed', 'completed', 'in_progress')`,
+              AND status IN ('pending', 'confirmed', 'completed', 'in_progress')`,
       args: [monthStart, today],
     }),
     // No-show count (last 30 days)
@@ -125,7 +125,7 @@ export default async function BookingDashboardPage({
     // Total completed last 30 days (for no-show rate calculation)
     db.execute({
       sql: `SELECT COUNT(*) AS cnt FROM bookings_v2
-            WHERE status IN ('completed', 'no_show', 'confirmed', 'in_progress')
+            WHERE status IN ('pending', 'completed', 'no_show', 'confirmed', 'in_progress')
               AND date >= date(?, '-30 days')`,
       args: [today],
     }),
@@ -136,7 +136,7 @@ export default async function BookingDashboardPage({
             FROM bookings_v2 b
             JOIN girls g ON g.id = b.girl_id
             WHERE b.date >= ? AND b.date <= ?
-              AND b.status IN ('confirmed', 'completed', 'in_progress')
+              AND b.status IN ('pending', 'confirmed', 'completed', 'in_progress')
             GROUP BY g.id
             ORDER BY booking_count DESC
             LIMIT 5`,

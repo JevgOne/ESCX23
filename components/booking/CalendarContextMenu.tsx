@@ -21,7 +21,19 @@ interface MenuState {
   bookingStart: string;
   girlId: number;
   girlName: string;
+  status: string;
 }
+
+const STATUS_LABELS: Record<string, string> = {
+  confirmed: 'Potvrzeno',
+  pending: 'Ceka',
+  in_progress: 'Probiha',
+  no_show: 'Neprisel',
+  cancelled_girl: 'Zruseno divkou',
+  cancelled_client: 'Zruseno klientem',
+  declined: 'Odmitnuto',
+  completed: 'Dokonceno',
+};
 
 type ModalMode = 'move' | 'reassign' | null;
 
@@ -70,16 +82,21 @@ export default function CalendarContextMenu({ date, girls }: Props) {
     const col = booking.closest('[data-girl-id]') as HTMLElement | null;
     const girlId = col ? Number(col.dataset.girlId) : 0;
     const girlName = col?.dataset.girlName ?? '';
+    const bookingStatus = booking.dataset.bookingStatus ?? 'confirmed';
+    // Week view stores date per-booking; day view uses the page date prop
+    const bookingDate = booking.dataset.bookingDate ?? date;
 
     const meta = booking.querySelector('.cal-bk-meta');
-    const timeText = meta?.textContent?.match(/(\d{2}:\d{2})/)?.[1] ?? '';
+    // Day view: time in .cal-bk-meta; Week view: time in .cal-wg-mini-t
+    const timeEl = meta ?? booking.querySelector('.cal-wg-mini-t');
+    const timeText = timeEl?.textContent?.match(/(\d{2}:\d{2})/)?.[1] ?? '';
 
     // Position menu, keep within viewport
-    const menuW = 220, menuH = 200;
+    const menuW = 220, menuH = 320;
     const x = Math.min(e.clientX, window.innerWidth - menuW - 10);
     const y = Math.min(e.clientY, window.innerHeight - menuH - 10);
 
-    setMenu({ x, y, bookingId, bookingDate: date, bookingStart: timeText, girlId, girlName });
+    setMenu({ x, y, bookingId, bookingDate, bookingStart: timeText, girlId, girlName, status: bookingStatus });
   }, [date]);
 
   const handleClick = useCallback((e: MouseEvent) => {
@@ -126,17 +143,80 @@ export default function CalendarContextMenu({ date, girls }: Props) {
 
   const handleEdit = () => {
     if (!menu) return;
-    router.push(`/booking/calendar?date=${date}&detail=${menu.bookingId}`);
+    router.push(`/booking/calendar?date=${menu.bookingDate}&detail=${menu.bookingId}`);
     setMenu(null);
   };
 
-  const handleDelete = () => {
+  const handleCompleted = () => {
     if (!menu) return;
     const id = menu.bookingId;
     setMenu(null);
-    if (!confirm('Opravdu smazat tuto rezervaci?')) return;
     startTransition(async () => {
-      await updateBookingStatus(id, 'cancelled_client', 'Smazano z kalendare');
+      await updateBookingStatus(id, 'completed');
+      router.refresh();
+    });
+  };
+
+  const handleNoShow = () => {
+    if (!menu) return;
+    const id = menu.bookingId;
+    const startTime = menu.bookingStart; // "HH:MM"
+    setMenu(null);
+
+    // Compare current Prague time with booking start
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' }));
+    const [sh, sm] = startTime.split(':').map(Number);
+    const bookingStart = new Date(now);
+    bookingStart.setHours(sh, sm, 0, 0);
+
+    const diffMin = Math.floor((now.getTime() - bookingStart.getTime()) / 60000);
+
+    let msg: string;
+    if (diffMin < 0) {
+      msg = `Rezervace jeste nezacala (zacina v ${startTime}). Opravdu oznacit jako neprisel?`;
+    } else if (diffMin < 15) {
+      msg = `Rezervace zacala teprve pred ${diffMin} minutami. Klient muze mit zpozdeni. Opravdu oznacit jako neprisel?`;
+    } else {
+      msg = 'Oznacit jako "Neprisel"? Klient dostane penalizaci.';
+    }
+
+    if (!confirm(msg)) return;
+    startTransition(async () => {
+      await updateBookingStatus(id, 'no_show');
+      router.refresh();
+    });
+  };
+
+  const handleCancelledGirl = () => {
+    if (!menu) return;
+    const id = menu.bookingId;
+    setMenu(null);
+    const reason = prompt('Duvod zruseni divkou:');
+    if (reason === null) return; // user clicked Cancel
+    startTransition(async () => {
+      await updateBookingStatus(id, 'cancelled_girl', reason || 'Zruseno divkou');
+      router.refresh();
+    });
+  };
+
+  const handleCancelledClient = () => {
+    if (!menu) return;
+    const id = menu.bookingId;
+    setMenu(null);
+    const reason = prompt('Duvod zruseni klientem:');
+    if (reason === null) return;
+    startTransition(async () => {
+      await updateBookingStatus(id, 'cancelled_client', reason || 'Zruseno klientem');
+      router.refresh();
+    });
+  };
+
+  const handleRestore = () => {
+    if (!menu) return;
+    const id = menu.bookingId;
+    setMenu(null);
+    startTransition(async () => {
+      await updateBookingStatus(id, 'confirmed');
       router.refresh();
     });
   };
@@ -199,28 +279,97 @@ export default function CalendarContextMenu({ date, girls }: Props) {
   return (
     <>
       {/* Context menu */}
-      {menu && (
+      {menu && (() => {
+        const s = menu.status;
+        const isActive = ['confirmed', 'pending', 'in_progress'].includes(s);
+        const isCancelled = ['cancelled_client', 'cancelled_girl', 'declined'].includes(s);
+        const isNoShow = s === 'no_show';
+        const isCompleted = s === 'completed';
+        const showNav = !isCompleted && !isCancelled;
+
+        return (
         <div className="ctx-menu" style={{ left: menu.x, top: menu.y }}>
-          <div className="ctx-header">{menu.girlName} — {menu.bookingStart}</div>
+          <div className="ctx-header">{menu.girlName} — {menu.bookingStart} · {STATUS_LABELS[s] ?? s}</div>
+
+          {/* Detail — always */}
           <button className="ctx-item" onClick={handleEdit}>
             <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path d="M10 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/><path fillRule="evenodd" d="M.664 10.59a1.651 1.651 0 010-1.186A10.004 10.004 0 0110 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0110 17c-4.257 0-7.893-2.66-9.336-6.41z" clipRule="evenodd"/></svg>
             Detail
           </button>
-          <button className="ctx-item" onClick={() => openModal('move')}>
-            <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13a.75.75 0 00-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 000-1.5h-3.25V5z" clipRule="evenodd"/></svg>
-            Posunout cas
-          </button>
-          <button className="ctx-item" onClick={() => openModal('reassign')}>
-            <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
-            Prehodit na jinou divku
-          </button>
-          <div className="ctx-sep" />
-          <button className="ctx-item ctx-danger" onClick={handleDelete}>
-            <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clipRule="evenodd"/></svg>
-            Smazat
-          </button>
+
+          {/* Move / Reassign — only for active bookings */}
+          {showNav && (
+            <>
+              <button className="ctx-item" onClick={() => openModal('move')}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13a.75.75 0 00-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 000-1.5h-3.25V5z" clipRule="evenodd"/></svg>
+                Posunout cas
+              </button>
+              <button className="ctx-item" onClick={() => openModal('reassign')}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
+                Prehodit na jinou divku
+              </button>
+            </>
+          )}
+
+          {/* Status actions for active bookings (confirmed/pending/in_progress) */}
+          {isActive && (
+            <>
+              <div className="ctx-sep" />
+              <button className="ctx-item ctx-success" onClick={handleCompleted}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd"/></svg>
+                Prisel
+              </button>
+              <button className="ctx-item ctx-warn" onClick={handleNoShow}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd"/></svg>
+                Neprisel
+              </button>
+              <button className="ctx-item ctx-purple" onClick={handleCancelledGirl}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>
+                Zruseno divkou
+              </button>
+              <div className="ctx-sep" />
+              <button className="ctx-item ctx-danger" onClick={handleCancelledClient}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clipRule="evenodd"/></svg>
+                Zrusit klientem
+              </button>
+            </>
+          )}
+
+          {/* no_show: allow correction */}
+          {isNoShow && (
+            <>
+              <div className="ctx-sep" />
+              <button className="ctx-item ctx-success" onClick={handleCompleted}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd"/></svg>
+                Vratit — Prisel
+              </button>
+              <button className="ctx-item ctx-purple" onClick={handleCancelledGirl}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>
+                Vratit — Zruseno divkou
+              </button>
+              <div className="ctx-sep" />
+              <button className="ctx-item ctx-danger" onClick={handleCancelledClient}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clipRule="evenodd"/></svg>
+                Zrusit klientem
+              </button>
+            </>
+          )}
+
+          {/* Cancelled/declined: allow restore */}
+          {isCancelled && (
+            <>
+              <div className="ctx-sep" />
+              <button className="ctx-item ctx-success" onClick={handleRestore}>
+                <svg className="ctx-svg" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M15.312 11.424a5.5 5.5 0 01-9.201 2.466l-.312-.311h2.433a.75.75 0 000-1.5H4.598a.75.75 0 00-.75.75v3.634a.75.75 0 001.5 0v-2.033l.312.311a7 7 0 0011.712-3.138.75.75 0 00-1.449-.39zm-10.624-3.85a5.5 5.5 0 019.201-2.465l.312.31H11.77a.75.75 0 000 1.5h3.634a.75.75 0 00.75-.75V2.535a.75.75 0 00-1.5 0v2.034l-.312-.311A7 7 0 002.63 7.396a.75.75 0 101.45.389z" clipRule="evenodd"/></svg>
+                Obnovit rezervaci
+              </button>
+            </>
+          )}
+
+          {/* completed: no status actions, only detail */}
         </div>
-      )}
+        );
+      })()}
 
       {/* Move / Reassign modal */}
       {modal && modalMode && (
@@ -353,6 +502,12 @@ const CTX_STYLES = `
   transition: background 0.1s;
 }
 .ctx-item:hover { background: rgba(255,255,255,0.08); }
+.ctx-success { color: var(--green, #22c55e); }
+.ctx-success:hover { background: rgba(34,197,94,0.12); }
+.ctx-warn { color: var(--orange, #f59e0b); }
+.ctx-warn:hover { background: rgba(245,158,11,0.12); }
+.ctx-purple { color: var(--pink, #d946ef); }
+.ctx-purple:hover { background: rgba(217,70,239,0.12); }
 .ctx-danger { color: var(--red, #ef4444); }
 .ctx-danger:hover { background: rgba(239,68,68,0.12); }
 .ctx-svg { width: 16px; height: 16px; flex-shrink: 0; }

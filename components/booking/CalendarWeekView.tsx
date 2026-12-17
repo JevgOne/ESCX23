@@ -106,7 +106,7 @@ export default function CalendarWeekView({ girls, bookings, weekDays }: Props) {
                   : girl.name.charAt(0)
                 }
               </div>
-              <div>
+              <div className="cal-wg-girl-info">
                 <span className="cal-wg-girl-nm">{girl.name}</span>
                 {girl.locationName && (
                   <span className="cal-wg-girl-loc">{girl.locationName}</span>
@@ -120,7 +120,7 @@ export default function CalendarWeekView({ girls, bookings, weekDays }: Props) {
               const dayBookings = bookingMap.get(key) ?? [];
 
               return (
-                <div key={`c-${girl.id}-${d.date}`} className="cal-wg-cell">
+                <div key={`c-${girl.id}-${d.date}`} className="cal-wg-cell" data-girl-id={girl.id} data-girl-name={girl.name}>
                   {dayBookings.map((b) => {
                     const statusCls = getStatusColorClass(b.status, b.isDraft);
                     const href = b.isDraft
@@ -131,6 +131,9 @@ export default function CalendarWeekView({ girls, bookings, weekDays }: Props) {
                         key={`${b.isDraft ? 'd' : 'b'}-${b.id}`}
                         href={href}
                         className={`cal-wg-mini ${statusCls}`}
+                        data-booking-id={b.id}
+                        data-booking-status={b.status}
+                        data-booking-date={b.date}
                       >
                         <span className="cal-wg-mini-t">{b.startTime}</span>
                         {' '}
@@ -229,11 +232,11 @@ const WEEK_VIEW_STYLES = `
   width: 24px; height: 24px; border-radius: 50%;
   object-fit: cover; display: block;
 }
-.cal-wg-girl-nm { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cal-wg-girl-info { min-width: 0; overflow: hidden; }
+.cal-wg-girl-nm { font-size: 12px; font-weight: 600; white-space: nowrap; display: block; }
 .cal-wg-girl-loc {
-  display: inline-block; font-size: 9px; font-weight: 600;
-  color: var(--blue); background: rgba(96,165,250,0.12);
-  padding: 1px 5px; border-radius: 3px; margin-top: 1px;
+  display: block; font-size: 9px; font-weight: 500;
+  color: var(--dim); margin-top: 1px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   max-width: 100%;
 }
