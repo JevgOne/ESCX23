@@ -15,6 +15,7 @@ const TRUST_SCORE_BLOCK_THRESHOLD = 40;
 export type TrustScoreEvent =
   | 'completed_visit'    // +10
   | 'no_show'            // -30
+  | 'no_show_reversal'   // +30 (admin corrects no_show → cancelled_girl)
   | 'unconfirmed_cancel' // -30 (cron auto-cancel)
   | 'cancel_no_reason'   // -15
   | 'cancel_with_reason' // -5
@@ -23,6 +24,7 @@ export type TrustScoreEvent =
 const EVENT_POINTS: Record<Exclude<TrustScoreEvent, 'admin_adjust'>, number> = {
   completed_visit: 10,
   no_show: -30,
+  no_show_reversal: 30,
   unconfirmed_cancel: -30,
   cancel_no_reason: -15,
   cancel_with_reason: -5,

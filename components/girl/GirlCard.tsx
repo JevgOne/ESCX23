@@ -16,6 +16,7 @@ const FLAG_MAP: Record<string, string> = {
 
 const CITY: Record<string, string> = { en: 'Prague', de: 'Prag', uk: 'Прага', cs: 'Praha' };
 const ESCORT_LABEL: Record<string, string> = { cs: 'Escort', en: 'Escort', de: 'Escort', uk: 'Ескорт' };
+const ESCORT_LOC_LABEL: Record<string, string> = { cs: 'Hlavní město Praha', en: 'Prague', de: 'Prag', uk: 'Прага' };
 const STAT_LABELS: Record<string, { height: string; breasts: string; weight: string; age: string }> = {
   cs: { height: 'Výška', breasts: 'Prsa', weight: 'Váha', age: 'Věk' },
   en: { height: 'Height', breasts: 'Breasts', weight: 'Weight', age: 'Age' },
@@ -131,7 +132,13 @@ export default async function GirlCard({ girl, priority }: GirlCardProps) {
           </span>
         </div>
 
-        {girl.status === 'working' && girl.shiftFrom && girl.shiftTo && (
+        {girl.isEscortToday && (
+          <span className="girl-photo-time girl-photo-time-escort">
+            <span className="girl-photo-dot" />
+            {ESCORT_LABEL[locale] ?? 'Escort'}
+          </span>
+        )}
+        {!girl.isEscortToday && girl.status === 'working' && girl.shiftFrom && girl.shiftTo && (
           <span className="girl-photo-time">
             <span className="girl-photo-dot" />
             {todayLabel} {girl.shiftFrom} — {girl.shiftTo}
@@ -173,13 +180,13 @@ export default async function GirlCard({ girl, priority }: GirlCardProps) {
         </div>
 
         <div className="girl-loc-row">
-          {girl.girlType === 'escort_only' ? (
+          {girl.girlType === 'escort_only' || girl.isEscortToday ? (
             <>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1" />
                 <polygon points="12 15 17 21 7 21 12 15" />
               </svg>
-              <span>{ESCORT_LABEL[locale] ?? 'Escort'}</span>
+              <span>{girl.isEscortToday ? (ESCORT_LOC_LABEL[locale] ?? 'Prague') : (ESCORT_LABEL[locale] ?? 'Escort')}</span>
             </>
           ) : (
             <>

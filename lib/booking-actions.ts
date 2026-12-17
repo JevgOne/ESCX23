@@ -1,8 +1,11 @@
 'use server';
 
+import crypto from 'crypto';
 import { db } from './db';
 import { requireBooking } from './auth';
-import { safeEncrypt } from './crypto';
+import { safeEncrypt, encrypt, hmacSearch } from './crypto';
+import { getSharedAccessToken } from './gcal';
+import { normalizeNickname } from './gcal-client-match';
 
 const BREAK_MINUTES = 15; // 15-min break between bookings
 
@@ -20,6 +23,110 @@ export interface ClientSearchResult {
   telegramId: string | null;
   lastVisitDate: string | null;
   lastVisitGirl: string | null;
+}
+
+/**
+ * Real-time Google Contacts lookup. Searches People API, creates booking_client if found.
+ * Returns the newly created client or null.
+ */
+async function lookupGoogleContact(query: string): Promise<ClientSearchResult | null> {
+  const shared = await getSharedAccessToken();
+  if (!shared) return null;
+
+  const params = new URLSearchParams({
+    query,
+    readMask: 'names,phoneNumbers',
+    pageSize: '5',
+  });
+
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://people.googleapis.com/v1/people:searchContacts?${params.toString()}`,
+      { headers: { Authorization: `Bearer ${shared.token}` } },
+    );
+  } catch {
+    return null;
+  }
+
+  if (!res.ok) return null;
+
+  const data = await res.json() as {
+    results?: Array<{
+      person?: {
+        names?: Array<{ displayName?: string }>;
+        phoneNumbers?: Array<{ value?: string }>;
+      };
+    }>;
+  };
+
+  const match = data.results?.[0]?.person;
+  if (!match) return null;
+
+  const name = match.names?.[0]?.displayName?.trim();
+  if (!name) return null;
+  const phone = match.phoneNumbers?.[0]?.value?.trim() ?? null;
+
+  // Check if this contact already exists in DB (by normalized name or phone HMAC)
+  const norm = normalizeNickname(name);
+  const existingByName = await db.execute({
+    sql: `SELECT id, client_number FROM booking_clients WHERE nickname_normalized = ? LIMIT 1`,
+    args: [norm],
+  });
+  if (existingByName.rows.length > 0) {
+    // Already exists — just re-search to return full data
+    return null; // Let the caller's DB query find it on retry
+  }
+
+  if (phone) {
+    const hmac = hmacSearch(phone.replace(/[\s\-\(\)]/g, ''));
+    const existingByPhone = await db.execute({
+      sql: `SELECT id FROM booking_clients WHERE phone_hmac = ? LIMIT 1`,
+      args: [hmac],
+    });
+    if (existingByPhone.rows.length > 0) return null;
+  }
+
+  // Create new client from Google Contact
+  const maxRes = await db.execute(
+    "SELECT MAX(CAST(REPLACE(client_number, 'LG-', '') AS INTEGER)) AS max_num FROM booking_clients WHERE client_number LIKE 'LG-%'"
+  );
+  const nextNum = Number(maxRes.rows[0]?.max_num ?? 0) + 1;
+  const clientNumber = `LG-${nextNum}`;
+  const deepLinkToken = crypto.randomBytes(8).toString('hex');
+
+  let phoneEncrypted: string | null = null;
+  let phoneHmac: string | null = null;
+  if (phone) {
+    const cleanPhone = phone.replace(/[\s\-\(\)]/g, '');
+    phoneEncrypted = encrypt(cleanPhone);
+    phoneHmac = hmacSearch(cleanPhone);
+  }
+
+  try {
+    const result = await db.execute({
+      sql: `INSERT INTO booking_clients (
+        client_number, nickname, nickname_normalized, phone_encrypted, phone_hmac,
+        deep_link_token, source, trust_level, trust_score,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'google_contacts', 'new', 100, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+      args: [clientNumber, name, norm, phoneEncrypted, phoneHmac, deepLinkToken],
+    });
+
+    return {
+      id: Number(result.lastInsertRowid),
+      clientNumber,
+      nickname: name,
+      trustLevel: 'new',
+      totalVisits: 0,
+      noShowCount: 0,
+      telegramId: null,
+      lastVisitDate: null,
+      lastVisitGirl: null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function searchClient(query: string): Promise<ClientSearchResult | null> {
@@ -47,7 +154,13 @@ export async function searchClient(query: string): Promise<ClientSearchResult | 
     args: [q, q, `%${q}%`, `%${q}%`, q, q],
   });
 
-  if (result.rows.length === 0) return null;
+  if (result.rows.length === 0) {
+    // Fallback: real-time Google Contacts lookup
+    if (q.length >= 3) {
+      return lookupGoogleContact(q);
+    }
+    return null;
+  }
 
   const r = result.rows[0];
   return {
@@ -84,7 +197,7 @@ export async function searchClients(query: string): Promise<ClientSearchResult[]
     args: [`%${q}%`, `%${q}%`],
   });
 
-  return result.rows.map((r) => ({
+  const clients = result.rows.map((r) => ({
     id: Number(r.id),
     clientNumber: String(r.client_number),
     nickname: String(r.nickname),
@@ -95,6 +208,14 @@ export async function searchClients(query: string): Promise<ClientSearchResult[]
     lastVisitDate: r.last_date ? String(r.last_date) : null,
     lastVisitGirl: r.last_girl ? String(r.last_girl) : null,
   }));
+
+  // Fallback: if no DB results, try Google Contacts
+  if (clients.length === 0 && q.length >= 3) {
+    const googleResult = await lookupGoogleContact(q);
+    if (googleResult) return [googleResult];
+  }
+
+  return clients;
 }
 
 // ---------------------------------------------------------------------------
@@ -624,7 +745,6 @@ export async function createClient(
   await requireBooking();
 
   // Dedup check: case-insensitive + normalized nickname match
-  const { normalizeNickname } = await import('./gcal-client-match');
   const normalized = normalizeNickname(nickname);
 
   const existing = await db.execute({
@@ -779,6 +899,66 @@ export async function updateBookingStatus(
           sql: 'UPDATE booking_clients SET trust_level = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
           args: [newTrust, clientId],
         });
+      }
+    }
+  }
+
+  // cancelled_girl: client showed up but girl cancelled — credit the visit
+  if (newStatus === 'cancelled_girl') {
+    const clientId = Number(booking.client_id);
+
+    // If correcting a no_show → reverse penalty first
+    if (oldStatus === 'no_show') {
+      await db.execute({
+        sql: `UPDATE booking_clients
+              SET no_show_count = MAX(0, no_show_count - 1), updated_at = CURRENT_TIMESTAMP
+              WHERE id = ?`,
+        args: [clientId],
+      });
+      const { updateTrustScore } = await import('./trust-score');
+      await updateTrustScore(clientId, 'no_show_reversal', undefined, bookingId).catch(() => {});
+    }
+
+    // Count visit (client showed up) but NOT revenue (booking didn't happen)
+    await db.execute({
+      sql: 'UPDATE booking_clients SET total_visits = total_visits + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+      args: [clientId],
+    });
+
+    // Trust score: +10 (same as completed visit)
+    const { updateTrustScore } = await import('./trust-score');
+    await updateTrustScore(clientId, 'completed_visit', undefined, bookingId).catch(() => {});
+
+    // Recalculate trust level + loyalty discount
+    const { calculateTrustLevel, checkLoyaltyDiscount } = await import('./booking-loyalty');
+    const clientRes = await db.execute({
+      sql: 'SELECT total_visits, no_show_count, trust_level, telegram_id FROM booking_clients WHERE id = ?',
+      args: [clientId],
+    });
+    if (clientRes.rows.length > 0) {
+      const c = clientRes.rows[0];
+      const visits = Number(c.total_visits);
+      const noShows = Number(c.no_show_count);
+      const currentTrust = String(c.trust_level);
+      const telegramId = c.telegram_id ? String(c.telegram_id) : null;
+
+      const newTrust = calculateTrustLevel(visits, noShows);
+      if (newTrust !== currentTrust) {
+        await db.execute({
+          sql: 'UPDATE booking_clients SET trust_level = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+          args: [newTrust, clientId],
+        });
+      }
+
+      const discount = checkLoyaltyDiscount(visits, newTrust);
+      if (discount.eligible && telegramId) {
+        const { sendMessage } = await import('./telegram');
+        await sendMessage(telegramId, [
+          `🎉 Gratulujeme! Toto byla vase ${discount.visitNumber}. navsteva!`,
+          `💰 Ziskali jste slevu ${discount.amount} Kc na dalsi rezervaci.`,
+          '',
+          'Sleva bude automaticky aplikovana pri dalsi rezervaci.',
+        ].join('\n')).catch(() => {});
       }
     }
   }

@@ -59,6 +59,7 @@ export interface GirlCard {
   hashtags: string[];
   shiftCategory: ShiftCategory | null;
   girlType: string;
+  isEscortToday: boolean;
 }
 
 /** Dívky nabízející konkrétní službu (pro /sluzba/[slug]). */
@@ -107,6 +108,7 @@ export async function getGirlsForService(serviceSlug: string): Promise<GirlCard[
       let rawFrom: string | null = r.shift_from ? String(r.shift_from).substring(0, 5) : null;
       let rawTo: string | null = r.shift_to ? String(r.shift_to).substring(0, 5) : null;
       let status: GirlStatus = 'off';
+      let isEscortToday = false;
 
       if (r.exception_type === 'unavailable') {
         if (!isPaused) return null;
@@ -115,14 +117,20 @@ export async function getGirlsForService(serviceSlug: string): Promise<GirlCard[
         rawFrom = r.ex_from ? String(r.ex_from).substring(0, 5) : rawFrom;
         rawTo = r.ex_to ? String(r.ex_to).substring(0, 5) : rawTo;
       }
+      if (r.exception_type === 'escort') {
+        isEscortToday = true;
+        status = 'working';
+        rawFrom = null;
+        rawTo = null;
+      }
 
-      if (rawFrom && rawTo) {
+      if (!isEscortToday && rawFrom && rawTo) {
         if (isWithinShift(now, rawFrom, rawTo)) status = 'working';
         else if (isBeforeShift(now, rawFrom, rawTo)) status = 'later';
         else status = 'off';
       }
 
-      if (status === 'off' && !isPaused) return null;
+      if (status === 'off' && !isPaused && !isEscortToday) return null;
 
       const isNew = computeIsNew(r.is_new, r.created_at, r.badge_type);
       const scheduleLoc = r.schedule_location ? String(r.schedule_location) : null;
@@ -157,6 +165,7 @@ export async function getGirlsForService(serviceSlug: string): Promise<GirlCard[
         hashtags: parseLangs(r.hashtags),
         shiftCategory: category,
         girlType: String(r.girl_type ?? 'apartment'),
+        isEscortToday,
       };
     })
     .filter((g): g is GirlCard => g !== null)
@@ -231,6 +240,7 @@ export async function getGirlsWithToday(): Promise<GirlCard[]> {
       let rawFrom: string | null = r.shift_from ? String(r.shift_from).substring(0, 5) : null;
       let rawTo: string | null = r.shift_to ? String(r.shift_to).substring(0, 5) : null;
       let status: GirlStatus = 'off';
+      let isEscortToday = false;
 
       // Today exceptions
       if (r.exception_type === 'unavailable') {
@@ -241,8 +251,14 @@ export async function getGirlsWithToday(): Promise<GirlCard[]> {
         rawFrom = r.ex_from ? String(r.ex_from).substring(0, 5) : rawFrom;
         rawTo = r.ex_to ? String(r.ex_to).substring(0, 5) : rawTo;
       }
+      if (r.exception_type === 'escort') {
+        isEscortToday = true;
+        status = 'working';
+        rawFrom = null;
+        rawTo = null;
+      }
 
-      if (rawFrom && rawTo) {
+      if (!isEscortToday && rawFrom && rawTo) {
         if (isWithinShift(now, rawFrom, rawTo)) status = 'working';
         else if (isBeforeShift(now, rawFrom, rawTo)) status = 'later';
         else status = 'off';
@@ -256,8 +272,8 @@ export async function getGirlsWithToday(): Promise<GirlCard[]> {
         tmrwTo = null;
       }
 
-      // Skip girls that have no today shift (unless paused)
-      if (status === 'off' && !isPaused) return null;
+      // Skip girls that have no today shift (unless paused or escort)
+      if (status === 'off' && !isPaused && !isEscortToday) return null;
 
       const isNew = computeIsNew(r.is_new, r.created_at, r.badge_type);
 
@@ -297,6 +313,7 @@ export async function getGirlsWithToday(): Promise<GirlCard[]> {
         hashtags: parseLangs(r.hashtags),
         shiftCategory: category,
         girlType: String(r.girl_type ?? 'apartment'),
+        isEscortToday,
       };
     })
     .filter((g): g is GirlCard => g !== null)
@@ -934,6 +951,49 @@ export async function getGirlsForDay(
     .map((r): GirlCard | null => {
       if (r.exception_type === 'unavailable') return null;
 
+      let isEscortToday = false;
+
+      // Escort override — girl appears as working all day, no specific hours
+      if (r.exception_type === 'escort') {
+        isEscortToday = true;
+        const gt = String(r.girl_type ?? 'apartment');
+        const loc = r.schedule_location ? String(r.schedule_location) : null;
+        const isNew = computeIsNew(r.is_new, r.created_at, r.badge_type);
+        // For escort filter: if filtering by escort, show; if filtering by apartment, skip escort-day girls
+        if (locationFilter && locationFilter !== 'all' && locationFilter !== 'escort') return null;
+        return {
+          id: Number(r.id),
+          slug: String(r.slug),
+          name: String(r.name),
+          age: Number(r.age),
+          height: r.height != null ? Number(r.height) : null,
+          weight: r.weight != null ? Number(r.weight) : null,
+          bust: r.bust != null ? Number(r.bust) : null,
+          location: loc,
+          primaryPhoto: r.primary_photo ? String(r.primary_photo) : null,
+          secondaryPhoto: r.secondary_photo ? String(r.secondary_photo) : null,
+          photoCount: Number(r.photo_count),
+          videoCount: Number(r.video_count),
+          status: (isToday || isTomorrow) ? 'working' : 'off',
+          shiftFrom: null,
+          shiftTo: null,
+          tomorrowFrom: null,
+          tomorrowTo: null,
+          isVip: false,
+          isPaused: false,
+          isNew,
+          badgeType: r.badge_type ? String(r.badge_type) : null,
+          ethnicity: r.ethnicity ? String(r.ethnicity) : null,
+          languages: parseLangs(r.languages),
+          rating: r.rating != null ? Number(r.rating) : 0,
+          reviewsCount: r.reviews_count != null ? Number(r.reviews_count) : 0,
+          hashtags: parseLangs(r.hashtags),
+          shiftCategory: null,
+          girlType: gt,
+          isEscortToday: true,
+        };
+      }
+
       // Raw DB times (may be +24h for cross-midnight)
       let rawFrom: string | null = r.shift_from ? String(r.shift_from).substring(0, 5) : null;
       let rawTo: string | null = r.shift_to ? String(r.shift_to).substring(0, 5) : null;
@@ -1050,6 +1110,7 @@ export async function getGirlsForDay(
         hashtags: parseLangs(r.hashtags),
         shiftCategory: category,
         girlType: gt,
+        isEscortToday: false,
       };
     })
     .filter((g): g is GirlCard => g !== null)
@@ -1755,6 +1816,7 @@ export interface GirlTodaySchedule {
   scheduleLocation: string | null;
   scheduleLocationSlug: string | null;
   scheduleAddress: string | null;
+  isEscortToday: boolean;
 }
 
 export async function getGirlScheduleForToday(girlId: number): Promise<GirlTodaySchedule> {
@@ -1784,9 +1846,14 @@ export async function getGirlScheduleForToday(girlId: number): Promise<GirlToday
   });
 
   const r = result.rows[0];
-  const empty: GirlTodaySchedule = { shiftFrom: null, shiftTo: null, status: 'off', scheduleLocation: null, scheduleLocationSlug: null, scheduleAddress: null };
+  const empty: GirlTodaySchedule = { shiftFrom: null, shiftTo: null, status: 'off', scheduleLocation: null, scheduleLocationSlug: null, scheduleAddress: null, isEscortToday: false };
   if (!r) return empty;
   if (r.exception_type === 'unavailable') return empty;
+
+  // Escort override — girl is "working" all day, no specific hours
+  if (r.exception_type === 'escort') {
+    return { shiftFrom: null, shiftTo: null, status: 'working', scheduleLocation: null, scheduleLocationSlug: null, scheduleAddress: null, isEscortToday: true };
+  }
 
   let rawFrom: string | null = r.shift_from ? String(r.shift_from).substring(0, 5) : null;
   let rawTo: string | null = r.shift_to ? String(r.shift_to).substring(0, 5) : null;
@@ -1812,7 +1879,7 @@ export async function getGirlScheduleForToday(girlId: number): Promise<GirlToday
   const scheduleLocationSlug = scheduleLocation && r.schedule_location_slug ? String(r.schedule_location_slug) : null;
   const scheduleAddress = scheduleLocation && r.schedule_address ? String(r.schedule_address) : null;
 
-  return { shiftFrom: rawFrom ? displayTime(rawFrom) : null, shiftTo: rawTo ? displayTime(rawTo) : null, status, scheduleLocation, scheduleLocationSlug, scheduleAddress };
+  return { shiftFrom: rawFrom ? displayTime(rawFrom) : null, shiftTo: rawTo ? displayTime(rawTo) : null, status, scheduleLocation, scheduleLocationSlug, scheduleAddress, isEscortToday: false };
 }
 
 /** Weekly schedule for a girl (next 7 days) — for profile widget. */
@@ -1824,6 +1891,7 @@ export interface WeekDaySchedule {
   location: string | null;
   isOff: boolean;
   isToday: boolean;
+  isEscort: boolean;
 }
 
 export async function getGirlWeeklySchedule(girlId: number): Promise<WeekDaySchedule[]> {
@@ -1899,7 +1967,12 @@ export async function getGirlWeeklySchedule(girlId: number): Promise<WeekDaySche
     const isToday = date === today;
 
     if (exc?.type === 'unavailable') {
-      days.push({ date, dayOfWeek: dow, from: null, to: null, location: null, isOff: true, isToday });
+      days.push({ date, dayOfWeek: dow, from: null, to: null, location: null, isOff: true, isToday, isEscort: false });
+      continue;
+    }
+
+    if (exc?.type === 'escort') {
+      days.push({ date, dayOfWeek: dow, from: null, to: null, location: null, isOff: false, isToday, isEscort: true });
       continue;
     }
 
@@ -1913,7 +1986,7 @@ export async function getGirlWeeklySchedule(girlId: number): Promise<WeekDaySche
     }
 
     if (!from || !to) {
-      days.push({ date, dayOfWeek: dow, from: null, to: null, location: null, isOff: true, isToday });
+      days.push({ date, dayOfWeek: dow, from: null, to: null, location: null, isOff: true, isToday, isEscort: false });
       continue;
     }
 
@@ -1925,6 +1998,7 @@ export async function getGirlWeeklySchedule(girlId: number): Promise<WeekDaySche
       location: locName,
       isOff: false,
       isToday,
+      isEscort: false,
     });
   }
 
@@ -2256,6 +2330,7 @@ export async function getGirlsForListing(
       (SELECT COUNT(*) FROM girl_videos WHERE girl_id = g.id) AS video_count,
       CASE
         WHEN se.exception_type = 'unavailable' THEN 0
+        WHEN se.exception_type = 'escort' THEN 1
         WHEN (${effStart}) IS NOT NULL
           AND (${adjNow}) >= SUBSTR(${effStart},1,5)
           AND (${adjNow}) <= SUBSTR(${effEnd},1,5)
@@ -2265,6 +2340,7 @@ export async function getGirlsForListing(
       CASE
         WHEN g.status = 'inactive' THEN 5
         WHEN se.exception_type = 'unavailable' THEN 4
+        WHEN se.exception_type = 'escort' THEN 1
         WHEN (${effStart}) IS NOT NULL
           AND (${adjNow}) >= SUBSTR(${effStart},1,5)
           AND (${adjNow}) <= SUBSTR(${effEnd},1,5)
@@ -2335,12 +2411,20 @@ export async function getGirlsForListing(
       const isPaused = String(r.status ?? '') === 'inactive';
       let rawFrom: string | null = r.shift_from ? String(r.shift_from).substring(0, 5) : null;
       let rawTo: string | null = r.shift_to ? String(r.shift_to).substring(0, 5) : null;
+      let isEscortToday = false;
       if (r.exception_type === 'custom_hours') {
         rawFrom = r.ex_from ? String(r.ex_from).substring(0, 5) : rawFrom;
         rawTo = r.ex_to ? String(r.ex_to).substring(0, 5) : rawTo;
       }
+      if (r.exception_type === 'escort') {
+        isEscortToday = true;
+        rawFrom = null;
+        rawTo = null;
+      }
       let status: GirlStatus = 'off';
-      if (rawFrom && rawTo) {
+      if (isEscortToday) {
+        status = 'working';
+      } else if (rawFrom && rawTo) {
         if (isWithinShift(now, rawFrom, rawTo)) status = 'working';
         else if (isBeforeShift(now, rawFrom, rawTo)) status = 'later';
         else {
@@ -2389,6 +2473,7 @@ export async function getGirlsForListing(
         hashtags: parseLangs(r.hashtags),
         shiftCategory: category,
         girlType: String(r.girl_type ?? 'apartment'),
+        isEscortToday,
       };
     });
 
@@ -2446,14 +2531,22 @@ export async function getGirlsForHashtag(slug: string): Promise<GirlCard[]> {
 
       let rawFrom: string | null = r.shift_from ? String(r.shift_from).substring(0, 5) : null;
       let rawTo: string | null = r.shift_to ? String(r.shift_to).substring(0, 5) : null;
+      let isEscortToday = false;
 
       if (r.exception_type === 'custom_hours') {
         rawFrom = r.ex_from ? String(r.ex_from).substring(0, 5) : rawFrom;
         rawTo = r.ex_to ? String(r.ex_to).substring(0, 5) : rawTo;
       }
+      if (r.exception_type === 'escort') {
+        isEscortToday = true;
+        rawFrom = null;
+        rawTo = null;
+      }
 
       let status: GirlStatus = 'off';
-      if (rawFrom && rawTo) {
+      if (isEscortToday) {
+        status = 'working';
+      } else if (rawFrom && rawTo) {
         const now = formatPragueTime();
         if (isWithinShift(now, rawFrom, rawTo)) status = 'working';
         else if (isBeforeShift(now, rawFrom, rawTo)) status = 'later';
@@ -2492,6 +2585,7 @@ export async function getGirlsForHashtag(slug: string): Promise<GirlCard[]> {
         hashtags: tags,
         shiftCategory: category,
         girlType: String(r.girl_type ?? 'apartment'),
+        isEscortToday,
       };
     })
     .filter((g): g is GirlCard => g !== null);
@@ -2693,6 +2787,7 @@ export async function getActiveGirlCards(excludeSlug?: string, limit = 4): Promi
       hashtags: parseLangs(r.hashtags),
       shiftCategory: null,
       girlType: String(r.girl_type ?? 'apartment'),
+      isEscortToday: false,
     }));
 }
 

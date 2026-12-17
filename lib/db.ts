@@ -1597,6 +1597,38 @@ async function runMigrations(client: Client) {
     await client.execute('CREATE INDEX IF NOT EXISTS idx_bc_trust_score ON booking_clients(trust_score)');
   } catch { /* OK */ }
 
+  // Migrate schedule_exceptions CHECK constraint to include 'escort' type
+  try {
+    const escortDone = await client.execute({
+      sql: `SELECT 1 FROM _migrations WHERE name = 'schedule_exceptions_escort' LIMIT 1`,
+      args: [],
+    });
+    if (!escortDone.rows.length) {
+      try {
+        await client.execute(`ALTER TABLE schedule_exceptions RENAME TO schedule_exceptions_old`);
+        await client.execute(`
+          CREATE TABLE schedule_exceptions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            girl_id INTEGER NOT NULL,
+            date TEXT NOT NULL,
+            exception_type TEXT NOT NULL CHECK(exception_type IN ('unavailable', 'custom_hours', 'escort')),
+            start_time TEXT,
+            end_time TEXT,
+            reason TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (girl_id) REFERENCES girls(id) ON DELETE CASCADE
+          )
+        `);
+        await client.execute(`INSERT INTO schedule_exceptions SELECT * FROM schedule_exceptions_old`);
+        await client.execute(`DROP TABLE schedule_exceptions_old`);
+      } catch { /* table may already have been migrated */ }
+      await client.execute({
+        sql: `INSERT INTO _migrations (name) VALUES (?)`,
+        args: ['schedule_exceptions_escort'],
+      });
+    }
+  } catch { /* OK */ }
+
   // One-time encryption migration: encrypt existing plaintext PII
   await migrateEncryption(client);
 }

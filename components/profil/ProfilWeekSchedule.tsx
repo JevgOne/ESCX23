@@ -29,7 +29,7 @@ const DAY_NAMES: Record<string, string[]> = {
 
 export default function ProfilWeekSchedule({ days, locale }: ProfilWeekScheduleProps) {
   if (days.length === 0) return null;
-  const allOff = days.every(d => d.isOff);
+  const allOff = days.every(d => d.isOff && !d.isEscort);
   if (allOff) return null;
 
   const dayNames = DAY_NAMES[locale] ?? DAY_NAMES.en;
@@ -42,10 +42,12 @@ export default function ProfilWeekSchedule({ days, locale }: ProfilWeekScheduleP
       </div>
       <div className="ws7">
         {days.map((d) => (
-          <div key={d.date} className={`ws7-d${d.isToday ? ' ws7-now' : ''}${d.isOff ? ' ws7-off' : ''}`}>
+          <div key={d.date} className={`ws7-d${d.isToday ? ' ws7-now' : ''}${d.isOff && !d.isEscort ? ' ws7-off' : ''}${d.isEscort ? ' ws7-escort' : ''}`}>
             <span className="ws7-label">{dayNames[d.dayOfWeek]}</span>
-            {!d.isOff && <span className="ws7-dot" />}
-            {!d.isOff ? (
+            {(!d.isOff || d.isEscort) && <span className="ws7-dot" style={d.isEscort ? { background: '#a855f7', boxShadow: '0 0 6px rgba(168,85,247,0.5)' } : undefined} />}
+            {d.isEscort ? (
+              <span className="ws7-t" style={{ color: '#c084fc', fontSize: '10px' }}>Escort</span>
+            ) : !d.isOff ? (
               <span className="ws7-t">{d.from}–{d.to}</span>
             ) : (
               <span className="ws7-t ws7-t-off">—</span>

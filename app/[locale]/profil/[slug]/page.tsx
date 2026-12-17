@@ -180,7 +180,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
     getActivePricingPlans().catch(() => []),
     getAllServices().catch(() => []),
     girlRaw ? getGirlServices(Number(girlRaw.id)).catch(() => [] as number[]) : Promise.resolve([] as number[]),
-    girlRaw ? getGirlScheduleForToday(Number(girlRaw.id)).catch(() => ({ shiftFrom: null, shiftTo: null, status: 'off' as const, scheduleLocation: null, scheduleLocationSlug: null, scheduleAddress: null })) : Promise.resolve({ shiftFrom: null, shiftTo: null, status: 'off' as const, scheduleLocation: null, scheduleLocationSlug: null, scheduleAddress: null }),
+    girlRaw ? getGirlScheduleForToday(Number(girlRaw.id)).catch(() => ({ shiftFrom: null, shiftTo: null, status: 'off' as const, scheduleLocation: null, scheduleLocationSlug: null, scheduleAddress: null, isEscortToday: false })) : Promise.resolve({ shiftFrom: null, shiftTo: null, status: 'off' as const, scheduleLocation: null, scheduleLocationSlug: null, scheduleAddress: null, isEscortToday: false }),
     girlRaw ? getGirlVideos(Number(girlRaw.id)).catch(() => []) : Promise.resolve([]),
     girlRaw ? getGirlWeeklySchedule(Number(girlRaw.id)).catch(() => []) : Promise.resolve([]),
   ]);
@@ -421,6 +421,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
               videos={videos.filter((v) => v.vimeo_id).map((v) => ({ id: v.id, vimeo_id: v.vimeo_id, url: v.url }))}
               girlType={String((girl as unknown as Record<string, unknown>).girl_type ?? 'apartment')}
               weekSchedule={weekSchedule}
+              isEscortToday={todaySchedule.isEscortToday}
             />
             <ProfilDetails
               girl={girlTyped}
@@ -492,6 +493,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
         scheduleLocation={todaySchedule.scheduleLocation}
         girlType={String((girl as unknown as Record<string, unknown>).girl_type ?? 'apartment')}
         minPrice={minPrice}
+        isEscortToday={todaySchedule.isEscortToday}
       />
     </main>
   );

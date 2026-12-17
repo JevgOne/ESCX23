@@ -118,6 +118,9 @@ const ESCORT_BADGE: Record<string, string> = {
 const ESCORT_LOC: Record<string, string> = {
   cs: 'Jezdím k vám — Praha a okolí', en: 'I come to you — Prague & surroundings', de: 'Ich komme zu Ihnen — Prag & Umgebung', uk: 'Я приїду до вас — Прага та околиці',
 };
+const ESCORT_DAY_LOC: Record<string, string> = {
+  cs: 'Hlavní město Praha', en: 'Prague', de: 'Prag', uk: 'Прага',
+};
 
 interface ProfilHeroProps {
   girl: Girl;
@@ -147,6 +150,7 @@ interface ProfilHeroProps {
   subtitle?: string | null;
   girlType?: string;
   weekSchedule?: WeekDaySchedule[];
+  isEscortToday?: boolean;
 }
 
 const NEW_LABEL: Record<string, string> = { cs: 'NOVÁ', en: 'NEW', de: 'NEU', uk: 'НОВА' };
@@ -177,7 +181,7 @@ const WS_DAYS: Record<string, string[]> = {
   uk: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
 };
 
-export default function ProfilHero({ girl, photos, verifiedLabel, locale = 'cs', shiftFrom, shiftTo, shiftStatus = 'off', topServices = [], bio = '', personalMessage, voiceUrl, scheduleLocation, scheduleLocationSlug, scheduleAddress, stylH, stylSub, stylNote, styleWardrobe, isNew, isVip, badgeType, videos = [], activeMedia = 'photo', slug = '', subtitle, girlType = 'apartment', weekSchedule = [] }: ProfilHeroProps) {
+export default function ProfilHero({ girl, photos, verifiedLabel, locale = 'cs', shiftFrom, shiftTo, shiftStatus = 'off', topServices = [], bio = '', personalMessage, voiceUrl, scheduleLocation, scheduleLocationSlug, scheduleAddress, stylH, stylSub, stylNote, styleWardrobe, isNew, isVip, badgeType, videos = [], activeMedia = 'photo', slug = '', subtitle, girlType = 'apartment', weekSchedule = [], isEscortToday = false }: ProfilHeroProps) {
   const primaryPhoto = photos.find((p) => p.is_primary) ?? photos[0];
   const allPhotos = photos.slice(0, 8);
   const name = String(girl.name ?? '');
@@ -190,18 +194,24 @@ export default function ProfilHero({ girl, photos, verifiedLabel, locale = 'cs',
   const isEscort = girlType === 'escort_only';
   const locText = translateLocation(scheduleLocation ?? null, locale);
   // Escort girls show "I come to you" instead of an apartment address.
+  // Escort-day override shows "Hlavní město Praha" instead of apartment.
   // Not working today → fall back to the city. The district shown is always
   // today's; the rest of the week lives on /rozvrh.
-  const locLabel = isEscort
-    ? (ESCORT_LOC[locale] ?? ESCORT_LOC.en)
-    : (scheduleAddress ?? locText ?? city);
+  const locLabel = isEscortToday
+    ? (ESCORT_DAY_LOC[locale] ?? ESCORT_DAY_LOC.cs)
+    : isEscort
+      ? (ESCORT_LOC[locale] ?? ESCORT_LOC.en)
+      : (scheduleAddress ?? locText ?? city);
   const todayLbl = TODAY_LBL[locale] ?? TODAY_LBL.en;
   const laterLbl = LATER_LBL[locale] ?? LATER_LBL.en;
-  const statusText = shiftStatus === 'working' && shiftFrom && shiftTo
-    ? `${todayLbl} ${shiftFrom}–${shiftTo}`
-    : shiftStatus === 'later' && shiftFrom
-      ? `${laterLbl} ${shiftFrom}`
-      : null;
+  const ESCORT_BADGE_LABEL: Record<string, string> = { cs: 'Escort', en: 'Escort', de: 'Escort', uk: 'Ескорт' };
+  const statusText = isEscortToday
+    ? `${todayLbl} ${ESCORT_BADGE_LABEL[locale] ?? 'Escort'}`
+    : shiftStatus === 'working' && shiftFrom && shiftTo
+      ? `${todayLbl} ${shiftFrom}–${shiftTo}`
+      : shiftStatus === 'later' && shiftFrom
+        ? `${laterLbl} ${shiftFrom}`
+        : null;
   const rating = girl.rating != null ? Number(girl.rating) : 0;
   const reviewsCount = girl.reviews_count != null ? Number(girl.reviews_count) : 0;
   const reviewsLbl = REVIEWS_LBL[locale] ?? REVIEWS_LBL.en;

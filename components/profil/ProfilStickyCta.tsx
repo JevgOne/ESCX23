@@ -19,6 +19,7 @@ interface ProfilStickyCtaProps {
   scheduleLocation?: string | null;
   girlType?: string;
   minPrice?: number | null;
+  isEscortToday?: boolean;
 }
 
 const STICKY_LABELS: Record<string, { today: string; later: string; off: string }> = {
@@ -28,11 +29,15 @@ const STICKY_LABELS: Record<string, { today: string; later: string; off: string 
   uk: { today: 'Сьогодні', later: 'Пізніше', off: 'Сьогодні не працює' },
 };
 
-export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shiftStatus = 'off', locale = 'cs', scheduleLocation, girlType = 'apartment', minPrice }: ProfilStickyCtaProps) {
+const ESCORT_LOC_STICKY: Record<string, string> = { cs: 'Hlavní město Praha', en: 'Prague', de: 'Prag', uk: 'Прага' };
+
+export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shiftStatus = 'off', locale = 'cs', scheduleLocation, girlType = 'apartment', minPrice, isEscortToday = false }: ProfilStickyCtaProps) {
   const name = String(girl.name ?? '');
   const age = String(girl.age ?? '');
   const phone = girl.phone ? String(girl.phone) : null;
-  const district = girlType === 'escort_only' ? 'Escort' : scheduleLocation;
+  const district = isEscortToday
+    ? (ESCORT_LOC_STICKY[locale] ?? 'Praha')
+    : girlType === 'escort_only' ? 'Escort' : scheduleLocation;
 
   const waPhone = phone ? phone.replace(/\s+/g, '').replace(/^\+/, '') : null;
   const WA_GREETING: Record<string, (n: string) => string> = {
@@ -53,15 +58,16 @@ export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shif
     <div className="profile-sticky-bar-desktop">
       <div className="container profile-sticky-inner">
         <div className="profile-sticky-info">
-          {shiftStatus !== 'off' && <span className={`sticky-dot${shiftStatus === 'later' ? ' sticky-dot-later' : ''}`} />}
+          {(shiftStatus !== 'off' || isEscortToday) && <span className={`sticky-dot${shiftStatus === 'later' ? ' sticky-dot-later' : ''}`} />}
           <strong>{name}</strong>
           <span>·</span>
           <span>{age}</span>
           <span>·</span>
           {district && <><span>{district}</span>{shiftStatus !== 'off' && <span>·</span>}</>}
-          {shiftStatus !== 'off' && (
+          {(shiftStatus !== 'off' || isEscortToday) && (
             <span>{(() => {
               const L = STICKY_LABELS[locale] ?? STICKY_LABELS.en;
+              if (isEscortToday) return `${L.today} Escort`;
               if (shiftStatus === 'working' && shiftFrom && shiftTo) return `${L.today} ${shiftFrom}–${shiftTo}`;
               if (shiftStatus === 'later' && shiftFrom) return `${L.later} ${shiftFrom}`;
               return '';

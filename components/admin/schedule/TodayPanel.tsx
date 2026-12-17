@@ -1,4 +1,4 @@
-import { setTodayOff } from '@/app/[locale]/(admin)/admin/divky/[id]/dostupnost/actions';
+import { setTodayOff, setEscortDay, removeEscortDay } from '@/app/[locale]/(admin)/admin/divky/[id]/dostupnost/actions';
 import { pragueDateISO, pragueDayOfWeek } from '@/lib/utils';
 import { db } from '@/lib/db';
 
@@ -54,6 +54,10 @@ export default async function TodayPanel({ girlId, locale }: Props) {
     if (ex.exception_type === 'unavailable') {
       statusText = 'Volno (override)';
       statusClass = 'today-status-off';
+    } else if (ex.exception_type === 'escort') {
+      statusText = 'Escort (online)';
+      statusClass = 'today-status-escort';
+      timeRange = null;
     } else if (ex.exception_type === 'custom_hours') {
       statusText = 'Online (override)';
       statusClass = 'today-status-online';
@@ -94,6 +98,24 @@ export default async function TodayPanel({ girlId, locale }: Props) {
         >
           Změnit dnes →
         </a>
+
+        {ex?.exception_type === 'escort' ? (
+          <form action={removeEscortDay}>
+            <input type="hidden" name="girl_id" value={girlId} />
+            <input type="hidden" name="date" value={today} />
+            <button type="submit" className="today-btn today-btn-danger">
+              Zrušit escort
+            </button>
+          </form>
+        ) : (
+          <form action={setEscortDay}>
+            <input type="hidden" name="girl_id" value={girlId} />
+            <input type="hidden" name="date" value={today} />
+            <button type="submit" className="today-btn today-btn-escort">
+              Escort dnes
+            </button>
+          </form>
+        )}
 
         <form action={setTodayOff}>
           <input type="hidden" name="girl_id" value={girlId} />
