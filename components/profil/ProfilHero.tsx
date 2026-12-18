@@ -5,8 +5,6 @@ import { Link } from '@/i18n/navigation';
 import PhotoLightbox from './PhotoLightbox';
 import VoicePlayer from './VoicePlayer';
 import { parseList } from '@/lib/parse-list';
-import ProfilWeekSchedule from './ProfilWeekSchedule';
-import type { WeekDaySchedule } from '@/lib/queries';
 
 interface Photo {
   url: unknown;
@@ -150,7 +148,6 @@ interface ProfilHeroProps {
   slug?: string;
   subtitle?: string | null;
   girlType?: string;
-  weekSchedule?: WeekDaySchedule[];
   isEscortToday?: boolean;
 }
 
@@ -182,7 +179,7 @@ const WS_DAYS: Record<string, string[]> = {
   uk: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
 };
 
-export default function ProfilHero({ girl, photos, verifiedLabel, locale = 'cs', shiftFrom, shiftTo, shiftStatus = 'off', topServices = [], bio = '', personalMessage, voiceUrl, scheduleLocation, scheduleLocationSlug, scheduleAddress, stylH, stylSub, stylNote, styleWardrobe, isNew, isVip, badgeType, videos = [], activeMedia = 'photo', slug = '', subtitle, girlType = 'apartment', weekSchedule = [], isEscortToday = false }: ProfilHeroProps) {
+export default function ProfilHero({ girl, photos, verifiedLabel, locale = 'cs', shiftFrom, shiftTo, shiftStatus = 'off', topServices = [], bio = '', personalMessage, voiceUrl, scheduleLocation, scheduleLocationSlug, scheduleAddress, stylH, stylSub, stylNote, styleWardrobe, isNew, isVip, badgeType, videos = [], activeMedia = 'photo', slug = '', subtitle, girlType = 'apartment', isEscortToday = false }: ProfilHeroProps) {
   const primaryPhoto = photos.find((p) => p.is_primary) ?? photos[0];
   const allPhotos = photos.slice(0, 8);
   const name = String(girl.name ?? '');
@@ -354,6 +351,7 @@ export default function ProfilHero({ girl, photos, verifiedLabel, locale = 'cs',
         </div>
       )}
 
+
       {(bust || eyesText || hairText || tattooText || piercingText || languages.length > 0) && (
         <div className="profile-stat-details ig-stat-details">
           {bust && (
@@ -512,10 +510,6 @@ export default function ProfilHero({ girl, photos, verifiedLabel, locale = 'cs',
           </div>
         );
       })()}
-
-      {weekSchedule.length > 0 && (
-        <ProfilWeekSchedule days={weekSchedule} locale={locale} />
-      )}
 
       <div className="profile-ig-cta">
         {phone && (
