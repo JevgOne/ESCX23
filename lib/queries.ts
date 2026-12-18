@@ -2234,10 +2234,10 @@ export async function getGirlsForListing(
   }
 
   if (f.type === 'escort_only') {
-    whereClauses.push(`(g.girl_type = 'escort_only' OR l.name = 'escort')`);
+    whereClauses.push(`(g.girl_type = 'escort_only' OR l.is_escort = 1)`);
   } else if (f.type === 'apartment') {
     whereClauses.push(`(g.girl_type = 'apartment' OR g.girl_type IS NULL)`);
-    whereClauses.push(`(l.name IS NULL OR l.name != 'escort')`);
+    whereClauses.push(`(l.is_escort IS NULL OR l.is_escort != 1)`);
   }
 
   const whereSQL = whereClauses.join(' AND ');
