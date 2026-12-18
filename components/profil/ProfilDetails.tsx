@@ -530,9 +530,9 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} girlName={name} phone={phone} />
       )}
 
-      {/* Týdenní rozvrh — pod ceníkem */}
+      {/* Týdenní rozvrh — pod ceníkem (desktop only, mobile uses ProfilWeekSchedule in ProfilHero) */}
       {wsUpcoming.length > 0 && (
-        <div className="ws-week" style={{
+        <div className="ws-week profile-desktop-only" style={{
           padding: '14px 18px',
           background: 'rgba(255,255,255,0.02)',
           border: '1px solid var(--color-line)',

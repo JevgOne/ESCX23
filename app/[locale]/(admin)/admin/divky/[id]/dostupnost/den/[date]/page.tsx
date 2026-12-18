@@ -2,7 +2,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { getGirlById } from '@/lib/queries';
 import { db } from '@/lib/db';
-import { setTodayOff, setEscortDay, removeEscortDay } from '@/app/[locale]/(admin)/admin/divky/[id]/dostupnost/actions';
+import { setTodayOff } from '@/app/[locale]/(admin)/admin/divky/[id]/dostupnost/actions';
 import AdminTopbar from '@/components/admin/AdminTopbar';
 
 export const dynamic = 'force-dynamic';
@@ -50,28 +50,10 @@ export default async function AdminDenEditPage({
         <div style={{ background: 'var(--color-bg-card)', border: '1px solid var(--color-line-mid)', borderRadius: '16px', padding: '24px', maxWidth: '480px' }}>
           <h2 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>Override pro {dateLabel}</h2>
           <p style={{ fontSize: '14px', color: 'var(--color-text-muted)', marginBottom: '20px' }}>
-            Aktuální stav: <strong>{currentException === 'escort' ? 'Escort' : currentException === 'unavailable' ? 'Volno' : currentException === 'custom_hours' ? 'Vlastní hodiny' : 'Výchozí rozvrh'}</strong>
+            Aktuální stav: <strong>{currentException === 'unavailable' ? 'Volno' : currentException === 'custom_hours' ? 'Vlastní hodiny' : 'Výchozí rozvrh'}</strong>
           </p>
 
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            {currentException === 'escort' ? (
-              <form action={removeEscortDay}>
-                <input type="hidden" name="girl_id" value={girlId} />
-                <input type="hidden" name="date" value={date} />
-                <button type="submit" className="today-btn today-btn-danger">
-                  Zrušit escort
-                </button>
-              </form>
-            ) : (
-              <form action={setEscortDay}>
-                <input type="hidden" name="girl_id" value={girlId} />
-                <input type="hidden" name="date" value={date} />
-                <button type="submit" className="today-btn today-btn-escort">
-                  Nastavit Escort
-                </button>
-              </form>
-            )}
-
             <form action={setTodayOff}>
               <input type="hidden" name="girl_id" value={girlId} />
               <input type="hidden" name="date" value={date} />

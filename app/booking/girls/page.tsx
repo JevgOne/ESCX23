@@ -120,4 +120,18 @@ const STYLES = `
 @media (max-width: 768px) {
   .gp-stats { display: none; }
 }
+@media (max-width: 600px) {
+  .gp-row { padding: 10px 14px; gap: 10px; }
+  .gp-topbar { margin: -24px -24px 0; padding: 10px 14px; }
+  .gp-topbar-title { font-size: 16px; }
+  .gp-avatar { width: 36px; height: 36px; font-size: 12px; }
+  .gp-name { font-size: 13px; }
+  .gp-meta { font-size: 11px; }
+  .gp-badge { font-size: 9px; padding: 2px 6px; }
+}
+@media (max-width: 400px) {
+  .gp-row { flex-wrap: wrap; padding: 10px 12px; }
+  .gp-main { flex: 1; min-width: calc(100% - 48px - 10px); }
+  .gp-badge { margin-left: auto; }
+}
 `;

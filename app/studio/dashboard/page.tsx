@@ -52,9 +52,6 @@ function classifyBooking(
 ): BookingState {
   if (status === 'completed') return 'done';
   if (status === 'in_progress') return 'in_progress';
-  const currentMin = now.getHours() * 60 + now.getMinutes();
-  const [eh, em] = endTime.split(':').map(Number);
-  if (currentMin >= eh * 60 + em && status === 'confirmed') return 'done';
   if (isNext) return 'next';
   return 'later';
 }
@@ -146,6 +143,30 @@ const STYLES = `
   .empty-icon { font-size: 32px; margin-bottom: 8px; }
   .empty-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
   .empty-sub { font-size: 12px; color: var(--dim); }
+
+  .day-nav {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 20px; border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+  }
+  .day-nav-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--bg-elev); border: 1px solid var(--line);
+    color: var(--text); font-size: 16px; cursor: pointer;
+    text-decoration: none; font-family: inherit;
+  }
+  .day-nav-btn:hover { border-color: var(--coral); color: var(--coral); }
+  .day-nav-disabled { opacity: 0.25; cursor: default; pointer-events: none; }
+  .day-nav-disabled:hover { border-color: var(--line); color: var(--text); }
+  .day-nav-today {
+    padding: 6px 14px; border-radius: 8px;
+    background: var(--coral); color: #fff; border: none;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    text-decoration: none; font-family: inherit;
+  }
+  .day-nav-label { font-size: 14px; font-weight: 700; min-width: 140px; text-align: center; }
+  .day-nav-today-hidden { visibility: hidden; }
 `;
 
 function trustBadgeClass(level: string): string {
@@ -167,7 +188,40 @@ function trustLabel(level: string): string {
 }
 
 interface Props {
-  searchParams: Promise<{ detail?: string }>;
+  searchParams: Promise<{ detail?: string; day?: string }>;
+}
+
+function formatDateParam(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function addDays(dateStr: string, days: number): string {
+  const d = new Date(dateStr + 'T12:00:00');
+  d.setDate(d.getDate() + days);
+  return formatDateParam(d);
+}
+
+function parseDateParam(dateStr: string | undefined, today: string, maxDay: string): string {
+  if (!dateStr) return today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return today;
+  if (dateStr < today) return today;
+  if (dateStr > maxDay) return maxDay;
+  return dateStr;
+}
+
+function daysBetween(a: string, b: string): number {
+  const da = new Date(a + 'T12:00:00');
+  const db = new Date(b + 'T12:00:00');
+  return Math.round((db.getTime() - da.getTime()) / 86400000);
+}
+
+function formatNavLabel(dayStr: string, todayStr: string): string {
+  const diff = daysBetween(todayStr, dayStr);
+  const d = new Date(dayStr + 'T12:00:00');
+  const dateLabel = `${d.getDate()}. ${d.getMonth() + 1}.`;
+  if (diff === 0) return `Dnes, ${dateLabel}`;
+  if (diff === 1) return `Zitra, ${dateLabel}`;
+  return `${CZECH_DAYS[d.getDay()]} ${dateLabel}`;
 }
 
 export default async function StudioDashboardPage({ searchParams }: Props) {
@@ -182,12 +236,20 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
   }
 
   const now = getPragueDate();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const todayStr = formatDateParam(now);
+  const maxDayStr = addDays(todayStr, 7);
+  const dayStr = parseDateParam(sp.day, todayStr, maxDayStr);
+  const isToday = dayStr === todayStr;
+  const isMaxDay = dayStr === maxDayStr;
+  const viewDate = new Date(dayStr + 'T12:00:00');
+
+  const prevDay = addDays(dayStr, -1);
+  const nextDay = addDays(dayStr, 1);
 
   const [bookings, shift, points, girlName, girlTypeRes] = await Promise.all([
-    getGirlDayBookings(user.girl_id, todayStr),
-    getGirlShift(user.girl_id, todayStr),
-    getGirlDayPoints(user.girl_id, todayStr),
+    getGirlDayBookings(user.girl_id, dayStr),
+    getGirlShift(user.girl_id, dayStr),
+    getGirlDayPoints(user.girl_id, dayStr),
     getGirlName(user.girl_id),
     db.execute({ sql: 'SELECT girl_type FROM girls WHERE id = ? LIMIT 1', args: [user.girl_id] }),
   ]);
@@ -221,7 +283,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
       <>
         <style dangerouslySetInnerHTML={{ __html: STYLES }} />
         <div className="next-detail">
-          <a href="/studio/dashboard" className="nd-back">&larr; Zpet na prehled</a>
+          <a href={`/studio/dashboard${isToday ? '' : `?day=${dayStr}`}`} className="nd-back">&larr; Zpet na prehled</a>
           <div className="nd-label">
             {detailBooking.state === 'in_progress' ? 'Probihajici rezervace' : 'Detail rezervace'}
           </div>
@@ -268,7 +330,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
           {/* Girl's private note for this client */}
           <GirlNoteEditor clientId={detailBooking.clientId} initialNote={myClientNote} />
 
-          {(detailBooking.state === 'next' || detailBooking.state === 'in_progress') && (
+          {(detailBooking.state === 'next' || detailBooking.state === 'in_progress' || detailBooking.state === 'later') && (
             <StudioBookingActions
               bookingId={detailBooking.id}
               status={detailBooking.status}
@@ -284,10 +346,30 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
     <>
       <style dangerouslySetInnerHTML={{ __html: STYLES }} />
 
+      {/* Day navigation */}
+      <div className="day-nav">
+        {isToday ? (
+          <span className="day-nav-btn day-nav-disabled">&lsaquo;</span>
+        ) : (
+          <a href={prevDay === todayStr ? '/studio/dashboard' : `/studio/dashboard?day=${prevDay}`} className="day-nav-btn">&lsaquo;</a>
+        )}
+        <div className="day-nav-label">{formatNavLabel(dayStr, todayStr)}</div>
+        {isMaxDay ? (
+          <span className="day-nav-btn day-nav-disabled">&rsaquo;</span>
+        ) : (
+          <a href={`/studio/dashboard?day=${nextDay}`} className="day-nav-btn">&rsaquo;</a>
+        )}
+        {isToday ? (
+          <span className="day-nav-today day-nav-today-hidden">Dnes</span>
+        ) : (
+          <a href="/studio/dashboard" className="day-nav-today">Dnes</a>
+        )}
+      </div>
+
       {/* Shift banner */}
       {shift ? (
         <div className="shift-banner">
-          <div className="shift-date">{formatCzechDate(now)}</div>
+          <div className="shift-date">{formatCzechDate(viewDate)}</div>
           <div className="shift-info">
             <span className="shift-tag shift-tag-time">{shift.startTime} - {shift.endTime}</span>
             <span className="shift-tag shift-tag-loc">{isEscort ? 'Escort' : (shift.locationName ?? '')}</span>
@@ -296,9 +378,9 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
       ) : (
         <div className="shift-off">
           <div className="shift-date" style={{ fontSize: 18, fontWeight: 800, marginBottom: 4 }}>
-            {formatCzechDate(now)}
+            {formatCzechDate(viewDate)}
           </div>
-          <div className="shift-off-text">Dnes nemas smenu</div>
+          <div className="shift-off-text">{isToday ? 'Dnes nemas smenu' : 'Zadna smena'}</div>
         </div>
       )}
 
@@ -311,11 +393,11 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
         <div className="points-goal">/ {POINTS_DAILY_TARGET.toLocaleString('cs-CZ')}</div>
       </div>
 
-      {/* Active booking highlight */}
-      {activeBooking && (
+      {/* Active booking highlight (today only) */}
+      {isToday && activeBooking && (
         <>
           <div className="section-label">Probiha</div>
-          <a href={`/studio/dashboard?detail=${activeBooking.id}`} className="booking-item st-in-progress">
+          <a href={`/studio/dashboard?detail=${activeBooking.id}${isToday ? '' : `&day=${dayStr}`}`} className="booking-item st-in-progress">
             <div className="bi-time">
               <div className="bi-time-h">{activeBooking.startTime}</div>
               <div className="bi-time-dur">{activeBooking.durationMinutes} min</div>
@@ -336,14 +418,14 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
 
       {/* Booking list */}
       <div className="section-label">
-        Dnesni rezervace ({bookings.length})
+        {isToday ? `Dnesni rezervace (${bookings.length})` : `Rezervace (${bookings.length})`}
       </div>
 
       {classified.length === 0 && (
         <div className="empty-state">
           <div className="empty-icon">&#128198;</div>
           <div className="empty-title">Zadne rezervace</div>
-          <div className="empty-sub">Na dnes nemas zadne bookings.</div>
+          <div className="empty-sub">{isToday ? 'Na dnes nemas zadne bookings.' : 'Na tento den nemas zadne bookings.'}</div>
         </div>
       )}
 
@@ -357,7 +439,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
         return (
           <a
             key={b.id}
-            href={`/studio/dashboard?detail=${b.id}`}
+            href={`/studio/dashboard?detail=${b.id}${isToday ? '' : `&day=${dayStr}`}`}
             className={`booking-item ${stateClass}`}
           >
             <div className="bi-time">
@@ -380,7 +462,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
               {b.girlNotes && (
                 <div className="bi-note">{b.girlNotes}</div>
               )}
-              {b.state === 'next' && minutesUntil > 0 && (
+              {isToday && b.state === 'next' && minutesUntil > 0 && (
                 <div className="bi-countdown">{formatCountdown(minutesUntil)}</div>
               )}
             </div>

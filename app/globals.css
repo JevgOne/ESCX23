@@ -4775,6 +4775,61 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
   .ws-week .ws-row { padding: 6px 8px !important; gap: 8px !important; }
 }
 
+/* Week schedule compact strip (ProfilWeekSchedule) */
+.ws7 {
+  display: flex;
+  gap: 2px;
+}
+.ws7-d {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 2px 6px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid transparent;
+  min-width: 0;
+}
+.ws7-d.ws7-now {
+  background: rgba(242,125,141,0.08);
+  border-color: rgba(242,125,141,0.2);
+}
+.ws7-d.ws7-off {
+  opacity: 0.35;
+}
+.ws7-d.ws7-escort {
+  background: rgba(168,85,247,0.08);
+  border-color: rgba(168,85,247,0.2);
+}
+.ws7-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+.ws7-now .ws7-label {
+  color: var(--color-coral);
+}
+.ws7-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-green);
+  flex-shrink: 0;
+}
+.ws7-t {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+.ws7-t-off {
+  color: var(--color-text-dim);
+}
+
 /* Gallery */
 .gallery-6col {
   display: grid;
@@ -8717,6 +8772,7 @@ body {
 @media (max-width: 700px) {
   .gf2-row,
   .gf2-row-3,
+  .gf2-new-row,
   .gf2-new-row-2,
   .gf2-new-row-3 {
     grid-template-columns: 1fr;
@@ -16003,11 +16059,12 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
     gap: 16px;
   }
   .girl-detail-grid > div:first-child {
-    max-width: 180px;
+    max-width: 50%;
+    margin: 0 auto;
   }
   .girl-detail-fields {
-    grid-template-columns: 1fr;
-    gap: 4px 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
   }
   .girl-detail-fields dt {
     margin-top: 8px;
@@ -16230,6 +16287,9 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
 /* ----- Very narrow phones (≤360px) ----- */
 @media (max-width: 360px) {
   .stat-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .adg-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -18027,6 +18087,16 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
     overflow-wrap: break-word;
   }
 
+  /* Girl detail — refined tablet layout */
+  .girl-detail-grid > div:first-child {
+    max-width: 50%;
+    margin: 0 auto;
+  }
+  .girl-detail-fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+  }
+
   /* Admin Divky Grid — tablet */
   .adg-toolbar {
     flex-direction: column;
@@ -18143,9 +18213,27 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
   }
   .adg-card-actions {
     padding: 0 12px 10px;
+    display: flex;
+    gap: 6px;
+  }
+  .adg-card-actions .admin-action-btn {
+    flex: 1;
+    text-align: center;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
   .adg-card-slug {
     display: none;
+  }
+
+  /* Girl detail — narrow phone */
+  .girl-detail-grid > div:first-child {
+    max-width: 60%;
+  }
+  .girl-detail-fields {
+    grid-template-columns: 1fr;
   }
 
   /* Admin form inputs — even bigger on narrow */

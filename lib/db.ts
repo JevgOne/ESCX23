@@ -1597,35 +1597,25 @@ async function runMigrations(client: Client) {
     await client.execute('CREATE INDEX IF NOT EXISTS idx_bc_trust_score ON booking_clients(trust_score)');
   } catch { /* OK */ }
 
-  // Migrate schedule_exceptions CHECK constraint to include 'escort' type
+  // Escort v2: add "Escort" as a location + is_escort flag on locations
   try {
-    const escortDone = await client.execute({
-      sql: `SELECT 1 FROM _migrations WHERE name = 'schedule_exceptions_escort' LIMIT 1`,
+    const escortLocDone = await client.execute({
+      sql: `SELECT 1 FROM _migrations WHERE name = 'escort_location_v2' LIMIT 1`,
       args: [],
     });
-    if (!escortDone.rows.length) {
-      try {
-        await client.execute(`ALTER TABLE schedule_exceptions RENAME TO schedule_exceptions_old`);
-        await client.execute(`
-          CREATE TABLE schedule_exceptions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            girl_id INTEGER NOT NULL,
-            date TEXT NOT NULL,
-            exception_type TEXT NOT NULL CHECK(exception_type IN ('unavailable', 'custom_hours', 'escort')),
-            start_time TEXT,
-            end_time TEXT,
-            reason TEXT,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (girl_id) REFERENCES girls(id) ON DELETE CASCADE
-          )
-        `);
-        await client.execute(`INSERT INTO schedule_exceptions SELECT * FROM schedule_exceptions_old`);
-        await client.execute(`DROP TABLE schedule_exceptions_old`);
-      } catch { /* table may already have been migrated */ }
-      await client.execute({
-        sql: `INSERT INTO _migrations (name) VALUES (?)`,
-        args: ['schedule_exceptions_escort'],
-      });
+    if (!escortLocDone.rows.length) {
+      // Add is_escort flag
+      try { await client.execute(`ALTER TABLE locations ADD COLUMN is_escort INTEGER DEFAULT 0`); } catch { /* already exists */ }
+      // Insert escort location if not exists
+      const existing = await client.execute({ sql: `SELECT id FROM locations WHERE name = 'escort' LIMIT 1`, args: [] });
+      if (!existing.rows.length) {
+        await client.execute(`INSERT INTO locations (name, display_name, city, district, address, is_active, is_primary, max_girls_per_shift, status, is_escort) VALUES ('escort', 'Escort', 'Praha', NULL, NULL, 1, 0, 99, 'active', 1)`);
+      } else {
+        await client.execute({ sql: `UPDATE locations SET is_escort = 1 WHERE name = 'escort'`, args: [] });
+      }
+      // Cleanup old escort exception data
+      try { await client.execute(`DELETE FROM schedule_exceptions WHERE exception_type = 'escort'`); } catch { /* OK */ }
+      await client.execute({ sql: `INSERT INTO _migrations (name) VALUES (?)`, args: ['escort_location_v2'] });
     }
   } catch { /* OK */ }
 

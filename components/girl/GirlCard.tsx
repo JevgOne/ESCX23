@@ -16,7 +16,7 @@ const FLAG_MAP: Record<string, string> = {
 
 const CITY: Record<string, string> = { en: 'Prague', de: 'Prag', uk: 'Прага', cs: 'Praha' };
 const ESCORT_LABEL: Record<string, string> = { cs: 'Escort', en: 'Escort', de: 'Escort', uk: 'Ескорт' };
-const ESCORT_LOC_LABEL: Record<string, string> = { cs: 'Hlavní město Praha', en: 'Prague', de: 'Prag', uk: 'Прага' };
+const ESCORT_LOC_LABEL: Record<string, string> = { cs: 'Hlavní město Praha', en: 'Prague City', de: 'Prag Stadt', uk: 'місто Прага' };
 const STAT_LABELS: Record<string, { height: string; breasts: string; weight: string; age: string }> = {
   cs: { height: 'Výška', breasts: 'Prsa', weight: 'Váha', age: 'Věk' },
   en: { height: 'Height', breasts: 'Breasts', weight: 'Weight', age: 'Age' },
@@ -135,7 +135,7 @@ export default async function GirlCard({ girl, priority }: GirlCardProps) {
         {girl.isEscortToday && (
           <span className="girl-photo-time girl-photo-time-escort">
             <span className="girl-photo-dot" />
-            {ESCORT_LABEL[locale] ?? 'Escort'}
+            {todayLabel} {ESCORT_LABEL[locale] ?? 'Escort'}
           </span>
         )}
         {!girl.isEscortToday && girl.status === 'working' && girl.shiftFrom && girl.shiftTo && (

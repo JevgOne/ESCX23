@@ -158,9 +158,10 @@ export default async function RozvrhPage({ params, searchParams }: Props) {
   const allLabel = locale === 'en' ? 'All locations' : locale === 'de' ? 'Alle Standorte' : locale === 'uk' ? 'Всі локації' : 'Všechny pobočky';
   const escortLabel = 'Escort';
   const openLocations = dbLocations.filter((l) => !l.openingDate || l.openingDate <= today);
+  const apartmentLocations = openLocations.filter((l) => l.name !== 'escort');
   const locations = [
     { slug: 'all', label: allLabel },
-    ...openLocations.map((l) => ({
+    ...apartmentLocations.map((l) => ({
       slug: l.name,
       label: l.displayName,
     })),

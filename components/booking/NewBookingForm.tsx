@@ -588,7 +588,7 @@ const FORM_STYLES = `
 }
 .nbf-modal {
   background: var(--bg-soft); border: 1px solid var(--line); border-radius: 16px;
-  width: 520px; max-height: 90vh; overflow-y: auto;
+  width: 520px; max-width: 100%; max-height: 90vh; overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0,0,0,0.6);
 }
 .nbf-header {
@@ -797,4 +797,14 @@ const FORM_STYLES = `
 .nbf-btn-primary { background: var(--coral); color: #fff; }
 .nbf-btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .nbf-btn-success { background: var(--green); color: #000; font-size: 14px; padding: 12px 28px; }
+@media (max-width: 540px) {
+  .nbf-modal { margin: 0 8px; border-radius: 12px; }
+  .nbf-row { flex-direction: column; gap: 0; }
+  .nbf-body { padding: 16px; }
+  .nbf-header { padding: 14px 16px; }
+  .nbf-footer { padding: 14px 16px; }
+  .nbf-channels { flex-wrap: wrap; }
+  .nbf-steps { overflow-x: auto; }
+  .nbf-step { font-size: 10px; white-space: nowrap; }
+}
 `;

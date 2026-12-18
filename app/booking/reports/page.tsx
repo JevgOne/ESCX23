@@ -7,6 +7,7 @@
 
 import { db } from '@/lib/db';
 import { requireBookingAdmin } from '@/lib/auth';
+import { decrypt } from '@/lib/crypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,25 +82,204 @@ export default async function ReportsPage({ searchParams }: Props) {
     periodLabel = `${MONTH_NAMES[now.getMonth()]} ${now.getFullYear()} (do ${now.getDate()}.${now.getMonth() + 1}.)`;
   }
 
-  // ─── SECTION 1: Body podniku per girl + date ───────────────────────
-  const girlDateStats = await db.execute({
-    sql: `SELECT g.id AS girl_id, g.name, b.date,
-            COUNT(*) AS bookings,
-            SUM(CASE b.duration_minutes
-              WHEN 30 THEN 800 WHEN 45 THEN 900 WHEN 60 THEN 1000
-              WHEN 90 THEN 1600 WHEN 120 THEN 1800 ELSE 0
-            END) AS points
-          FROM bookings_v2 b
-          JOIN girls g ON g.id = b.girl_id
-          WHERE b.date >= ? AND b.date <= ?
-            AND b.status IN ('pending','confirmed','completed','in_progress')
-            AND COALESCE(b.booking_type, 'booking') = 'booking'
-          GROUP BY g.id, b.date
-          ORDER BY b.date DESC, points DESC`,
-    args: [dateFrom, dateTo],
-  });
+  // ─── All queries in parallel via Promise.all ────────────────────────
+  const [
+    girlDateStats, topClients, cancelStats, cancelDetails,
+    cancelByClientTop, cancelByGirlTop, sourceStats,
+    hourStats, dayStats, occupancy, clientStats, girlDetails, locationStats,
+  ] = await Promise.all([
+    // SECTION 1: Body podniku per girl + date
+    db.execute({
+      sql: `SELECT g.id AS girl_id, g.name, b.date,
+              COUNT(*) AS bookings,
+              SUM(CASE b.duration_minutes
+                WHEN 30 THEN 800 WHEN 45 THEN 900 WHEN 60 THEN 1000
+                WHEN 90 THEN 1600 WHEN 120 THEN 1800 ELSE 0
+              END) AS points
+            FROM bookings_v2 b
+            JOIN girls g ON g.id = b.girl_id
+            WHERE b.date >= ? AND b.date <= ?
+              AND b.status IN ('pending','confirmed','completed','in_progress')
+              AND COALESCE(b.booking_type, 'booking') = 'booking'
+            GROUP BY g.id, b.date
+            ORDER BY b.date DESC, points DESC`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 2: Top klienti
+    db.execute({
+      sql: `SELECT bc.nickname, bc.client_number, bc.trust_level,
+              bc.total_visits, bc.no_show_count,
+              COUNT(*) AS period_visits,
+              GROUP_CONCAT(DISTINCT g.name) AS girls
+            FROM booking_clients bc
+            JOIN bookings_v2 b ON b.client_id = bc.id
+            JOIN girls g ON g.id = b.girl_id
+            WHERE b.date >= ? AND b.date <= ?
+              AND b.status IN ('pending','confirmed','completed','in_progress','no_show')
+              AND COALESCE(b.booking_type, 'booking') = 'booking'
+            GROUP BY bc.id
+            ORDER BY period_visits DESC
+            LIMIT 20`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 3a: Cancel summary
+    db.execute({
+      sql: `SELECT
+              SUM(CASE WHEN status='cancelled_client' THEN 1 ELSE 0 END) AS by_client,
+              SUM(CASE WHEN status='cancelled_girl' THEN 1 ELSE 0 END) AS by_girl,
+              SUM(CASE WHEN status='no_show' THEN 1 ELSE 0 END) AS no_shows,
+              SUM(CASE WHEN status='declined' THEN 1 ELSE 0 END) AS declined,
+              COUNT(*) AS total
+            FROM bookings_v2
+            WHERE date >= ? AND date <= ? AND COALESCE(booking_type, 'booking') = 'booking'`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 3b: Cancel details
+    db.execute({
+      sql: `SELECT b.id, b.date, b.start_time, b.status, b.cancel_reason_encrypted,
+              g.name AS girl_name, bc.nickname AS client_name
+            FROM bookings_v2 b
+            JOIN girls g ON g.id = b.girl_id
+            LEFT JOIN booking_clients bc ON bc.id = b.client_id
+            WHERE b.date >= ? AND b.date <= ?
+              AND b.status IN ('cancelled_client','cancelled_girl','no_show')
+              AND COALESCE(b.booking_type, 'booking') = 'booking'
+            ORDER BY b.date DESC, b.start_time DESC
+            LIMIT 50`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 3c: Per-client top cancellers
+    db.execute({
+      sql: `SELECT bc.nickname, bc.client_number,
+              SUM(CASE WHEN b.status='cancelled_client' THEN 1 ELSE 0 END) AS cancels,
+              SUM(CASE WHEN b.status='no_show' THEN 1 ELSE 0 END) AS no_shows,
+              COUNT(*) AS total_bookings
+            FROM bookings_v2 b
+            JOIN booking_clients bc ON bc.id = b.client_id
+            WHERE b.date >= ? AND b.date <= ?
+              AND b.status IN ('cancelled_client','no_show')
+              AND COALESCE(b.booking_type, 'booking') = 'booking'
+            GROUP BY bc.id
+            ORDER BY (cancels + no_shows) DESC
+            LIMIT 10`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 3d: Per-girl cancellation breakdown
+    db.execute({
+      sql: `SELECT g.name,
+              SUM(CASE WHEN b.status='cancelled_girl' THEN 1 ELSE 0 END) AS cancelled_by_girl,
+              SUM(CASE WHEN b.status='cancelled_client' THEN 1 ELSE 0 END) AS cancelled_by_client,
+              SUM(CASE WHEN b.status='no_show' THEN 1 ELSE 0 END) AS no_shows,
+              COUNT(*) AS total_bookings
+            FROM bookings_v2 b
+            JOIN girls g ON g.id = b.girl_id
+            WHERE b.date >= ? AND b.date <= ?
+              AND COALESCE(b.booking_type, 'booking') = 'booking'
+            GROUP BY g.id
+            HAVING cancelled_by_girl > 0 OR cancelled_by_client > 0 OR no_shows > 0
+            ORDER BY (cancelled_by_girl + cancelled_by_client + no_shows) DESC`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 4: Sources
+    db.execute({
+      sql: `SELECT
+              CASE
+                WHEN channel = 'telegram' AND source = 'booking_flow' THEN 'tg_bot'
+                WHEN channel = 'admin' AND source = 'manual' THEN 'quick_booking'
+                WHEN source = 'gcal_import' THEN 'gcal'
+                WHEN source = 'ics_import' THEN 'ics'
+                WHEN channel = 'phone' AND source = 'manual' THEN 'phone'
+                ELSE COALESCE(source, 'unknown')
+              END AS src_key,
+              COUNT(*) AS cnt
+            FROM bookings_v2
+            WHERE date >= ? AND date <= ? AND COALESCE(booking_type, 'booking') = 'booking'
+            GROUP BY src_key
+            ORDER BY cnt DESC`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 5a: Peak hours
+    db.execute({
+      sql: `SELECT CAST(SUBSTR(start_time, 1, 2) AS INTEGER) AS hour, COUNT(*) AS cnt
+            FROM bookings_v2
+            WHERE date >= ? AND date <= ? AND COALESCE(booking_type, 'booking') = 'booking'
+              AND status IN ('pending','confirmed','completed','in_progress','no_show')
+            GROUP BY hour ORDER BY hour`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 5b: Day of week
+    db.execute({
+      sql: `SELECT CAST(strftime('%w', date) AS INTEGER) AS dow, COUNT(*) AS cnt
+            FROM bookings_v2
+            WHERE date >= ? AND date <= ? AND COALESCE(booking_type, 'booking') = 'booking'
+              AND status IN ('pending','confirmed','completed','in_progress','no_show')
+            GROUP BY dow ORDER BY dow`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 5c: Occupancy per girl
+    db.execute({
+      sql: `SELECT g.id, g.name,
+              SUM(b.duration_minutes) AS booked_minutes,
+              COUNT(DISTINCT b.date) AS work_days
+            FROM bookings_v2 b
+            JOIN girls g ON g.id = b.girl_id
+            WHERE b.date >= ? AND b.date <= ? AND COALESCE(b.booking_type, 'booking') = 'booking'
+              AND b.status IN ('pending','confirmed','completed','in_progress')
+            GROUP BY g.id ORDER BY booked_minutes DESC`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 6: Client stats
+    db.execute({
+      sql: `SELECT
+              COUNT(DISTINCT CASE WHEN bc.total_visits <= 1 THEN bc.id END) AS new_clients,
+              COUNT(DISTINCT CASE WHEN bc.total_visits > 1 THEN bc.id END) AS returning_clients,
+              AVG(b.duration_minutes) AS avg_duration,
+              COUNT(DISTINCT bc.id) AS unique_clients
+            FROM bookings_v2 b
+            JOIN booking_clients bc ON bc.id = b.client_id
+            WHERE b.date >= ? AND b.date <= ? AND COALESCE(b.booking_type, 'booking') = 'booking'
+              AND b.status IN ('pending','confirmed','completed','in_progress','no_show')`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 7: Girl details
+    db.execute({
+      sql: `SELECT g.id, g.name,
+              COUNT(*) AS total_bookings,
+              SUM(CASE WHEN b.status = 'cancelled_girl' THEN 1 ELSE 0 END) AS cancelled_by_girl,
+              SUM(CASE WHEN b.status = 'no_show' THEN 1 ELSE 0 END) AS girl_no_shows,
+              COUNT(DISTINCT b.client_id) AS unique_clients,
+              AVG(b.duration_minutes) AS avg_duration,
+              SUM(b.duration_minutes) AS total_minutes,
+              SUM(CASE b.duration_minutes
+                WHEN 30 THEN 800 WHEN 45 THEN 900 WHEN 60 THEN 1000
+                WHEN 90 THEN 1600 WHEN 120 THEN 1800 ELSE 0
+              END) AS points
+            FROM bookings_v2 b
+            JOIN girls g ON g.id = b.girl_id
+            WHERE b.date >= ? AND b.date <= ? AND COALESCE(b.booking_type, 'booking') = 'booking'
+            GROUP BY g.id ORDER BY points DESC`,
+      args: [dateFrom, dateTo],
+    }),
+    // SECTION 8: Locations
+    db.execute({
+      sql: `SELECT COALESCE(l.display_name, 'Neuvedeno') AS loc_name,
+              COUNT(*) AS bookings,
+              SUM(CASE b.duration_minutes
+                WHEN 30 THEN 800 WHEN 45 THEN 900 WHEN 60 THEN 1000
+                WHEN 90 THEN 1600 WHEN 120 THEN 1800 ELSE 0
+              END) AS points
+            FROM bookings_v2 b
+            LEFT JOIN locations l ON l.id = b.location_id
+            WHERE b.date >= ? AND b.date <= ? AND COALESCE(b.booking_type, 'booking') = 'booking'
+              AND b.status IN ('pending','confirmed','completed','in_progress')
+            GROUP BY b.location_id ORDER BY points DESC`,
+      args: [dateFrom, dateTo],
+    }),
+  ]);
 
-  // Aggregate per-girl totals for summary
+  // ─── Post-process results ──────────────────────────────────────────
+
+  // Section 1: aggregate per-girl totals
   const girlTotals = new Map<number, { name: string; bookings: number; points: number }>();
   let grandTotalPoints = 0;
   let grandTotalBookings = 0;
@@ -120,73 +300,14 @@ export default async function ReportsPage({ searchParams }: Props) {
   const girlTotalsSorted = [...girlTotals.entries()]
     .sort((a, b) => b[1].points - a[1].points);
 
-  // ─── SECTION 2: Top klienti ────────────────────────────────────────
-  const topClients = await db.execute({
-    sql: `SELECT bc.nickname, bc.client_number, bc.total_visits, bc.no_show_count,
-            COUNT(*) AS period_visits,
-            GROUP_CONCAT(DISTINCT g.name) AS girls
-          FROM booking_clients bc
-          JOIN bookings_v2 b ON b.client_id = bc.id
-          JOIN girls g ON g.id = b.girl_id
-          WHERE b.date >= ? AND b.date <= ?
-            AND b.status IN ('pending','confirmed','completed','in_progress','no_show')
-            AND COALESCE(b.booking_type, 'booking') = 'booking'
-          GROUP BY bc.id
-          ORDER BY period_visits DESC
-          LIMIT 20`,
-    args: [dateFrom, dateTo],
-  });
-
-  // ─── SECTION 3: Zrusene rezervace ──────────────────────────────────
-  const cancelStats = await db.execute({
-    sql: `SELECT
-            SUM(CASE WHEN status='cancelled_client' THEN 1 ELSE 0 END) AS by_client,
-            SUM(CASE WHEN status='cancelled_girl' THEN 1 ELSE 0 END) AS by_girl,
-            SUM(CASE WHEN status='no_show' THEN 1 ELSE 0 END) AS no_shows,
-            COUNT(*) AS total
-          FROM bookings_v2
-          WHERE date >= ? AND date <= ? AND COALESCE(booking_type, 'booking') = 'booking'`,
-    args: [dateFrom, dateTo],
-  });
+  // Section 3: cancel stats
   const cs = cancelStats.rows[0] ?? {};
   const cancelByClient = Number(cs.by_client ?? 0);
   const cancelByGirl = Number(cs.by_girl ?? 0);
   const noShows = Number(cs.no_shows ?? 0);
   const totalAll = Number(cs.total ?? 0);
 
-  // Cancel details
-  const cancelDetails = await db.execute({
-    sql: `SELECT b.id, b.date, b.start_time, b.status, b.cancel_reason,
-            g.name AS girl_name, bc.nickname AS client_name
-          FROM bookings_v2 b
-          JOIN girls g ON g.id = b.girl_id
-          LEFT JOIN booking_clients bc ON bc.id = b.client_id
-          WHERE b.date >= ? AND b.date <= ?
-            AND b.status IN ('cancelled_client','cancelled_girl','no_show')
-            AND COALESCE(b.booking_type, 'booking') = 'booking'
-          ORDER BY b.date DESC, b.start_time DESC
-          LIMIT 50`,
-    args: [dateFrom, dateTo],
-  });
-
-  // ─── SECTION 4: Zdroj rezervaci ────────────────────────────────────
-  const sourceStats = await db.execute({
-    sql: `SELECT
-            CASE
-              WHEN channel = 'telegram' AND source = 'booking_flow' THEN 'tg_bot'
-              WHEN channel = 'admin' AND source = 'manual' THEN 'quick_booking'
-              WHEN source = 'gcal_import' THEN 'gcal'
-              WHEN source = 'ics_import' THEN 'ics'
-              WHEN channel = 'phone' AND source = 'manual' THEN 'phone'
-              ELSE COALESCE(source, 'unknown')
-            END AS src_key,
-            COUNT(*) AS cnt
-          FROM bookings_v2
-          WHERE date >= ? AND date <= ? AND COALESCE(booking_type, 'booking') = 'booking'
-          GROUP BY src_key
-          ORDER BY cnt DESC`,
-    args: [dateFrom, dateTo],
-  });
+  // Section 4: source labels
   const sourceMax = sourceStats.rows.length > 0 ? Math.max(...sourceStats.rows.map(r => Number(r.cnt))) : 1;
   const SOURCE_LABELS: Record<string, string> = {
     tg_bot: 'TG Bot',
@@ -198,96 +319,16 @@ export default async function ReportsPage({ searchParams }: Props) {
     web: 'Web',
   };
 
-  // ─── SECTION 5: Vytizenost ─────────────────────────────────────────
-  // Peak hours
-  const hourStats = await db.execute({
-    sql: `SELECT CAST(SUBSTR(start_time, 1, 2) AS INTEGER) AS hour, COUNT(*) AS cnt
-          FROM bookings_v2
-          WHERE date >= ? AND date <= ? AND COALESCE(booking_type, 'booking') = 'booking'
-            AND status IN ('pending','confirmed','completed','in_progress','no_show')
-          GROUP BY hour ORDER BY hour`,
-    args: [dateFrom, dateTo],
-  });
+  // Section 5: chart maxes
   const hourMax = hourStats.rows.length > 0 ? Math.max(...hourStats.rows.map(r => Number(r.cnt))) : 1;
-
-  // Day of week stats (SQLite strftime %w: 0=Sunday)
-  const dayStats = await db.execute({
-    sql: `SELECT CAST(strftime('%w', date) AS INTEGER) AS dow, COUNT(*) AS cnt
-          FROM bookings_v2
-          WHERE date >= ? AND date <= ? AND COALESCE(booking_type, 'booking') = 'booking'
-            AND status IN ('pending','confirmed','completed','in_progress','no_show')
-          GROUP BY dow ORDER BY dow`,
-    args: [dateFrom, dateTo],
-  });
   const dayMax = dayStats.rows.length > 0 ? Math.max(...dayStats.rows.map(r => Number(r.cnt))) : 1;
 
-  // Occupancy per girl: booking minutes vs work days
-  const occupancy = await db.execute({
-    sql: `SELECT g.id, g.name,
-            SUM(b.duration_minutes) AS booked_minutes,
-            COUNT(DISTINCT b.date) AS work_days
-          FROM bookings_v2 b
-          JOIN girls g ON g.id = b.girl_id
-          WHERE b.date >= ? AND b.date <= ? AND COALESCE(b.booking_type, 'booking') = 'booking'
-            AND b.status IN ('pending','confirmed','completed','in_progress')
-          GROUP BY g.id ORDER BY booked_minutes DESC`,
-    args: [dateFrom, dateTo],
-  });
-
-  // ─── SECTION 6: Klientske statistiky ───────────────────────────────
-  const clientStats = await db.execute({
-    sql: `SELECT
-            COUNT(DISTINCT CASE WHEN bc.total_visits <= 1 THEN bc.id END) AS new_clients,
-            COUNT(DISTINCT CASE WHEN bc.total_visits > 1 THEN bc.id END) AS returning_clients,
-            AVG(b.duration_minutes) AS avg_duration,
-            COUNT(DISTINCT bc.id) AS unique_clients
-          FROM bookings_v2 b
-          JOIN booking_clients bc ON bc.id = b.client_id
-          WHERE b.date >= ? AND b.date <= ? AND COALESCE(b.booking_type, 'booking') = 'booking'
-            AND b.status IN ('pending','confirmed','completed','in_progress','no_show')`,
-    args: [dateFrom, dateTo],
-  });
+  // Section 6: client stats
   const cst = clientStats.rows[0] ?? {};
   const newClients = Number(cst.new_clients ?? 0);
   const returningClients = Number(cst.returning_clients ?? 0);
   const avgDuration = Math.round(Number(cst.avg_duration ?? 0));
   const uniqueClients = Number(cst.unique_clients ?? 0);
-
-  // ─── SECTION 7: Divky detailne ────────────────────────────────────
-  const girlDetails = await db.execute({
-    sql: `SELECT g.id, g.name,
-            COUNT(*) AS total_bookings,
-            SUM(CASE WHEN b.status = 'cancelled_girl' THEN 1 ELSE 0 END) AS cancelled_by_girl,
-            SUM(CASE WHEN b.status = 'no_show' THEN 1 ELSE 0 END) AS girl_no_shows,
-            COUNT(DISTINCT b.client_id) AS unique_clients,
-            AVG(b.duration_minutes) AS avg_duration,
-            SUM(b.duration_minutes) AS total_minutes,
-            SUM(CASE b.duration_minutes
-              WHEN 30 THEN 800 WHEN 45 THEN 900 WHEN 60 THEN 1000
-              WHEN 90 THEN 1600 WHEN 120 THEN 1800 ELSE 0
-            END) AS points
-          FROM bookings_v2 b
-          JOIN girls g ON g.id = b.girl_id
-          WHERE b.date >= ? AND b.date <= ? AND COALESCE(b.booking_type, 'booking') = 'booking'
-          GROUP BY g.id ORDER BY points DESC`,
-    args: [dateFrom, dateTo],
-  });
-
-  // ─── SECTION 8: Lokality ──────────────────────────────────────────
-  const locationStats = await db.execute({
-    sql: `SELECT COALESCE(l.display_name, 'Neuvedeno') AS loc_name,
-            COUNT(*) AS bookings,
-            SUM(CASE b.duration_minutes
-              WHEN 30 THEN 800 WHEN 45 THEN 900 WHEN 60 THEN 1000
-              WHEN 90 THEN 1600 WHEN 120 THEN 1800 ELSE 0
-            END) AS points
-          FROM bookings_v2 b
-          LEFT JOIN locations l ON l.id = b.location_id
-          WHERE b.date >= ? AND b.date <= ? AND COALESCE(b.booking_type, 'booking') = 'booking'
-            AND b.status IN ('pending','confirmed','completed','in_progress')
-          GROUP BY b.location_id ORDER BY points DESC`,
-    args: [dateFrom, dateTo],
-  });
 
   // ═══════════════════════════════════════════════════════════════════
   // RENDER
@@ -452,6 +493,11 @@ export default async function ReportsPage({ searchParams }: Props) {
                     <td className="rpt-td rpt-td-name">
                       {String(row.nickname)}
                       <span className="rpt-sub">{String(row.client_number)}</span>
+                      {String(row.trust_level) !== 'new' && (
+                        <span className={`rpt-trust rpt-trust-${String(row.trust_level)}`}>
+                          {String(row.trust_level)}
+                        </span>
+                      )}
                     </td>
                     <td className="rpt-td">{Number(row.period_visits)}</td>
                     <td className="rpt-td">{Number(row.total_visits)}</td>
@@ -485,9 +531,82 @@ export default async function ReportsPage({ searchParams }: Props) {
           </div>
         </div>
 
+        {/* Per-client: who cancels the most */}
+        {cancelByClientTop.rows.length > 0 && (
+          <>
+            <h3 className="rpt-subsection">Klienti s nejvice rusenim</h3>
+            <div className="rpt-table-wrap">
+              <table className="rpt-table">
+                <thead>
+                  <tr>
+                    <th className="rpt-th rpt-th-left">Klient</th>
+                    <th className="rpt-th">Zrusil</th>
+                    <th className="rpt-th">No-show</th>
+                    <th className="rpt-th">Celkem rez.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cancelByClientTop.rows.map((row, i) => (
+                    <tr key={i} className="rpt-tr">
+                      <td className="rpt-td rpt-td-name">
+                        {String(row.nickname)}
+                        <span className="rpt-sub">{String(row.client_number)}</span>
+                      </td>
+                      <td className="rpt-td" style={{ color: Number(row.cancels) > 0 ? 'var(--orange)' : 'var(--dim)' }}>
+                        {Number(row.cancels)}
+                      </td>
+                      <td className="rpt-td" style={{ color: Number(row.no_shows) > 0 ? 'var(--red)' : 'var(--dim)' }}>
+                        {Number(row.no_shows)}
+                      </td>
+                      <td className="rpt-td">{Number(row.total_bookings)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {/* Per-girl: cancellation breakdown */}
+        {cancelByGirlTop.rows.length > 0 && (
+          <>
+            <h3 className="rpt-subsection">Ruseni podle divek</h3>
+            <div className="rpt-table-wrap">
+              <table className="rpt-table">
+                <thead>
+                  <tr>
+                    <th className="rpt-th rpt-th-left">Divka</th>
+                    <th className="rpt-th">Zrus. divkou</th>
+                    <th className="rpt-th">Zrus. klientem</th>
+                    <th className="rpt-th">No-show</th>
+                    <th className="rpt-th">Celkem rez.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cancelByGirlTop.rows.map((row, i) => (
+                    <tr key={i} className="rpt-tr">
+                      <td className="rpt-td rpt-td-name">{String(row.name)}</td>
+                      <td className="rpt-td" style={{ color: Number(row.cancelled_by_girl) > 0 ? 'var(--orange)' : 'var(--dim)' }}>
+                        {Number(row.cancelled_by_girl)}
+                      </td>
+                      <td className="rpt-td" style={{ color: Number(row.cancelled_by_client) > 0 ? '#fbbf24' : 'var(--dim)' }}>
+                        {Number(row.cancelled_by_client)}
+                      </td>
+                      <td className="rpt-td" style={{ color: Number(row.no_shows) > 0 ? 'var(--red)' : 'var(--dim)' }}>
+                        {Number(row.no_shows)}
+                      </td>
+                      <td className="rpt-td">{Number(row.total_bookings)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
         {cancelDetails.rows.length > 0 && (
           <details className="rpt-details">
-            <summary className="rpt-details-summary">Detaily ({cancelDetails.rows.length})</summary>
+            <summary className="rpt-details-summary">Vsechny detaily ({cancelDetails.rows.length})</summary>
             <div className="rpt-table-wrap">
               <table className="rpt-table">
                 <thead>
@@ -518,7 +637,7 @@ export default async function ReportsPage({ searchParams }: Props) {
                             {statusLabels[String(row.status)] ?? String(row.status)}
                           </span>
                         </td>
-                        <td className="rpt-td rpt-td-dim">{String(row.cancel_reason ?? '\u2014')}</td>
+                        <td className="rpt-td rpt-td-dim">{row.cancel_reason_encrypted ? (() => { try { return decrypt(String(row.cancel_reason_encrypted)); } catch { return '\u2014'; } })() : '\u2014'}</td>
                       </tr>
                     );
                   })}
@@ -539,7 +658,7 @@ export default async function ReportsPage({ searchParams }: Props) {
             {sourceStats.rows.map((row, i) => {
               const cnt = Number(row.cnt);
               const pct = Math.round((cnt / sourceMax) * 100);
-              const src = String(row.source ?? 'unknown');
+              const src = String(row.src_key ?? 'unknown');
               return (
                 <div key={i} className="rpt-source-row">
                   <div className="rpt-source-name">{SOURCE_LABELS[src] ?? src}</div>
@@ -864,6 +983,12 @@ const RPT_CSS = `
 .rpt-cancel-card { background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: 8px; padding: 16px; text-align: center; }
 .rpt-cancel-num { font-size: 32px; font-weight: 700; line-height: 1.1; margin-bottom: 4px; }
 .rpt-cancel-label { font-size: 12px; color: var(--muted); }
+
+/* Trust level badges */
+.rpt-trust { display: inline-block; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; margin-left: 6px; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.3px; }
+.rpt-trust-verified { background: rgba(96,165,250,0.15); color: #60a5fa; }
+.rpt-trust-regular { background: rgba(74,222,128,0.15); color: #4ade80; }
+.rpt-trust-vip { background: rgba(251,191,36,0.15); color: #fbbf24; }
 
 /* Status badges */
 .rpt-status { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }

@@ -29,7 +29,7 @@ const STICKY_LABELS: Record<string, { today: string; later: string; off: string 
   uk: { today: 'Сьогодні', later: 'Пізніше', off: 'Сьогодні не працює' },
 };
 
-const ESCORT_LOC_STICKY: Record<string, string> = { cs: 'Hlavní město Praha', en: 'Prague', de: 'Prag', uk: 'Прага' };
+const ESCORT_LOC_STICKY: Record<string, string> = { cs: 'Hlavní město Praha', en: 'Prague City', de: 'Prag Stadt', uk: 'місто Прага' };
 
 export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shiftStatus = 'off', locale = 'cs', scheduleLocation, girlType = 'apartment', minPrice, isEscortToday = false }: ProfilStickyCtaProps) {
   const name = String(girl.name ?? '');

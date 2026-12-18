@@ -113,6 +113,13 @@ const STYLES = `
   color: rgba(255,255,255,0.35);
   font-size: 14px;
 }
+@media (max-width: 600px) {
+  .gv-form-row { flex-direction: column; }
+  .gv-item { flex-direction: column; align-items: stretch; }
+  .gv-thumb { width: 100%; }
+  .gv-btn-del { align-self: flex-start; }
+  .gv-card { padding: 14px; }
+}
 `;
 
 export default async function AdminGirlVidea({

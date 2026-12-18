@@ -85,48 +85,6 @@ export async function setTodayOff(formData: FormData) {
   revalidatePath(`/en/admin/divky/${girlId}/dostupnost`);
 }
 
-export async function setEscortDay(formData: FormData) {
-  await requireAdmin();
-  const girlId = Number(formData.get('girl_id'));
-  if (!girlId) return;
-
-  // Support any date — defaults to today if not specified
-  const dateRaw = formData.get('date') as string | null;
-  const date = dateRaw && /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : pragueDateISO();
-
-  // Remove any existing exception for that date
-  await db.execute({
-    sql: `DELETE FROM schedule_exceptions WHERE girl_id = ? AND date = ?`,
-    args: [girlId, date],
-  });
-
-  // Insert escort exception
-  await db.execute({
-    sql: `INSERT INTO schedule_exceptions (girl_id, date, exception_type) VALUES (?, ?, 'escort')`,
-    args: [girlId, date],
-  });
-
-  revalidatePath(`/cs/admin/divky/${girlId}/dostupnost`);
-  revalidatePath(`/en/admin/divky/${girlId}/dostupnost`);
-}
-
-export async function removeEscortDay(formData: FormData) {
-  await requireAdmin();
-  const girlId = Number(formData.get('girl_id'));
-  if (!girlId) return;
-
-  const dateRaw = formData.get('date') as string | null;
-  const date = dateRaw && /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : pragueDateISO();
-
-  await db.execute({
-    sql: `DELETE FROM schedule_exceptions WHERE girl_id = ? AND date = ? AND exception_type = 'escort'`,
-    args: [girlId, date],
-  });
-
-  revalidatePath(`/cs/admin/divky/${girlId}/dostupnost`);
-  revalidatePath(`/en/admin/divky/${girlId}/dostupnost`);
-}
-
 export async function applyMonthBulk(formData: FormData) {
   await requireAdmin();
   const girlId = Number(formData.get('girl_id'));

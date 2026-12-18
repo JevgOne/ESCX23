@@ -5,6 +5,7 @@ import { Link } from '@/i18n/navigation';
 import PhotoLightbox from './PhotoLightbox';
 import VoicePlayer from './VoicePlayer';
 import { parseList } from '@/lib/parse-list';
+import ProfilWeekSchedule from './ProfilWeekSchedule';
 import type { WeekDaySchedule } from '@/lib/queries';
 
 interface Photo {
@@ -119,7 +120,7 @@ const ESCORT_LOC: Record<string, string> = {
   cs: 'Jezdím k vám — Praha a okolí', en: 'I come to you — Prague & surroundings', de: 'Ich komme zu Ihnen — Prag & Umgebung', uk: 'Я приїду до вас — Прага та околиці',
 };
 const ESCORT_DAY_LOC: Record<string, string> = {
-  cs: 'Hlavní město Praha', en: 'Prague', de: 'Prag', uk: 'Прага',
+  cs: 'Hlavní město Praha', en: 'Prague City', de: 'Prag Stadt', uk: 'місто Прага',
 };
 
 interface ProfilHeroProps {
@@ -511,6 +512,10 @@ export default function ProfilHero({ girl, photos, verifiedLabel, locale = 'cs',
           </div>
         );
       })()}
+
+      {weekSchedule.length > 0 && (
+        <ProfilWeekSchedule days={weekSchedule} locale={locale} />
+      )}
 
       <div className="profile-ig-cta">
         {phone && (

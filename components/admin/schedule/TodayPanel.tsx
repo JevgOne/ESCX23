@@ -1,4 +1,4 @@
-import { setTodayOff, setEscortDay, removeEscortDay } from '@/app/[locale]/(admin)/admin/divky/[id]/dostupnost/actions';
+import { setTodayOff } from '@/app/[locale]/(admin)/admin/divky/[id]/dostupnost/actions';
 import { pragueDateISO, pragueDayOfWeek } from '@/lib/utils';
 import { db } from '@/lib/db';
 
@@ -24,8 +24,10 @@ async function getTodayResolved(girlId: number) {
       args: [girlId, today],
     }),
     db.execute({
-      sql: `SELECT start_time, end_time FROM girl_schedules
-            WHERE girl_id = ? AND day_of_week = ? AND is_active = 1 LIMIT 1`,
+      sql: `SELECT gs.start_time, gs.end_time, l.name AS loc_name
+            FROM girl_schedules gs
+            LEFT JOIN locations l ON l.id = gs.location_id
+            WHERE gs.girl_id = ? AND gs.day_of_week = ? AND gs.is_active = 1 LIMIT 1`,
       args: [girlId, dow],
     }),
   ]);
@@ -50,14 +52,12 @@ export default async function TodayPanel({ girlId, locale }: Props) {
   let statusClass = 'today-status-off';
   let timeRange: string | null = null;
 
+  const isEscortSchedule = sch && String(sch.loc_name ?? '') === 'escort';
+
   if (ex) {
     if (ex.exception_type === 'unavailable') {
       statusText = 'Volno (override)';
       statusClass = 'today-status-off';
-    } else if (ex.exception_type === 'escort') {
-      statusText = 'Escort (online)';
-      statusClass = 'today-status-escort';
-      timeRange = null;
     } else if (ex.exception_type === 'custom_hours') {
       statusText = 'Online (override)';
       statusClass = 'today-status-online';
@@ -66,11 +66,19 @@ export default async function TodayPanel({ girlId, locale }: Props) {
       if (f && t) timeRange = `${f} — ${t}`;
     }
   } else if (sch) {
-    statusText = 'Online';
-    statusClass = 'today-status-online';
-    const f = sch.start_time ? String(sch.start_time).substring(0, 5) : null;
-    const t = sch.end_time   ? String(sch.end_time).substring(0, 5) : null;
-    if (f && t) timeRange = `${f} — ${t}`;
+    if (isEscortSchedule) {
+      statusText = 'Escort (online)';
+      statusClass = 'today-status-escort';
+      const f = sch.start_time ? String(sch.start_time).substring(0, 5) : null;
+      const t = sch.end_time   ? String(sch.end_time).substring(0, 5) : null;
+      if (f && t) timeRange = `${f} — ${t}`;
+    } else {
+      statusText = 'Online';
+      statusClass = 'today-status-online';
+      const f = sch.start_time ? String(sch.start_time).substring(0, 5) : null;
+      const t = sch.end_time   ? String(sch.end_time).substring(0, 5) : null;
+      if (f && t) timeRange = `${f} — ${t}`;
+    }
   } else {
     statusText = 'Volno (výchozí)';
     statusClass = 'today-status-off';
@@ -98,24 +106,6 @@ export default async function TodayPanel({ girlId, locale }: Props) {
         >
           Změnit dnes →
         </a>
-
-        {ex?.exception_type === 'escort' ? (
-          <form action={removeEscortDay}>
-            <input type="hidden" name="girl_id" value={girlId} />
-            <input type="hidden" name="date" value={today} />
-            <button type="submit" className="today-btn today-btn-danger">
-              Zrušit escort
-            </button>
-          </form>
-        ) : (
-          <form action={setEscortDay}>
-            <input type="hidden" name="girl_id" value={girlId} />
-            <input type="hidden" name="date" value={today} />
-            <button type="submit" className="today-btn today-btn-escort">
-              Escort dnes
-            </button>
-          </form>
-        )}
 
         <form action={setTodayOff}>
           <input type="hidden" name="girl_id" value={girlId} />
