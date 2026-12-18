@@ -48,7 +48,18 @@ export default function ProfilWeekSchedule({ days, locale }: ProfilWeekScheduleP
             {d.isEscort ? (
               <span className="ws7-t" style={{ color: '#c084fc', fontSize: '10px' }}>Escort</span>
             ) : !d.isOff ? (
-              <span className="ws7-t">{d.from}–{d.to}</span>
+              <>
+                <span className="ws7-t">{d.from}–{d.to}</span>
+                {d.location && (
+                  <span className="ws7-loc">
+                    <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    {d.location.replace(/,\s*Praha\s*\d+/i, '')}
+                  </span>
+                )}
+              </>
             ) : (
               <span className="ws7-t ws7-t-off">—</span>
             )}

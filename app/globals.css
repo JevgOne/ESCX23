@@ -3614,6 +3614,7 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
 .profile-ig-hashtags { display: none !important; }
 .profile-ig-styl { display: none !important; }
 .profile-ig-bio { display: none; }
+.profile-mobile-only { display: none; }
 .profile-photo-col > .vp-wrap { display: none; }
 .profile-photo-col > .profile-personal-msg { display: none; }
 .profile-personal-msg {
@@ -4094,6 +4095,9 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
   .profile-stat-hero:not(.ig-stat-hero),
   .profile-desktop-only {
     display: none !important;
+  }
+  .profile-mobile-only {
+    display: block !important;
   }
 
   /* Hide hero photo on mobile — thumbnails grid is the gallery */
@@ -4829,6 +4833,20 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
 .ws7-t-off {
   color: var(--color-text-dim);
 }
+.ws7-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 7px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  opacity: 0.7;
+}
+.ws7-loc svg { flex-shrink: 0; }
 
 /* Gallery */
 .gallery-6col {

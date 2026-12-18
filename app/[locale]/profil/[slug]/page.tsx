@@ -420,7 +420,6 @@ export default async function ProfilPage({ params, searchParams }: Props) {
               })()}
               videos={videos.filter((v) => v.vimeo_id).map((v) => ({ id: v.id, vimeo_id: v.vimeo_id, url: v.url }))}
               girlType={String((girl as unknown as Record<string, unknown>).girl_type ?? 'apartment')}
-              weekSchedule={weekSchedule}
               isEscortToday={todaySchedule.isEscortToday}
             />
             <ProfilDetails
