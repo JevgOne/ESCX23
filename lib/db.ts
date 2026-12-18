@@ -1619,6 +1619,55 @@ async function runMigrations(client: Client) {
     }
   } catch { /* OK */ }
 
+  // Fix booking_clients source CHECK constraint to include gcal_import + google_contacts
+  try {
+    const srcFixDone = await client.execute({
+      sql: `SELECT 1 FROM _migrations WHERE name = 'bc_source_check_fix' LIMIT 1`,
+      args: [],
+    });
+    if (!srcFixDone.rows.length) {
+      try {
+        await client.execute(`ALTER TABLE booking_clients RENAME TO booking_clients_old`);
+        await client.execute(`
+          CREATE TABLE booking_clients (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_number TEXT NOT NULL UNIQUE,
+            nickname TEXT NOT NULL,
+            phone_encrypted TEXT,
+            phone_hmac TEXT,
+            name_encrypted TEXT,
+            surname_encrypted TEXT,
+            email_encrypted TEXT,
+            telegram_id TEXT,
+            source TEXT NOT NULL DEFAULT 'phone'
+              CHECK (source IN ('phone', 'telegram', 'whatsapp', 'walkin', 'web', 'gcal_import', 'google_contacts')),
+            trust_level TEXT NOT NULL DEFAULT 'new'
+              CHECK (trust_level IN ('new', 'verified', 'regular', 'vip')),
+            total_visits INTEGER NOT NULL DEFAULT 0,
+            total_spent INTEGER NOT NULL DEFAULT 0,
+            total_points INTEGER NOT NULL DEFAULT 0,
+            no_show_count INTEGER NOT NULL DEFAULT 0,
+            is_banned INTEGER NOT NULL DEFAULT 0,
+            ban_reason TEXT,
+            notes TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            deep_link_token TEXT,
+            promo_code TEXT,
+            telegram_id_encrypted TEXT,
+            telegram_id_hmac TEXT,
+            language TEXT DEFAULT 'cs',
+            trust_score INTEGER DEFAULT 100,
+            nickname_normalized TEXT
+          )
+        `);
+        await client.execute(`INSERT INTO booking_clients SELECT * FROM booking_clients_old`);
+        await client.execute(`DROP TABLE booking_clients_old`);
+      } catch { /* table may already have correct constraint */ }
+      await client.execute({ sql: `INSERT INTO _migrations (name) VALUES (?)`, args: ['bc_source_check_fix'] });
+    }
+  } catch { /* OK */ }
+
   // One-time encryption migration: encrypt existing plaintext PII
   await migrateEncryption(client);
 }

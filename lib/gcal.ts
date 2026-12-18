@@ -438,8 +438,10 @@ export async function incrementalSync(
     if (syncToken) {
       params.set('syncToken', syncToken);
     } else {
-      // Full sync — get events from today forward
-      params.set('timeMin', new Date().toISOString());
+      // Full sync — get events from past 7 days forward (catches missed events)
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      params.set('timeMin', sevenDaysAgo.toISOString());
       params.set('timeZone', TIMEZONE);
       params.set('singleEvents', 'true');
     }
