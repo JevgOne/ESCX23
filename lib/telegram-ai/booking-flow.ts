@@ -971,19 +971,21 @@ async function sendBookingCreatedNotifications(params: {
     }
   } catch { /* silent */ }
 
-  // 2) Notify the girl — ONLY if she works on the booking date AND before 16:00 Prague time
+  // 2) Notify the girl — ONLY if she works on the booking date and her shift hasn't ended
   try {
+    const bookingDate = date;
+    const calGirlsForNotif = await getCalendarGirls(bookingDate);
+    const girlForNotif = calGirlsForNotif.find((g) => g.id === girlId);
+    const hasShift = girlForNotif?.isWorking ?? false;
+
+    // Only notify during/before her shift (not after shiftEnd)
     const pragueNow = getPragueNow();
-    const pragueHour = pragueNow.getHours();
+    const nowMins = pragueNow.getHours() * 60 + pragueNow.getMinutes();
+    const shiftEndMins = girlForNotif?.shiftEnd
+      ? Number(girlForNotif.shiftEnd.split(':')[0]) * 60 + Number(girlForNotif.shiftEnd.split(':')[1])
+      : 1440;
 
-    // Quiet hours: don't notify girls after 16:00
-    if (pragueHour < 16) {
-      const bookingDate = date;
-      const calGirlsForNotif = await getCalendarGirls(bookingDate);
-      const girlForNotif = calGirlsForNotif.find((g) => g.id === girlId);
-      const hasShift = girlForNotif?.isWorking ?? false;
-
-      if (hasShift) {
+    if (hasShift && nowMins <= shiftEndMins) {
         const girlLink = await db.execute({
           sql: `SELECT chat_id FROM telegram_links
                 WHERE girl_id = ? AND is_active = 1 LIMIT 1`,
@@ -1011,7 +1013,6 @@ async function sendBookingCreatedNotifications(params: {
             sendMessage(String(girlUser.rows[0].telegram_chat_id), girlMsg).catch(() => {});
           }
         }
-      }
     }
   } catch { /* silent */ }
 }
