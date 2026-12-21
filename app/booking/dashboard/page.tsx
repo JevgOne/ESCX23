@@ -1329,17 +1329,44 @@ const DASHBOARD_STYLES = `
     .db-grid-4 { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 768px) {
-    .db-grid-4 { grid-template-columns: 1fr; }
+    .db-grid-4 { grid-template-columns: repeat(2, 1fr); }
     .db-grid-2 { grid-template-columns: 1fr; }
+    .db-card { padding: 12px; }
+    .db-card-value { font-size: 22px; }
+    .db-section { padding: 12px; }
+    .db-list-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 8px;
+    }
+    .db-list-meta {
+      flex-shrink: 1;
+      flex-wrap: wrap;
+      font-size: 11px;
+      gap: 6px;
+    }
+    .db-today { padding: 12px; }
+    .db-today-row {
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 6px 8px;
+    }
     .db-today-time {
-      font-size: 17px;
-      min-width: 48px;
+      font-size: 15px;
+      min-width: 44px;
     }
-    .db-today-girl {
-      font-size: 14px;
+    .db-today-girl { font-size: 13px; }
+    .db-today-loc {
+      margin-left: 0;
+      font-size: 10px;
     }
+    .tl-wrap { padding: 12px; }
     .tl-scroll { display: none; }
     .tl-mobile { display: flex !important; }
+  }
+  @media (max-width: 480px) {
+    .db-grid-4 { grid-template-columns: 1fr; }
   }
 
   /* Mobile timeline list (hidden on desktop) */
@@ -1560,9 +1587,11 @@ const DASHBOARD_STYLES = `
   }
 
   @media (max-width: 768px) {
-    .dg-girl { padding: 8px 10px; }
+    .dg-wrap { padding: 12px; }
+    .dg-girl { padding: 8px; }
     .dg-girl-name { font-size: 13px; }
-    .dg-slot { font-size: 12px; padding: 3px 8px; }
+    .dg-slot { font-size: 11px; padding: 3px 6px; min-width: 40px; }
+    .dg-slot-client { max-width: 50px; }
     .dg-tab { padding: 5px 10px; font-size: 12px; }
   }
 
@@ -1650,13 +1679,15 @@ const DASHBOARD_STYLES = `
   }
 
   @media (max-width: 768px) {
+    .wa-wrap { padding: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .wa-grid {
-      grid-template-columns: 70px repeat(7, 1fr);
+      grid-template-columns: 60px repeat(7, minmax(36px, 1fr));
       gap: 2px;
+      min-width: 320px;
     }
-    .wa-name-col { font-size: 11px; padding: 4px 2px; }
-    .wa-cell { font-size: 11px; min-height: 32px; padding: 4px 1px; }
-    .wa-day-header { font-size: 10px; }
-    .wa-day-date { font-size: 9px; }
+    .wa-name-col { font-size: 10px; padding: 4px 2px; }
+    .wa-cell { font-size: 10px; min-height: 30px; padding: 3px 1px; }
+    .wa-day-header { font-size: 9px; }
+    .wa-day-date { font-size: 8px; }
   }
 `;

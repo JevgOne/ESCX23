@@ -316,8 +316,8 @@ const PAGE_STYLES = `
 .cal-topbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 0 16px;
-  margin: -24px -24px 0;
-  padding: 12px 20px;
+  margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0;
+  padding: 12px var(--sf-pad);
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line);
 }
@@ -355,7 +355,7 @@ const PAGE_STYLES = `
 /* Date bar */
 .cal-date-bar {
   display: flex; align-items: center; gap: 8px;
-  margin: 0 -24px;
+  margin: 0 calc(-1 * var(--sf-pad));
   padding: 10px 20px;
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line);
@@ -380,7 +380,7 @@ const PAGE_STYLES = `
 /* Stats bar */
 .cal-stats-bar {
   display: flex; gap: 24px;
-  margin: 0 -24px;
+  margin: 0 calc(-1 * var(--sf-pad));
   padding: 10px 20px;
   background: var(--bg-elev);
   border-bottom: 1px solid var(--line);
@@ -393,7 +393,7 @@ const PAGE_STYLES = `
 /* Legend */
 .cal-legend {
   display: flex; gap: 16px; flex-wrap: wrap;
-  margin: 0 -24px;
+  margin: 0 calc(-1 * var(--sf-pad));
   padding: 12px 20px;
   border-top: 1px solid var(--line);
   font-size: 11px; color: var(--muted);
@@ -405,15 +405,15 @@ const PAGE_STYLES = `
 }
 
 @media (max-width: 768px) {
-  .cal-topbar { margin: 0 -24px; flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+  .cal-topbar { margin: 0 calc(-1 * var(--sf-pad)); flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
   .cal-topbar-left { min-width: 0; }
   .cal-topbar-date { font-size: 12px; }
   .cal-topbar-right { flex-wrap: wrap; gap: 6px; }
   .cal-btn-new, .cal-btn-break { padding: 6px 12px; font-size: 12px; white-space: nowrap; }
-  .cal-date-bar { margin: 0 -24px; padding: 8px 12px; overflow-x: auto; }
+  .cal-date-bar { margin: 0 calc(-1 * var(--sf-pad)); padding: 8px 12px; overflow-x: auto; }
   .cal-date-day { width: 40px; min-width: 40px; padding: 4px 2px; }
   .cal-date-num { font-size: 14px; }
-  .cal-stats-bar { margin: 0 -24px; padding: 8px 16px; gap: 12px; flex-wrap: wrap; font-size: 11px; }
-  .cal-legend { margin: 0 -24px; padding: 10px 16px; gap: 10px; }
+  .cal-stats-bar { margin: 0 calc(-1 * var(--sf-pad)); padding: 8px 16px; gap: 12px; flex-wrap: wrap; font-size: 11px; }
+  .cal-legend { margin: 0 calc(-1 * var(--sf-pad)); padding: 10px 16px; gap: 10px; }
 }
 `;

@@ -728,8 +728,8 @@ export default async function ClientDetailPage({ params }: Props) {
 const STYLES = `
 /* ─── Breadcrumb ─── */
 .mc-bread {
-  margin: -24px -24px 0;
-  padding: 10px 20px;
+  margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0;
+  padding: 10px var(--sf-pad);
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line);
   display: flex; align-items: center; gap: 8px;
@@ -743,8 +743,8 @@ const STYLES = `
 /* ─── Hero Header ─── */
 .mc-hero {
   position: relative;
-  margin: 0 -24px 20px;
-  padding: 28px 24px 24px;
+  margin: 0 calc(-1 * var(--sf-pad)) 20px;
+  padding: 28px var(--sf-pad) 24px;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
 }
@@ -1295,7 +1295,7 @@ const STYLES = `
 }
 
 @media (max-width: 600px) {
-  .mc-hero { padding: 20px 16px; margin: 0 -16px 16px; }
+  .mc-hero { padding: 20px var(--sf-pad); margin: 0 calc(-1 * var(--sf-pad)) 16px; }
   .mc-avatar { width: 56px; height: 56px; border-radius: 16px; }
   .mc-avatar-letter { font-size: 24px; }
   .mc-hero-name { font-size: 18px; }

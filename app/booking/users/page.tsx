@@ -111,8 +111,8 @@ export default async function UsersPage() {
 const STYLES = `
 .usr-topbar {
   display: flex; align-items: center; justify-content: space-between;
-  margin: -24px -24px 0;
-  padding: 12px 20px;
+  margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0;
+  padding: 12px var(--sf-pad);
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line);
 }
@@ -131,7 +131,7 @@ const STYLES = `
 }
 .usr-info b { color: var(--text); }
 
-.usr-list { margin: 0 -24px; }
+.usr-list { margin: 0 calc(-1 * var(--sf-pad)); }
 .usr-empty {
   padding: 40px 20px; text-align: center;
   color: var(--dim); font-size: 14px;

@@ -201,8 +201,8 @@ export default async function ClientListPage({ searchParams }: Props) {
 const STYLES = `
 .cl-topbar {
   display: flex; align-items: center; justify-content: space-between;
-  margin: -24px -24px 0;
-  padding: 12px 20px;
+  margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0;
+  padding: 12px var(--sf-pad);
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line);
 }
@@ -220,7 +220,7 @@ const STYLES = `
 /* Search */
 .cl-search-bar {
   display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
-  margin: 0 -24px;
+  margin: 0 calc(-1 * var(--sf-pad));
   padding: 12px 20px;
   border-bottom: 1px solid var(--line);
 }
@@ -252,7 +252,7 @@ const STYLES = `
 .cl-filter-chip.active { border-color: var(--coral); color: var(--coral); }
 
 /* List */
-.cl-list { margin: 0 -24px; }
+.cl-list { margin: 0 calc(-1 * var(--sf-pad)); }
 .cl-empty {
   padding: 40px 20px; text-align: center;
   color: var(--dim); font-size: 14px;

@@ -36,8 +36,8 @@ export default async function DedupPage() {
 const STYLES = `
 .dd-topbar {
   display: flex; align-items: center; justify-content: space-between;
-  margin: -24px -24px 0;
-  padding: 12px 20px;
+  margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0;
+  padding: 12px var(--sf-pad);
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line);
 }
@@ -48,7 +48,7 @@ const STYLES = `
 }
 .dd-back:hover { color: var(--coral); border-color: var(--coral); }
 .dd-desc {
-  padding: 14px 20px; margin: 0 -24px;
+  padding: 14px var(--sf-pad); margin: 0 calc(-1 * var(--sf-pad));
   border-bottom: 1px solid var(--line);
   font-size: 13px; color: var(--dim); line-height: 1.5;
 }

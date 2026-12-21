@@ -79,15 +79,15 @@ export default async function NotificationsPage() {
 const STYLES = `
 .nf-topbar {
   display: flex; align-items: center; justify-content: space-between;
-  margin: -24px -24px 0;
-  padding: 12px 20px;
+  margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0;
+  padding: 12px var(--sf-pad);
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line);
 }
 .nf-topbar-title { font-size: 18px; font-weight: 700; }
 .nf-topbar-count { font-size: 13px; color: var(--muted); }
 
-.nf-list { margin: 0 -24px; }
+.nf-list { margin: 0 calc(-1 * var(--sf-pad)); }
 .nf-empty {
   padding: 40px 20px; text-align: center;
   color: var(--dim); font-size: 14px;
@@ -117,4 +117,10 @@ const STYLES = `
   font-size: 11px; font-weight: 600;
 }
 .nf-link:hover { border-color: var(--coral); color: var(--coral); }
+@media (max-width: 768px) {
+  .nf-row { padding: 10px var(--sf-pad); flex-wrap: wrap; gap: 8px; }
+  .nf-meta { flex-direction: row; align-items: center; width: 100%; gap: 8px; }
+  .nf-title { font-size: 13px; flex-wrap: wrap; }
+  .nf-msg { font-size: 12px; }
+}
 `;

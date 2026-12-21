@@ -68,12 +68,12 @@ export default async function LocationsPage() {
 const STYLES = `
 .lp-topbar {
   display: flex; align-items: center; justify-content: space-between;
-  margin: -24px -24px 0; padding: 12px 20px;
+  margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0; padding: 12px var(--sf-pad);
   background: var(--bg-soft); border-bottom: 1px solid var(--line);
 }
 .lp-topbar-title { font-size: 18px; font-weight: 700; }
 .lp-topbar-count { font-size: 13px; color: var(--muted); }
-.lp-list { margin: 0 -24px; }
+.lp-list { margin: 0 calc(-1 * var(--sf-pad)); }
 .lp-empty { padding: 40px 20px; text-align: center; color: var(--dim); font-size: 14px; }
 .lp-row {
   display: flex; align-items: center; gap: 12px;
@@ -97,4 +97,10 @@ const STYLES = `
 .lp-girls { text-align: center; flex-shrink: 0; min-width: 60px; }
 .lp-girls-count { display: block; font-size: 18px; font-weight: 700; color: var(--coral); }
 .lp-girls-label { font-size: 10px; color: var(--dim); text-transform: uppercase; }
+@media (max-width: 768px) {
+  .lp-row { padding: 10px var(--sf-pad); gap: 8px; }
+  .lp-name { font-size: 13px; flex-wrap: wrap; }
+  .lp-girls { min-width: 40px; }
+  .lp-girls-count { font-size: 16px; }
+}
 `;

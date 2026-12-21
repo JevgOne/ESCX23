@@ -87,12 +87,12 @@ export default async function GirlsPage() {
 const STYLES = `
 .gp-topbar {
   display: flex; align-items: center; justify-content: space-between;
-  margin: -24px -24px 0; padding: 12px 20px;
+  margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0; padding: 12px var(--sf-pad);
   background: var(--bg-soft); border-bottom: 1px solid var(--line);
 }
 .gp-topbar-title { font-size: 18px; font-weight: 700; }
 .gp-topbar-count { font-size: 13px; color: var(--muted); }
-.gp-list { margin: 0 -24px; }
+.gp-list { margin: 0 calc(-1 * var(--sf-pad)); }
 .gp-row {
   display: flex; align-items: center; gap: 12px;
   padding: 12px 20px; border-bottom: 1px solid var(--line);
@@ -122,7 +122,7 @@ const STYLES = `
 }
 @media (max-width: 600px) {
   .gp-row { padding: 10px 14px; gap: 10px; }
-  .gp-topbar { margin: -24px -24px 0; padding: 10px 14px; }
+  .gp-topbar { margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0; padding: 10px 14px; }
   .gp-topbar-title { font-size: 16px; }
   .gp-avatar { width: 36px; height: 36px; font-size: 12px; }
   .gp-name { font-size: 13px; }

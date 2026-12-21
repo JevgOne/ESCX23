@@ -39,6 +39,7 @@ const SHELL_STYLES = `
     --teal: #2dd4bf;
     --sidebar-w: 240px;
     --topbar-h: 56px;
+    --sf-pad: 24px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -109,12 +110,14 @@ const SHELL_STYLES = `
   }
   .sf-content {
     flex: 1;
-    padding: 24px;
+    padding: var(--sf-pad);
     overflow-y: auto;
   }
   @media (max-width: 768px) {
+    :root { --sf-pad: 12px; }
     .sf-main-area { margin-left: 0; max-width: 100vw; overflow-x: hidden; }
-    .sf-content { overflow-x: hidden; }
+    .sf-content { padding: var(--sf-pad); overflow-x: hidden; }
+    .sf-topbar { padding: 0 var(--sf-pad); }
   }
 
   /* Mobile hamburger + sidebar toggle */

@@ -142,8 +142,8 @@ export default async function UserEditPage({ params }: Props) {
 const STYLES = `
 .ue-topbar {
   display: flex; align-items: center; gap: 12px;
-  margin: -24px -24px 0;
-  padding: 12px 20px;
+  margin: calc(-1 * var(--sf-pad)) calc(-1 * var(--sf-pad)) 0;
+  padding: 12px var(--sf-pad);
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line);
 }
