@@ -252,6 +252,9 @@ const WEEK_VIEW_STYLES = `
   border-left: 2px solid; cursor: pointer;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   text-decoration: none; color: inherit; display: block;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .cal-wg-mini:hover { opacity: 0.85; }
 

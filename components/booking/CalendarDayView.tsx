@@ -374,6 +374,9 @@ const DAY_VIEW_STYLES = `
   text-decoration: none;
   color: inherit;
   display: block;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .cal-booking:hover {
   transform: scale(1.02);

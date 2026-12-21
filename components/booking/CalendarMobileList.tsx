@@ -189,6 +189,9 @@ const MOBILE_LIST_STYLES = `
     text-decoration: none;
     color: inherit;
     background: rgba(74,222,128,0.05);
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
   .cal-ml-booking:active { opacity: 0.7; }
   .cal-ml-pending {

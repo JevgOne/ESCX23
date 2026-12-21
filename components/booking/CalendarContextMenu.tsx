@@ -124,7 +124,6 @@ export default function CalendarContextMenu({ date, girls }: Props) {
     touchMoved.current = false;
     touchTimer.current = setTimeout(() => {
       if (touchMoved.current) return;
-      e.preventDefault();
       const touch = e.touches[0];
       // Synthesize a contextmenu-like event
       const fakeEvent = new MouseEvent('contextmenu', {
