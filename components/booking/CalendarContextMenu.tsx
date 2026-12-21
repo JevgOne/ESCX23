@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useTransition } from 'react';
+import { useState, useEffect, useCallback, useTransition, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateBookingStatus, rescheduleBooking } from '@/lib/booking-actions';
 
@@ -113,16 +113,57 @@ export default function CalendarContextMenu({ date, girls }: Props) {
     }
   }, []);
 
+  // Long-press for mobile (500ms hold = context menu)
+  const touchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchMoved = useRef(false);
+
+  const handleTouchStart = useCallback((e: TouchEvent) => {
+    const booking = (e.target as HTMLElement).closest('[data-booking-id]') as HTMLElement | null;
+    if (!booking) return;
+
+    touchMoved.current = false;
+    touchTimer.current = setTimeout(() => {
+      if (touchMoved.current) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      // Synthesize a contextmenu-like event
+      const fakeEvent = new MouseEvent('contextmenu', {
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+        bubbles: true,
+      });
+      Object.defineProperty(fakeEvent, 'target', { value: e.target });
+      handleContextMenu(fakeEvent);
+      // Vibrate if available
+      navigator.vibrate?.(30);
+    }, 500);
+  }, [handleContextMenu]);
+
+  const handleTouchMove = useCallback(() => {
+    touchMoved.current = true;
+    if (touchTimer.current) { clearTimeout(touchTimer.current); touchTimer.current = null; }
+  }, []);
+
+  const handleTouchEnd = useCallback(() => {
+    if (touchTimer.current) { clearTimeout(touchTimer.current); touchTimer.current = null; }
+  }, []);
+
   useEffect(() => {
     document.addEventListener('contextmenu', handleContextMenu);
     document.addEventListener('mousedown', handleClick);
     document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('touchstart', handleTouchStart, { passive: true });
+    document.addEventListener('touchmove', handleTouchMove, { passive: true });
+    document.addEventListener('touchend', handleTouchEnd);
     return () => {
       document.removeEventListener('contextmenu', handleContextMenu);
       document.removeEventListener('mousedown', handleClick);
       document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('touchstart', handleTouchStart);
+      document.removeEventListener('touchmove', handleTouchMove);
+      document.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [handleContextMenu, handleClick, handleKeyDown]);
+  }, [handleContextMenu, handleClick, handleKeyDown, handleTouchStart, handleTouchMove, handleTouchEnd]);
 
   // Open modal for move/reassign
   const openModal = (mode: 'move' | 'reassign') => {
@@ -604,4 +645,20 @@ const CTX_STYLES = `
 }
 .ctx-btn-confirm:hover { opacity: 0.9; }
 .ctx-btn-confirm:disabled { opacity: 0.4; cursor: not-allowed; }
+
+@media (max-width: 500px) {
+  .ctx-menu {
+    left: 50% !important; top: auto !important; bottom: 0;
+    transform: translateX(-50%);
+    min-width: calc(100vw - 16px);
+    border-radius: 14px 14px 0 0;
+    padding-bottom: 20px;
+    max-height: 70vh; overflow-y: auto;
+  }
+  .ctx-modal {
+    min-width: 0; width: calc(100vw - 24px);
+    max-height: 85vh; padding: 20px 16px;
+  }
+  .ctx-time-grid { grid-template-columns: repeat(3, 1fr); }
+}
 `;
