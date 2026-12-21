@@ -89,12 +89,12 @@ const STYLES = `
 
 .nf-list { margin: 0 calc(-1 * var(--sf-pad)); }
 .nf-empty {
-  padding: 40px 20px; text-align: center;
+  padding: 40px var(--sf-pad); text-align: center;
   color: var(--dim); font-size: 14px;
 }
 .nf-row {
   display: flex; align-items: flex-start; gap: 12px;
-  padding: 14px 20px;
+  padding: 14px var(--sf-pad);
   border-bottom: 1px solid var(--line);
 }
 .nf-row.unread { background: rgba(242,125,141,0.04); }

@@ -356,7 +356,7 @@ const PAGE_STYLES = `
 .cal-date-bar {
   display: flex; align-items: center; gap: 8px;
   margin: 0 calc(-1 * var(--sf-pad));
-  padding: 10px 20px;
+  padding: 10px var(--sf-pad);
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line);
 }
@@ -381,7 +381,7 @@ const PAGE_STYLES = `
 .cal-stats-bar {
   display: flex; gap: 24px;
   margin: 0 calc(-1 * var(--sf-pad));
-  padding: 10px 20px;
+  padding: 10px var(--sf-pad);
   background: var(--bg-elev);
   border-bottom: 1px solid var(--line);
   font-size: 12px;
@@ -394,7 +394,7 @@ const PAGE_STYLES = `
 .cal-legend {
   display: flex; gap: 16px; flex-wrap: wrap;
   margin: 0 calc(-1 * var(--sf-pad));
-  padding: 12px 20px;
+  padding: 12px var(--sf-pad);
   border-top: 1px solid var(--line);
   font-size: 11px; color: var(--muted);
 }

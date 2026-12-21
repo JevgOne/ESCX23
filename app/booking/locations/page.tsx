@@ -74,10 +74,10 @@ const STYLES = `
 .lp-topbar-title { font-size: 18px; font-weight: 700; }
 .lp-topbar-count { font-size: 13px; color: var(--muted); }
 .lp-list { margin: 0 calc(-1 * var(--sf-pad)); }
-.lp-empty { padding: 40px 20px; text-align: center; color: var(--dim); font-size: 14px; }
+.lp-empty { padding: 40px var(--sf-pad); text-align: center; color: var(--dim); font-size: 14px; }
 .lp-row {
   display: flex; align-items: center; gap: 12px;
-  padding: 14px 20px; border-bottom: 1px solid var(--line);
+  padding: 14px var(--sf-pad); border-bottom: 1px solid var(--line);
 }
 .lp-row.inactive { opacity: 0.5; }
 .lp-icon { font-size: 20px; flex-shrink: 0; }

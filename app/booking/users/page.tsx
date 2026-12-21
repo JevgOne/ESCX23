@@ -133,12 +133,12 @@ const STYLES = `
 
 .usr-list { margin: 0 calc(-1 * var(--sf-pad)); }
 .usr-empty {
-  padding: 40px 20px; text-align: center;
+  padding: 40px var(--sf-pad); text-align: center;
   color: var(--dim); font-size: 14px;
 }
 .usr-row {
   display: flex; align-items: center; gap: 12px;
-  padding: 14px 20px;
+  padding: 14px var(--sf-pad);
   border-bottom: 1px solid var(--line);
 }
 .usr-row.inactive { opacity: 0.5; }
