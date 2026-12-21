@@ -362,4 +362,22 @@ const OVERLAY_STYLES = `
 .bdo-cancel-btns {
   display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end;
 }
+
+@media (max-width: 500px) {
+  .bdo-overlay { padding: 0; align-items: stretch; }
+  .bdo-panel {
+    width: 100%; max-height: 100vh; border-radius: 0;
+    border: none;
+  }
+  .bdo-header { border-radius: 0; }
+  .bdo-hero { padding: 16px; }
+  .bdo-girl { font-size: 22px; }
+  .bdo-datetime { font-size: 17px; }
+  .bdo-client { padding: 12px 16px; }
+  .bdo-actions { padding: 16px; gap: 8px; }
+  .bdo-btn { padding: 14px 6px; font-size: 11px; }
+  .bdo-icon { font-size: 18px; }
+  .bdo-notes { padding: 12px 16px; }
+  .bdo-cancel-modal { padding: 12px 16px; }
+}
 `;
