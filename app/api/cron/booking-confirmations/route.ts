@@ -578,7 +578,7 @@ export async function GET(request: Request) {
         }
       }
 
-      lines.push('', '\u{1F514} O novych rezervacich te budeme informovat az do 16:00.');
+      lines.push('', `\u{1F514} O novych rezervacich te budeme informovat az do ${girl.shiftEnd}.`);
 
       await sendMessage(girlChatId, lines.join('\n')).catch(() => {});
 
