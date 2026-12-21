@@ -34,6 +34,11 @@ export async function markClientArrived(
     args: [user.id, bookingId],
   });
 
+  // Sync to Google Calendar
+  import('./gcal').then(({ syncBookingStatusToGCal }) => {
+    syncBookingStatusToGCal(bookingId, 'in_progress').catch(() => {});
+  }).catch(() => {});
+
   return { ok: true };
 }
 
@@ -66,6 +71,11 @@ export async function markBookingCompleted(
     sql: `UPDATE bookings_v2 SET status = 'completed', completed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP, updated_by = ? WHERE id = ?`,
     args: [user.id, bookingId],
   });
+
+  // Sync to Google Calendar
+  import('./gcal').then(({ syncBookingStatusToGCal }) => {
+    syncBookingStatusToGCal(bookingId, 'completed').catch(() => {});
+  }).catch(() => {});
 
   // Update client stats
   const points = Number(row.points_earned);

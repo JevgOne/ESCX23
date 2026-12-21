@@ -862,7 +862,7 @@ export async function updateBookingStatus(
     args,
   });
 
-  // Remove from Google Calendar when booking is cancelled
+  // Sync status to Google Calendar
   if (['cancelled_client', 'cancelled_girl', 'declined'].includes(newStatus)) {
     import('./gcal').then(({ removeBookingFromGCal }) => {
       removeBookingFromGCal(bookingId).catch(() => {});
@@ -872,6 +872,10 @@ export async function updateBookingStatus(
     db.execute({
       sql: 'UPDATE booking_reminders SET sent = 1 WHERE booking_id = ? AND sent = 0',
       args: [bookingId],
+    }).catch(() => {});
+  } else if (['in_progress', 'completed', 'no_show', 'confirmed'].includes(newStatus)) {
+    import('./gcal').then(({ syncBookingStatusToGCal }) => {
+      syncBookingStatusToGCal(bookingId, newStatus).catch(() => {});
     }).catch(() => {});
   }
 

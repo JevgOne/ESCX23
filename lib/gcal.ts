@@ -628,6 +628,47 @@ export async function removeBookingFromGCal(bookingId: number): Promise<void> {
   }
 }
 
+// --- Sync booking status back to GCal ---
+
+export async function syncBookingStatusToGCal(bookingId: number, newStatus: string): Promise<void> {
+  try {
+    const res = await db.execute({
+      sql: `SELECT b.girl_id, b.google_event_id, b.google_calendar_id,
+                   COALESCE(bc.nickname, 'Klient') AS client_nickname
+            FROM bookings_v2 b
+            LEFT JOIN booking_clients bc ON bc.id = b.client_id
+            WHERE b.id = ? AND b.google_event_id IS NOT NULL`,
+      args: [bookingId],
+    });
+    if (res.rows.length === 0) return;
+
+    const row = res.rows[0];
+    const girlId = Number(row.girl_id);
+    const eventId = String(row.google_event_id);
+    const calId = row.google_calendar_id ? String(row.google_calendar_id) : await getGirlCalendarId(girlId);
+    const clientName = String(row.client_nickname);
+
+    const token = await getValidAccessTokenByGirl(girlId);
+    if (!token) return;
+
+    const statusSummaryMap: Record<string, string> = {
+      in_progress: `👍 ${clientName}`,
+      completed: `✅ ${clientName}`,
+      no_show: `👎 ${clientName}`,
+      confirmed: `✓ ${clientName}`,
+    };
+
+    const summary = statusSummaryMap[newStatus];
+    if (summary) {
+      await updateCalendarEvent(token, eventId, { summary }, calId);
+      console.log(`[gcal] Updated event for booking #${bookingId}: ${newStatus} → "${summary}"`);
+    }
+    // cancelled/declined handled by removeBookingFromGCal()
+  } catch (e) {
+    console.error(`[gcal] syncBookingStatusToGCal failed for booking #${bookingId}:`, e);
+  }
+}
+
 // --- Google Contacts (People API) ---
 
 export interface GoogleContact {
