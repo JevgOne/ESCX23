@@ -147,6 +147,22 @@ export default async function StudioLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const hdrs = await headers();
+  const pathname = hdrs.get('x-pathname') ?? '';
+
+  // Login page — render without auth shell (no header/nav)
+  const isPublicRoute = pathname === '/studio/login' || pathname.startsWith('/studio/login/');
+  if (isPublicRoute) {
+    return (
+      <html lang="cs">
+        <body>
+          <style dangerouslySetInnerHTML={{ __html: STUDIO_STYLES }} />
+          {children}
+        </body>
+      </html>
+    );
+  }
+
   const user = await getCurrentUser();
 
   if (!user) {
@@ -155,9 +171,6 @@ export default async function StudioLayout({
   if (user.role !== 'girl') {
     redirect('/studio/login');
   }
-
-  const hdrs = await headers();
-  const pathname = hdrs.get('x-pathname') ?? '';
 
   // Check if girl must change password — redirect to onboarding wizard
   if (!pathname.startsWith('/studio/onboarding')) {
