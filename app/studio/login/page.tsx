@@ -122,47 +122,45 @@ export default async function StudioLoginPage({
   const { error } = await searchParams;
 
   return (
-    <html lang="cs">
-      <body>
-        <style dangerouslySetInnerHTML={{ __html: LOGIN_STYLES }} />
-        <div className="login-shell">
-          <div className="login-card">
-            <div className="login-brand">
-              <div className="login-logo">SF</div>
-              <span className="login-tag">STUDIOFLOW</span>
+    <>
+      <style dangerouslySetInnerHTML={{ __html: LOGIN_STYLES }} />
+      <div className="login-shell">
+        <div className="login-card">
+          <div className="login-brand">
+            <div className="login-logo">SF</div>
+            <span className="login-tag">STUDIOFLOW</span>
+          </div>
+          <h1>Prihlaseni</h1>
+          <p className="login-sub">Interni system pro clenky studia</p>
+
+          {error === 'invalid' && (
+            <p className="login-error">Nespravny email nebo heslo.</p>
+          )}
+          {error === 'ratelimit' && (
+            <p className="login-error">Prilis mnoho pokusu. Zkuste to za 15 minut.</p>
+          )}
+
+          <form action={loginGirl}>
+            <div className="login-field">
+              <label htmlFor="email">EMAIL</label>
+              <input id="email" name="email" type="email" required placeholder="vas@email.cz" autoComplete="email" />
             </div>
-            <h1>Prihlaseni</h1>
-            <p className="login-sub">Interni system pro clenky studia</p>
-
-            {error === 'invalid' && (
-              <p className="login-error">Nespravny email nebo heslo.</p>
-            )}
-            {error === 'ratelimit' && (
-              <p className="login-error">Prilis mnoho pokusu. Zkuste to za 15 minut.</p>
-            )}
-
-            <form action={loginGirl}>
-              <div className="login-field">
-                <label htmlFor="email">EMAIL</label>
-                <input id="email" name="email" type="email" required placeholder="vas@email.cz" autoComplete="email" />
-              </div>
-              <div className="login-field">
-                <label htmlFor="password">HESLO</label>
-                <input id="password" name="password" type="password" required placeholder="--------" autoComplete="current-password" />
-              </div>
-              <label className="login-remember">
-                <input type="checkbox" name="remember" />
-                <span>Zapamatovat si me (7 dni)</span>
-              </label>
-              <button type="submit" className="login-submit">Prihlasit se</button>
-            </form>
-
-            <div className="login-foot">
-              Pouze pro autorizovany personal
+            <div className="login-field">
+              <label htmlFor="password">HESLO</label>
+              <input id="password" name="password" type="password" required placeholder="--------" autoComplete="current-password" />
             </div>
+            <label className="login-remember">
+              <input type="checkbox" name="remember" />
+              <span>Zapamatovat si me (7 dni)</span>
+            </label>
+            <button type="submit" className="login-submit">Prihlasit se</button>
+          </form>
+
+          <div className="login-foot">
+            Pouze pro autorizovany personal
           </div>
         </div>
-      </body>
-    </html>
+      </div>
+    </>
   );
 }
