@@ -111,6 +111,7 @@ interface ProfilDetailsProps {
   styleWardrobe?: string | null;
   subtitle?: string | null;
   weekSchedule?: WeekDaySchedule[];
+  isEscortToday?: boolean;
 }
 
 const FLAG_MAP: Record<string, string> = {
@@ -217,7 +218,7 @@ const PIERCING_VAL: Record<string, Record<string, string>> = {
 
 const LATER_LBL: Record<string, string> = { cs: 'Později', en: 'Later', de: 'Später', uk: 'Пізніше' };
 
-export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo, shiftStatus = 'off', services = [], plans = [], altDistricts = [], scheduleLocation, scheduleLocationSlug, scheduleAddress, primaryPhotoUrl, personalMessage, voiceUrl, styleWardrobe, subtitle, weekSchedule = [] }: ProfilDetailsProps) {
+export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo, shiftStatus = 'off', services = [], plans = [], altDistricts = [], scheduleLocation, scheduleLocationSlug, scheduleAddress, primaryPhotoUrl, personalMessage, voiceUrl, styleWardrobe, subtitle, weekSchedule = [], isEscortToday = false }: ProfilDetailsProps) {
   const name = String(girl.name ?? '');
   const age = Number(girl.age ?? 0);
   const rating = Number(girl.rating ?? 0);
@@ -526,9 +527,7 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
       )}
 
       {/* Ceník — clean rows, desktop + mobile */}
-      {plans.length > 0 && (
-        <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} girlName={name} phone={phone} />
-      )}
+      <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} girlName={name} phone={phone} isEscortToday={isEscortToday} />
 
       {/* Týdenní rozvrh — pod ceníkem */}
       {wsUpcoming.length > 0 && (

@@ -247,9 +247,9 @@ export default async function ProfilPage({ params, searchParams }: Props) {
   const photoTyped = photos as unknown as PhotoRow[];
   const reviewTyped = reviews as unknown as ReviewRow[];
   const planTyped = plans as unknown as PlanRow[];
-  const minPrice = planTyped.length > 0
-    ? Math.min(...planTyped.map(p => Number(p.price)))
-    : null;
+  const minPrice = todaySchedule.isEscortToday
+    ? 4000
+    : (planTyped.length > 0 ? Math.min(...planTyped.map(p => Number(p.price))) : null);
   const girlTyped = girlWithStats as unknown as GirlRow;
   const servicesTyped = services as ServiceRow[];
 
@@ -435,6 +435,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
               scheduleLocation={todaySchedule.scheduleLocation}
               scheduleLocationSlug={todaySchedule.scheduleLocationSlug}
               scheduleAddress={todaySchedule.scheduleAddress}
+              isEscortToday={todaySchedule.isEscortToday}
               primaryPhotoUrl={(() => {
                 const primary = photoTyped.find((p) => p.is_primary) ?? photoTyped[0];
                 return primary?.url ? String(primary.url) : null;

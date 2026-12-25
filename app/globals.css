@@ -5610,6 +5610,46 @@ html.lightbox-active .profile-sticky-bar-desktop {
 }
 
 /* =========================================================
+   Escort pricing — profile card (ProfilPricing escort mode)
+   ========================================================= */
+.escort-pricing-profile {
+  padding: 16px 18px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+}
+.escort-pricing-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.escort-pricing-amount {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-coral);
+}
+.escort-pricing-unit {
+  font-size: 14px;
+  color: rgba(255,255,255,0.5);
+}
+.escort-pricing-transport {
+  font-size: 14px;
+  color: rgba(255,255,255,0.6);
+  margin-bottom: 10px;
+}
+.escort-pricing-note {
+  font-size: 12px;
+  color: rgba(255,255,255,0.4);
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+.escort-pricing-ctas {
+  display: flex;
+  gap: 8px;
+}
+
+/* =========================================================
    Experience flow — pulse timeline of how a visit unfolds.
    Currently used on /cenik (ExperienceFlow.tsx). Generic block,
    see docs/OBSAHOVE-BLOKY.md for reuse elsewhere.
@@ -15833,8 +15873,25 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
   }
   /* Filter bar v2 */
   .filter-bar-v2 {
+    position: relative;
     padding: 10px 0 12px;
   }
+  .filter-row-top {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .filter-search-v2 { grid-column: 1 / -1; }
+  .filter-status-toggle,
+  .filter-type-toggle {
+    width: 100%;
+  }
+  .filter-sort-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .filter-sort-v2 { flex: 1; }
+  .filter-submit-v2 { width: 100%; }
   .filter-row-chips {
     flex-wrap: nowrap;
     overflow-x: auto;

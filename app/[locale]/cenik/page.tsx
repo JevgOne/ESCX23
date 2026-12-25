@@ -287,12 +287,12 @@ export default async function CenikPage({
               </div>
               <div className="escort-card-rule">
                 {locale === 'en'
-                  ? 'Min. duration = round-trip travel time (e.g. 30 min there + back → min. 1 hour)'
+                  ? 'Min. duration = round-trip travel + min. 1 hour of service (e.g. 30 min there + back → min. 2 hours)'
                   : locale === 'de'
-                    ? 'Min. Dauer = Gesamtfahrzeit (z. B. 30 Min. hin + zurück → min. 1 Std.)'
+                    ? 'Min. Dauer = Gesamtfahrzeit + min. 1 Std. Service (z. B. 30 Min. hin + zurück → min. 2 Std.)'
                     : locale === 'uk'
-                      ? 'Мін. тривалість = час дороги туди й назад (напр. 30 хв туди + назад → мін. 1 год)'
-                      : 'Min. doba = celková cesta tam i zpět (např. 30 min tam + zpět → min. 1 hodina)'}
+                      ? 'Мін. тривалість = дорога туди й назад + мін. 1 година послуги (напр. 30 хв туди + назад → мін. 2 години)'
+                      : 'Min. doba = cesta tam + zpět + min. 1 hodina služby (např. 30 min tam + zpět → min. 2 hodiny)'}
               </div>
             </div>
             <div className="escort-card-right">
