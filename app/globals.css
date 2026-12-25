@@ -5670,6 +5670,12 @@ html.lightbox-active .profile-sticky-bar-desktop {
 .escort-cta-wa:hover { background: #2ee673; color: #fff; }
 .escort-cta-tg { background: #229ed9; }
 .escort-cta-tg:hover { background: #35b1ec; color: #fff; }
+@media (max-width: 768px) {
+  .escort-pricing-profile { padding: 14px 14px; }
+  .escort-pricing-amount { font-size: 22px; }
+  .escort-pricing-ctas { flex-direction: column; gap: 8px; }
+  .escort-cta { padding: 12px 16px; font-size: 15px; width: 100%; }
+}
 
 /* =========================================================
    Experience flow — pulse timeline of how a visit unfolds.
