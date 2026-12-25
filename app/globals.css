@@ -5648,8 +5648,28 @@ html.lightbox-active .profile-sticky-bar-desktop {
 }
 .escort-pricing-ctas {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
+.escort-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s, transform 0.1s;
+  flex: 1;
+  justify-content: center;
+}
+.escort-cta:hover { transform: translateY(-1px); }
+.escort-cta:active { transform: scale(0.98); }
+.escort-cta-wa { background: #25d366; }
+.escort-cta-wa:hover { background: #2ee673; color: #fff; }
+.escort-cta-tg { background: #229ed9; }
+.escort-cta-tg:hover { background: #35b1ec; color: #fff; }
 
 /* =========================================================
    Experience flow — pulse timeline of how a visit unfolds.

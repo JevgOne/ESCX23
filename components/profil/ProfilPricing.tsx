@@ -102,14 +102,14 @@ export default function ProfilPricing({ plans, locale, girlName, phone, isEscort
           <div className="escort-pricing-note">{esc.note}</div>
           <div className="escort-pricing-ctas">
             {waUrl && (
-              <a href={waUrl} target="_blank" rel="noopener noreferrer" className="pricing-row-book pricing-row-wa-btn" aria-label="WhatsApp">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d={WA_SVG} /></svg>
-                <span className="pricing-row-cta-label">WhatsApp</span>
+              <a href={waUrl} target="_blank" rel="noopener noreferrer" className="escort-cta escort-cta-wa" aria-label="WhatsApp">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d={WA_SVG} /></svg>
+                WhatsApp
               </a>
             )}
-            <a href={tgUrl} target="_blank" rel="noopener noreferrer" className="pricing-row-book pricing-row-tg-btn" aria-label="Telegram">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d={TG_SVG} /></svg>
-              <span className="pricing-row-cta-label">Telegram</span>
+            <a href={tgUrl} target="_blank" rel="noopener noreferrer" className="escort-cta escort-cta-tg" aria-label="Telegram">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d={TG_SVG} /></svg>
+              Telegram
             </a>
           </div>
         </div>
