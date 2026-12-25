@@ -82,7 +82,7 @@ export async function uploadPhotoForm(formData: FormData) {
   }
 
   revalidatePath(`/cs/admin/divky/${girlId}/fotky`);
-  revalidatePath(`/cs/studio/fotky`);
+  revalidatePath('/studio/dashboard');
   revalidatePath(`/cs`);
 
   if (source === 'admin') {

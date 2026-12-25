@@ -1,24 +1,15 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
 import { getCurrentUser, authenticate } from '@/lib/auth';
 
-async function getLocale(): Promise<string> {
-  const hdrs = await headers();
-  const pathname = hdrs.get('x-pathname') ?? '';
-  const match = pathname.match(/^\/(cs|en|de|uk)\//);
-  return match ? match[1] : 'cs';
-}
-
 /** Step 1: Change password + optional personal message. */
 export async function onboardingStep1(formData: FormData) {
   const user = await getCurrentUser();
   if (!user || user.role !== 'girl') {
-    const locale = await getLocale();
-    redirect(`/${locale}/studio/login`);
+    redirect('/studio/login');
   }
 
   const currentPassword = String(formData.get('currentPassword') ?? '');
@@ -26,24 +17,22 @@ export async function onboardingStep1(formData: FormData) {
   const confirmPassword = String(formData.get('confirmPassword') ?? '');
   const personalMessage = String(formData.get('personal_message') ?? '').trim().slice(0, 160) || null;
 
-  const locale = await getLocale();
-
   if (!currentPassword || !newPassword || !confirmPassword) {
-    redirect(`/${locale}/studio/onboarding?step=1&error=missing`);
+    redirect('/studio/onboarding?step=1&error=missing');
   }
 
   if (newPassword.length < 8) {
-    redirect(`/${locale}/studio/onboarding?step=1&error=short`);
+    redirect('/studio/onboarding?step=1&error=short');
   }
 
   if (newPassword !== confirmPassword) {
-    redirect(`/${locale}/studio/onboarding?step=1&error=mismatch`);
+    redirect('/studio/onboarding?step=1&error=mismatch');
   }
 
   // Verify current (generated) password
   const verified = await authenticate(user.email, currentPassword);
   if (!verified) {
-    redirect(`/${locale}/studio/onboarding?step=1&error=wrong`);
+    redirect('/studio/onboarding?step=1&error=wrong');
   }
 
   // Hash + update + clear force flag
@@ -62,18 +51,16 @@ export async function onboardingStep1(formData: FormData) {
     });
   }
 
-  redirect(`/${locale}/studio/onboarding?step=2`);
+  redirect('/studio/onboarding?step=2');
 }
 
 /** Step 3: Save services, languages, hashtags. */
 export async function onboardingStep3(formData: FormData) {
   const user = await getCurrentUser();
   if (!user || user.role !== 'girl' || !user.girl_id) {
-    const locale = await getLocale();
-    redirect(`/${locale}/studio/login`);
+    redirect('/studio/login');
   }
   const girlId = user.girl_id;
-  const locale = await getLocale();
 
   // Services
   const serviceIds = formData.getAll('services').map(Number).filter(Boolean);
@@ -112,17 +99,15 @@ export async function onboardingStep3(formData: FormData) {
     });
   }
 
-  revalidatePath(`/${locale}/studio/sluzby`);
-  redirect(`/${locale}/studio/onboarding?step=4`);
+  revalidatePath('/cs/studio/sluzby');
+  redirect('/studio/onboarding?step=4');
 }
 
 /** Step 5: Complete onboarding → redirect to dashboard. */
 export async function completeOnboarding() {
   const user = await getCurrentUser();
   if (!user || user.role !== 'girl') {
-    const locale = await getLocale();
-    redirect(`/${locale}/studio/login`);
+    redirect('/studio/login');
   }
-  const locale = await getLocale();
-  redirect(`/${locale}/studio`);
+  redirect('/studio/dashboard');
 }

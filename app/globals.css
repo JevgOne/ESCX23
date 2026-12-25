@@ -2170,9 +2170,16 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
 
 /* ===== ADMIN PANEL ===== */
 
+body:has(.admin-shell) {
+  overflow-x: clip;
+  max-width: 100vw;
+}
+
 .admin-shell {
   display: flex;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .admin-sidebar {
@@ -2359,8 +2366,11 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
 .admin-main {
   flex: 1;
   min-width: 0;
+  max-width: 100%;
   padding: 24px 32px;
   overflow-x: hidden;
+  overflow-x: clip;
+  box-sizing: border-box;
 }
 
 .girl-detail-grid {

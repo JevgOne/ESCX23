@@ -158,7 +158,7 @@ export default async function StudioNotificationsPage() {
             <div key={n.id} className={`notif-item ${!n.isRead ? 'notif-item-unread' : ''}`}>
               <div className={dotClass(n.type)} />
               <div className="notif-body">
-                <div className="notif-text" dangerouslySetInnerHTML={{ __html: n.message }} />
+                <div className="notif-text">{n.message}</div>
                 <div className="notif-time">{formatRelativeTime(n.createdAt, now)}</div>
               </div>
             </div>
@@ -173,7 +173,7 @@ export default async function StudioNotificationsPage() {
             <div key={n.id} className={`notif-item ${!n.isRead ? 'notif-item-unread' : ''}`}>
               <div className={dotClass(n.type)} />
               <div className="notif-body">
-                <div className="notif-text" dangerouslySetInnerHTML={{ __html: n.message }} />
+                <div className="notif-text">{n.message}</div>
                 <div className="notif-time">{formatRelativeTime(n.createdAt, now)}</div>
               </div>
             </div>

@@ -1,5 +1,4 @@
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
 import StudioSidebar from '@/components/studio/StudioSidebar';
@@ -26,17 +25,13 @@ export default async function StudioLayout({
   const isLogin = pathname.endsWith('/studio/login');
 
   if (!isLogin) {
-    const user = await requireGirl();
-    // First login → redirect to onboarding wizard (unless already there)
-    if (user.force_password_change && !pathname.includes('/studio/onboarding')) {
-      redirect(`/${locale}/studio/onboarding`);
-    }
+    await requireGirl();
   }
 
   if (isLogin) {
     return (
       <>
-        <style dangerouslySetInnerHTML={{ __html: '.topbar, header.header, footer.footer { display: none !important; }' }} />
+        <style dangerouslySetInnerHTML={{ __html: '.topbar, header.header, footer, footer.footer, #footer, .mobile-bottom-bar { display: none !important; }' }} />
         {children}
       </>
     );
@@ -44,7 +39,7 @@ export default async function StudioLayout({
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: '.topbar, header.header, footer.footer { display: none !important; }' }} />
+      <style dangerouslySetInnerHTML={{ __html: '.topbar, header.header, footer, footer.footer, #footer, .mobile-bottom-bar { display: none !important; }' }} />
       <div className="studio-shell">
         <StudioSidebar />
         <div className="studio-main">{children}</div>

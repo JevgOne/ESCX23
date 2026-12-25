@@ -432,7 +432,7 @@ export async function createGirlFromApplication(formData: FormData) {
   }
 
   // Send credentials via Telegram (if available)
-  const studioUrl = 'https://www.lovelygirls.cz/cs/studio';
+  const studioUrl = 'https://www.lovelygirls.cz/studio/dashboard';
   const tgHandle = app.telegram ? String(app.telegram).trim() : null;
   if (tgHandle) {
     try {

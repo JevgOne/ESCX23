@@ -53,7 +53,7 @@ export default async function AdminLayout({
   if (isLogin) {
     return (
       <>
-        <style dangerouslySetInnerHTML={{ __html: '.topbar, header.header, footer.footer { display: none !important; }' }} />
+        <style dangerouslySetInnerHTML={{ __html: '.topbar, header.header, footer, footer.footer, #footer, .mobile-bottom-bar { display: none !important; }' }} />
         {children}
       </>
     );
@@ -61,7 +61,7 @@ export default async function AdminLayout({
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: '.topbar, header.header, footer.footer { display: none !important; }' }} />
+      <style dangerouslySetInnerHTML={{ __html: '.topbar, header.header, footer, footer.footer, #footer, .mobile-bottom-bar { display: none !important; }' }} />
       <input type="checkbox" id="admin-sidebar-toggle" className="admin-sidebar-toggle-input" />
       <div className="admin-shell">
         <label htmlFor="admin-sidebar-toggle" className="admin-sidebar-overlay" aria-hidden="true" />

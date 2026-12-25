@@ -1,62 +1,70 @@
 import { setRequestLocale } from 'next-intl/server';
 import { requireGirl } from '@/lib/auth';
-import { getGirlById, getGirlProfileCompletion } from '@/lib/queries';
-import { pragueDateISO, pragueDayOfWeek, formatPragueTime } from '@/lib/utils';
+import { pragueDateISO, pragueDayOfWeek } from '@/lib/utils';
 import { db } from '@/lib/db';
-import StudioTopbar from '@/components/studio/StudioTopbar';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const DAY_LABELS_CS = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle'];
-const MONTH_CS = ['ledna','února','března','dubna','května','června','července','srpna','září','října','listopadu','prosince'];
+const DAY_CS = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle'];
+const MON_CS = ['ledna','února','března','dubna','května','června','července','srpna','září','října','listopadu','prosince'];
 
-async function getTodayStatus(girlId: number) {
+async function getDashboardData(girlId: number) {
   const today = pragueDateISO();
   const dow = pragueDayOfWeek();
 
-  const [exRes, schedRes] = await Promise.all([
-    db.execute({
-      sql: `SELECT exception_type, start_time, end_time FROM schedule_exceptions WHERE girl_id = ? AND date = ? LIMIT 1`,
-      args: [girlId, today],
-    }),
-    db.execute({
-      sql: `SELECT start_time, end_time FROM girl_schedules WHERE girl_id = ? AND day_of_week = ? AND is_active = 1 LIMIT 1`,
-      args: [girlId, dow],
-    }),
+  const [
+    girlRes,
+    photoRes,
+    reviewRes,
+    todayBookingsRes,
+    schedExRes,
+    schedRes,
+  ] = await Promise.all([
+    db.execute({ sql: `SELECT name, age, height, weight, bust, eyes, hair FROM girls WHERE id = ? LIMIT 1`, args: [girlId] }),
+    db.execute({ sql: `SELECT url FROM girl_photos WHERE girl_id = ? ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1`, args: [girlId] }),
+    db.execute({ sql: `SELECT COUNT(*) AS cnt, COALESCE(ROUND(AVG(rating), 1), 0) AS avg FROM reviews WHERE girl_id = ? AND status = 'approved'`, args: [girlId] }),
+    db.execute({ sql: `SELECT COUNT(*) AS cnt FROM bookings_v2 WHERE girl_id = ? AND date = ? AND status IN ('confirmed', 'completed')`, args: [girlId, today] }),
+    db.execute({ sql: `SELECT exception_type, start_time, end_time FROM schedule_exceptions WHERE girl_id = ? AND date = ? LIMIT 1`, args: [girlId, today] }),
+    db.execute({ sql: `SELECT start_time, end_time FROM girl_schedules WHERE girl_id = ? AND day_of_week = ? AND is_active = 1 LIMIT 1`, args: [girlId, dow] }),
   ]);
 
-  const ex = exRes.rows[0] ?? null;
-  const sch = schedRes.rows[0] ?? null;
+  const girl = girlRes.rows[0];
+  const photo = photoRes.rows[0]?.url ? String(photoRes.rows[0].url) : null;
+  const reviewCount = Number(reviewRes.rows[0]?.cnt ?? 0);
+  const reviewAvg = Number(reviewRes.rows[0]?.avg ?? 0);
+  const todayBookings = Number(todayBookingsRes.rows[0]?.cnt ?? 0);
 
-  if (ex && ex.exception_type === 'unavailable') return { online: false, timeRange: null };
-  if (ex && ex.exception_type === 'custom_hours') {
+  // Today's shift
+  const ex = schedExRes.rows[0] ?? null;
+  const sch = schedRes.rows[0] ?? null;
+  let shift: { online: boolean; time: string | null } = { online: false, time: null };
+
+  if (ex && ex.exception_type === 'unavailable') {
+    shift = { online: false, time: null };
+  } else if (ex && ex.exception_type === 'custom_hours') {
     const f = ex.start_time ? String(ex.start_time).substring(0, 5) : null;
     const t = ex.end_time ? String(ex.end_time).substring(0, 5) : null;
-    return { online: true, timeRange: f && t ? `${f} — ${t}` : null };
-  }
-  if (sch) {
+    shift = { online: true, time: f && t ? `${f} – ${t}` : null };
+  } else if (sch) {
     const f = sch.start_time ? String(sch.start_time).substring(0, 5) : null;
     const t = sch.end_time ? String(sch.end_time).substring(0, 5) : null;
-    return { online: true, timeRange: f && t ? `${f} — ${t}` : null };
+    shift = { online: true, time: f && t ? `${f} – ${t}` : null };
   }
-  return { online: false, timeRange: null };
-}
 
-async function getPendingCounts(girlId: number) {
-  const [photosRes, reviewsRes] = await Promise.all([
-    db.execute({
-      sql: `SELECT COUNT(*) AS cnt FROM girl_photos WHERE girl_id = ? AND is_primary = 0`,
-      args: [girlId],
-    }),
-    db.execute({
-      sql: `SELECT COUNT(*) AS cnt FROM reviews WHERE girl_id = ? AND (status IS NULL OR status = 'pending')`,
-      args: [girlId],
-    }),
-  ]);
   return {
-    pendingPhotos: Number(photosRes.rows[0]?.cnt ?? 0),
-    pendingReviews: Number(reviewsRes.rows[0]?.cnt ?? 0),
+    name: girl ? String(girl.name ?? '') : '',
+    age: girl?.age ? Number(girl.age) : null,
+    height: girl?.height ? Number(girl.height) : null,
+    weight: girl?.weight ? Number(girl.weight) : null,
+    bust: girl?.bust ? String(girl.bust) : null,
+    eyes: girl?.eyes ? String(girl.eyes) : null,
+    hair: girl?.hair ? String(girl.hair) : null,
+    photo,
+    reviewCount,
+    reviewAvg,
+    todayBookings,
+    shift,
   };
 }
 
@@ -70,100 +78,60 @@ export default async function StudioDashboardPage({
 
   const user = await requireGirl();
   const girlId = user.girl_id!;
+  const data = await getDashboardData(girlId);
 
-  const [girl, completion, todayStatus, pending] = await Promise.all([
-    getGirlById(girlId),
-    getGirlProfileCompletion(girlId),
-    getTodayStatus(girlId),
-    getPendingCounts(girlId),
-  ]);
-
-  const name = girl ? String(girl.name ?? '') : '';
-  const location = girl?.location ? String(girl.location) : null;
-
-  const now = new Date();
-  const pragueNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Prague' }));
-  const dow = pragueDayOfWeek();
-  const dayLabel = DAY_LABELS_CS[dow];
-  const dayNum = pragueNow.getDate();
-  const monthLabel = MONTH_CS[pragueNow.getMonth()];
-
-  const completionFill = Math.min(100, Math.max(0, completion));
-  const filledBlocks = Math.round(completionFill / 100 * 14);
-  const emptyBlocks = 14 - filledBlocks;
-  const bar = '█'.repeat(filledBlocks) + '░'.repeat(emptyBlocks);
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' }));
+  const dayLabel = DAY_CS[pragueDayOfWeek()];
+  const dateStr = `${dayLabel} ${now.getDate()}. ${MON_CS[now.getMonth()]}`;
 
   return (
-    <>
-      <StudioTopbar title="Studio" />
-
-      <div className="studio-dashboard">
-        <div className="studio-greeting">
-          Ahoj {name} 👋
-        </div>
-
-        <div className="studio-completion-card">
-          <div className="completion-label">Vyplněnost profilu: <strong>{completionFill}%</strong></div>
-          <div className="completion-bar">
-            <div className="completion-bar-fill" style={{ width: `${completionFill}%` }} />
-          </div>
-          <div className="completion-bar-text">{bar} <span className="completion-percent">{completionFill}%</span></div>
-        </div>
-
-        <div className="studio-today-card">
-          <div className="studio-today-label">DNES {dayLabel} {dayNum}. {monthLabel}</div>
-          <div className="studio-today-status">
-            <span className={`studio-status-dot ${todayStatus.online ? 'dot-online' : 'dot-off'}`} />
-            <span>{todayStatus.online ? 'Online' : 'Volno'}</span>
-            {todayStatus.timeRange && <span className="studio-today-time">· {todayStatus.timeRange}</span>}
-            {location && <span className="studio-today-loc">· {location}</span>}
-            <a href={`/${locale}/studio/dostupnost`} className="studio-today-change">[Změnit]</a>
-          </div>
-        </div>
-
-        <div className="studio-stats-section">
-          <div className="studio-section-title">Statistiky tento měsíc</div>
-          <div className="dashboard-stats-row">
-            <div className="dashboard-stat">
-              <div className="dashboard-stat-num">—</div>
-              <div className="dashboard-stat-label">Zobrazení</div>
-            </div>
-            <div className="dashboard-stat">
-              <div className="dashboard-stat-num">—</div>
-              <div className="dashboard-stat-label">Bookingy</div>
-            </div>
-            <div className="dashboard-stat">
-              <div className="dashboard-stat-num">—</div>
-              <div className="dashboard-stat-label">Hodnocení</div>
-            </div>
-          </div>
-        </div>
-
-        {(pending.pendingPhotos > 0 || pending.pendingReviews > 0) && (
-          <div className="pending-tasks">
-            <div className="studio-section-title">Pending</div>
-            {pending.pendingPhotos > 0 && (
-              <div className="pending-task-item">
-                ⚠ {pending.pendingPhotos} {pending.pendingPhotos === 1 ? 'fotka čeká' : 'fotek čeká'} na schválení
-              </div>
-            )}
-            {pending.pendingReviews > 0 && (
-              <div className="pending-task-item">
-                ⚠ {pending.pendingReviews} {pending.pendingReviews === 1 ? 'nová recenze' : 'nové recenze'} ke schválení
-              </div>
-            )}
-          </div>
+    <div className="sf-dashboard">
+      {/* Hero photo */}
+      <div className="sf-hero">
+        {data.photo ? (
+          <img src={data.photo} alt={data.name} className="sf-hero-img" />
+        ) : (
+          <div className="sf-hero-placeholder">📷</div>
         )}
-
-        <div className="quick-actions-section">
-          <div className="studio-section-title">Rychlé akce</div>
-          <div className="quick-actions-row">
-            <a href={`/${locale}/studio/zakladni`} className="quick-action-btn">👤 Editovat profil</a>
-            <a href={`/${locale}/studio/dostupnost`} className="quick-action-btn">📅 Dostupnost</a>
-            <a href={`/${locale}/studio/profil-status`} className="quick-action-btn">🟢 Status</a>
-          </div>
+        <div className="sf-hero-overlay">
+          <h1 className="sf-hero-name">{data.name}{data.age ? `, ${data.age}` : ''}</h1>
         </div>
       </div>
-    </>
+
+      {/* Stats row */}
+      <div className="sf-stats">
+        <div className="sf-stat">
+          <span className="sf-stat-num">{data.todayBookings}</span>
+          <span className="sf-stat-label">Dnes rezervací</span>
+        </div>
+        <div className="sf-stat">
+          <span className="sf-stat-num">{data.reviewAvg > 0 ? `${data.reviewAvg} ★` : '—'}</span>
+          <span className="sf-stat-label">Hodnocení</span>
+        </div>
+        <div className="sf-stat">
+          <span className="sf-stat-num">{data.reviewCount}</span>
+          <span className="sf-stat-label">Recenzí</span>
+        </div>
+      </div>
+
+      {/* Today's shift */}
+      <div className="sf-shift">
+        <div className="sf-shift-date">{dateStr}</div>
+        <div className="sf-shift-status">
+          <span className={`sf-dot ${data.shift.online ? 'sf-dot-on' : 'sf-dot-off'}`} />
+          <span>{data.shift.online ? 'Online' : 'Volno'}</span>
+          {data.shift.time && <span className="sf-shift-time">{data.shift.time}</span>}
+        </div>
+      </div>
+
+      {/* Body info */}
+      <div className="sf-body">
+        {data.height && <span className="sf-body-tag">{data.height} cm</span>}
+        {data.weight && <span className="sf-body-tag">{data.weight} kg</span>}
+        {data.bust && <span className="sf-body-tag">Prsa {data.bust}</span>}
+        {data.eyes && <span className="sf-body-tag">Oči {data.eyes}</span>}
+        {data.hair && <span className="sf-body-tag">Vlasy {data.hair}</span>}
+      </div>
+    </div>
   );
 }

@@ -186,8 +186,7 @@ export async function requireFullAdmin(): Promise<AuthUser> {
 export async function requireGirl(): Promise<AuthUser> {
   const user = await getCurrentUser();
   if (!user || user.role !== 'girl') {
-    const locale = await getLocale();
-    redirect(`/${locale}/studio/login`);
+    redirect('/studio/login');
   }
   return user;
 }

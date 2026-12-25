@@ -32,7 +32,6 @@ export async function updateGirlBasic(formData: FormData) {
   });
 
   revalidatePath('/cs/studio');
-  revalidatePath('/cs/studio/zakladni');
   await studioRedirect('/studio/zakladni?saved=1');
 }
 
@@ -57,7 +56,7 @@ export async function updateGirlBody(formData: FormData) {
     args: [height, weight, bust, eyes, hair, tattoo, tattoo_description, piercing, girlId],
   });
 
-  revalidatePath('/cs/studio/telo');
+  revalidatePath('/cs/studio');
   await studioRedirect('/studio/telo?saved=1');
 }
 
@@ -75,7 +74,7 @@ export async function updateGirlLifestyle(formData: FormData) {
     args: [nationality, girlId],
   });
 
-  revalidatePath('/cs/studio/zivotni-styl');
+  revalidatePath('/cs/studio');
   await studioRedirect('/studio/zivotni-styl?saved=1');
 }
 
@@ -95,7 +94,6 @@ export async function updateGirlStatus(formData: FormData) {
     args: [dbStatus, girlId],
   });
 
-  revalidatePath('/cs/studio/profil-status');
   revalidatePath('/cs/studio');
   await studioRedirect('/studio/profil-status?saved=1');
 }
@@ -113,7 +111,7 @@ export async function replyToReview(formData: FormData) {
 
   await saveReviewReply(reviewId, girlId, replyText);
 
-  revalidatePath('/cs/studio/recenze');
+  revalidatePath('/cs/studio');
   revalidatePath('/cs/recenze');
   await studioRedirect('/studio/recenze?replied=1');
 }
@@ -149,7 +147,7 @@ export async function updateGirlLanguages(formData: FormData) {
     args: [langsJson, girlId],
   });
 
-  revalidatePath('/cs/studio/jazyky');
+  revalidatePath('/cs/studio');
   await studioRedirect('/studio/jazyky?saved=1');
 }
 
@@ -165,7 +163,7 @@ export async function updatePersonalMessage(formData: FormData) {
     args: [message, girlId],
   });
 
-  revalidatePath('/cs/studio/zprava');
+  revalidatePath('/cs/studio');
   await studioRedirect('/studio/zprava?saved=1');
 }
 
@@ -181,7 +179,7 @@ export async function updatePreferredProgram(formData: FormData) {
     args: [programId, girlId],
   });
 
-  revalidatePath('/cs/studio/program');
+  revalidatePath('/cs/studio');
   await studioRedirect('/studio/program?saved=1');
 }
 
@@ -197,7 +195,7 @@ export async function uploadVoiceMessage(formData: FormData) {
       sql: `UPDATE girls SET voice_url = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
       args: [girlId],
     });
-    revalidatePath('/cs/studio/hlas');
+    revalidatePath('/cs/studio');
     await studioRedirect('/studio/hlas?saved=1');
   }
 
@@ -246,7 +244,7 @@ export async function addStory(formData: FormData) {
     args: [girlId, mediaUrl, mediaType],
   });
 
-  revalidatePath('/cs/studio/stories');
+  revalidatePath('/cs/studio');
   await studioRedirect('/studio/stories?saved=1');
 }
 
@@ -262,7 +260,7 @@ export async function updateGirlHashtags(formData: FormData) {
     args: [hashtagsJson, girlId],
   });
 
-  revalidatePath('/cs/studio/hashtagy');
+  revalidatePath('/cs/studio');
   await studioRedirect('/studio/hashtagy?saved=1');
 }
 
@@ -278,7 +276,7 @@ export async function deleteStory(formData: FormData) {
     args: [storyId, girlId],
   });
 
-  revalidatePath('/cs/studio/stories');
+  revalidatePath('/cs/studio');
   await studioRedirect('/studio/stories?deleted=1');
 }
 
@@ -306,7 +304,7 @@ export async function addStudioVideo(formData: FormData) {
     args: [girlId, `vimeo-${vimeoId}`, url, nextOrder],
   });
 
-  revalidatePath('/cs/studio/videa');
+  revalidatePath('/cs/studio');
   revalidatePath('/cs/profil');
   await studioRedirect('/studio/videa?saved=1');
 }
@@ -324,7 +322,7 @@ export async function removeStudioVideo(formData: FormData) {
     args: [videoId, girlId],
   });
 
-  revalidatePath('/cs/studio/videa');
+  revalidatePath('/cs/studio');
   revalidatePath('/cs/profil');
   await studioRedirect('/studio/videa');
 }

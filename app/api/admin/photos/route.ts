@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
         args: [girlId, filename, url, displayOrder],
       });
       revalidatePath(`/${locale}/admin/divky/${girlId}/fotky`);
-      revalidatePath(`/${locale}/studio/fotky`);
+      revalidatePath('/studio/dashboard');
       revalidatePath(`/${locale}`);
       return NextResponse.json({ ok: true });
     }

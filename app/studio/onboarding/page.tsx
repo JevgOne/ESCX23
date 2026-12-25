@@ -1,11 +1,10 @@
-import { setRequestLocale } from 'next-intl/server';
 import { requireGirl } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { getGirlById, getActivePricingPlans, getSchedulesForGirl, getActiveLocations } from '@/lib/queries';
+import { getGirlById, getActivePricingPlans, getActiveLocations } from '@/lib/queries';
 import { HASHTAGS } from '@/lib/hashtags';
 import { pragueDateISO } from '@/lib/utils';
 import { onboardingStep1, onboardingStep3, completeOnboarding } from './actions';
-import { submitShiftRequest, cancelShiftRequest } from '../dostupnost/actions';
+import { submitShiftRequest, cancelShiftRequest } from '../../[locale]/studio/dostupnost/actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,15 +76,11 @@ function formatDateShort(dateStr: string): string {
 // ── Page ──
 
 export default async function OnboardingPage({
-  params,
   searchParams,
 }: {
-  params: Promise<{ locale: string }>;
   searchParams: Promise<{ step?: string; error?: string }>;
 }) {
-  const { locale } = await params;
   const sp = await searchParams;
-  setRequestLocale(locale);
 
   const user = await requireGirl();
   const girlId = user.girl_id!;
@@ -123,11 +118,11 @@ export default async function OnboardingPage({
 
         {/* Step content */}
         <div className="ob-content">
-          {step === 1 && <Step1 locale={locale} error={sp.error} />}
-          {step === 2 && <Step2 locale={locale} girlId={girlId} />}
-          {step === 3 && <Step3 locale={locale} girlId={girlId} />}
-          {step === 4 && <Step4 locale={locale} girlId={girlId} />}
-          {step === 5 && <Step5 locale={locale} girlId={girlId} />}
+          {step === 1 && <Step1 error={sp.error} />}
+          {step === 2 && <Step2 girlId={girlId} />}
+          {step === 3 && <Step3 girlId={girlId} />}
+          {step === 4 && <Step4 girlId={girlId} />}
+          {step === 5 && <Step5 girlId={girlId} />}
         </div>
       </div>
     </>
@@ -136,7 +131,7 @@ export default async function OnboardingPage({
 
 // ── Step 1: Change password + personal message ──
 
-function Step1({ locale, error }: { locale: string; error?: string }) {
+function Step1({ error }: { error?: string }) {
   return (
     <>
       <h2 className="ob-title">Zmena hesla</h2>
@@ -183,7 +178,7 @@ function Step1({ locale, error }: { locale: string; error?: string }) {
 
 // ── Step 2: Profile overview (read-only) ──
 
-async function Step2({ locale, girlId }: { locale: string; girlId: number }) {
+async function Step2({ girlId }: { girlId: number }) {
   const girl = await getGirlById(girlId);
   const photoRes = await db.execute({
     sql: 'SELECT url FROM girl_photos WHERE girl_id = ? ORDER BY display_order, id LIMIT 8',
@@ -242,8 +237,8 @@ async function Step2({ locale, girlId }: { locale: string; girlId: number }) {
       </div>
 
       <div className="ob-nav">
-        <a href={`/${locale}/studio/onboarding?step=1`} className="ob-btn secondary">Zpet</a>
-        <a href={`/${locale}/studio/onboarding?step=3`} className="ob-btn">Dalsi</a>
+        <a href="/studio/onboarding?step=1" className="ob-btn secondary">Zpet</a>
+        <a href="/studio/onboarding?step=3" className="ob-btn">Dalsi</a>
       </div>
     </>
   );
@@ -251,7 +246,7 @@ async function Step2({ locale, girlId }: { locale: string; girlId: number }) {
 
 // ── Step 3: Services + languages + hashtags + program ──
 
-async function Step3({ locale, girlId }: { locale: string; girlId: number }) {
+async function Step3({ girlId }: { girlId: number }) {
   const [allSvcRes, girlSvcRes, girl, plans, hashtagsRes] = await Promise.all([
     db.execute('SELECT id, slug, name_cs, category FROM services ORDER BY category, id'),
     db.execute({ sql: 'SELECT service_id FROM girl_services WHERE girl_id = ?', args: [girlId] }),
@@ -389,7 +384,7 @@ async function Step3({ locale, girlId }: { locale: string; girlId: number }) {
         </div>
 
         <div className="ob-nav">
-          <a href={`/${locale}/studio/onboarding?step=2`} className="ob-btn secondary">Zpet</a>
+          <a href="/studio/onboarding?step=2" className="ob-btn secondary">Zpet</a>
           <button type="submit" className="ob-btn">Ulozit a pokracovat</button>
         </div>
       </form>
@@ -399,7 +394,7 @@ async function Step3({ locale, girlId }: { locale: string; girlId: number }) {
 
 // ── Step 4: Shifts ──
 
-async function Step4({ locale, girlId }: { locale: string; girlId: number }) {
+async function Step4({ girlId }: { girlId: number }) {
   const today = pragueDateISO();
   const nowPrague = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Prague' }));
   const thisMonday = getMonday(nowPrague);
@@ -550,8 +545,8 @@ async function Step4({ locale, girlId }: { locale: string; girlId: number }) {
       ))}
 
       <div className="ob-nav">
-        <a href={`/${locale}/studio/onboarding?step=3`} className="ob-btn secondary">Zpet</a>
-        <a href={`/${locale}/studio/onboarding?step=5`} className="ob-btn">Dalsi</a>
+        <a href="/studio/onboarding?step=3" className="ob-btn secondary">Zpet</a>
+        <a href="/studio/onboarding?step=5" className="ob-btn">Dalsi</a>
       </div>
     </>
   );
@@ -559,7 +554,7 @@ async function Step4({ locale, girlId }: { locale: string; girlId: number }) {
 
 // ── Step 5: Summary + completion ──
 
-async function Step5({ locale, girlId }: { locale: string; girlId: number }) {
+async function Step5({ girlId }: { girlId: number }) {
   const [girl, svcRes, shiftRes, photoRes] = await Promise.all([
     getGirlById(girlId),
     db.execute({ sql: 'SELECT COUNT(*) AS cnt FROM girl_services WHERE girl_id = ?', args: [girlId] }),
@@ -638,7 +633,7 @@ async function Step5({ locale, girlId }: { locale: string; girlId: number }) {
       </div>
 
       <div className="ob-nav">
-        <a href={`/${locale}/studio/onboarding?step=4`} className="ob-btn secondary">Zpet</a>
+        <a href="/studio/onboarding?step=4" className="ob-btn secondary">Zpet</a>
         <form action={completeOnboarding} style={{ display: 'inline' }}>
           <button type="submit" className="ob-btn">Prejit do Studia</button>
         </form>
@@ -650,6 +645,13 @@ async function Step5({ locale, girlId }: { locale: string; girlId: number }) {
 // ── CSS ──
 
 const onboardingCSS = `
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0c0a0e;
+    color: #f4eef4;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
   .ob-shell {
     max-width: 680px;
     margin: 0 auto;
@@ -663,7 +665,7 @@ const onboardingCSS = `
   }
   .ob-logo {
     width: 36px; height: 36px;
-    background: linear-gradient(135deg, var(--color-coral, #e94e77), var(--color-magenta, #d63384));
+    background: linear-gradient(135deg, #f27d8d, #d63384);
     border-radius: 8px;
     display: flex; align-items: center; justify-content: center;
     font-weight: 800; font-size: 14px; color: #fff;
@@ -672,7 +674,7 @@ const onboardingCSS = `
   .ob-brand {
     font-weight: 800; font-size: 14px; letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--color-text, #fff);
+    color: #f4eef4;
   }
 
   /* Progress */
@@ -689,15 +691,15 @@ const onboardingCSS = `
     gap: 4px;
     padding: 10px 4px;
     border-radius: 10px;
-    background: var(--color-bg-elev, #1a1a2e);
-    border: 1px solid var(--color-line, #2a2a3e);
+    background: #1f1726;
+    border: 1px solid #2a2230;
     opacity: 0.4;
     transition: all 0.2s;
   }
   .ob-step.active {
     opacity: 1;
-    border-color: var(--color-coral, #e94e77);
-    background: rgba(233, 78, 119, 0.08);
+    border-color: #f27d8d;
+    background: rgba(242, 125, 141, 0.08);
   }
   .ob-step.done {
     opacity: 0.7;
@@ -705,14 +707,14 @@ const onboardingCSS = `
   .ob-step-num {
     width: 24px; height: 24px;
     border-radius: 50%;
-    background: var(--color-bg-card, #1e1e32);
-    border: 1px solid var(--color-line, #2a2a3e);
+    background: #15101a;
+    border: 1px solid #2a2230;
     display: flex; align-items: center; justify-content: center;
     font-size: 11px; font-weight: 700;
-    color: var(--color-text-dim, #888);
+    color: #6a5e72;
   }
   .ob-step.active .ob-step-num {
-    background: var(--color-coral, #e94e77);
+    background: #f27d8d;
     border-color: transparent;
     color: #fff;
   }
@@ -725,20 +727,19 @@ const onboardingCSS = `
     font-size: 9px; font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--color-text-dim, #888);
+    color: #6a5e72;
   }
-  .ob-step.active .ob-step-label { color: var(--color-coral, #e94e77); }
+  .ob-step.active .ob-step-label { color: #f27d8d; }
 
   /* Content */
-  .ob-content { }
   .ob-title {
     font-size: 22px; font-weight: 800;
     margin-bottom: 8px;
-    color: var(--color-text, #fff);
+    color: #f4eef4;
   }
   .ob-sub {
     font-size: 14px;
-    color: var(--color-text-muted, #aaa);
+    color: #a89cb0;
     margin-bottom: 24px;
     line-height: 1.5;
   }
@@ -746,12 +747,11 @@ const onboardingCSS = `
     font-size: 13px; font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--color-coral, #e94e77);
+    color: #f27d8d;
     margin: 24px 0 12px;
   }
 
   /* Form */
-  .ob-form { }
   .ob-field {
     margin-bottom: 16px;
   }
@@ -760,7 +760,7 @@ const onboardingCSS = `
     font-size: 10px; font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: var(--color-text-dim, #888);
+    color: #6a5e72;
     margin-bottom: 6px;
   }
   .ob-field input[type="password"],
@@ -769,9 +769,9 @@ const onboardingCSS = `
     width: 100%;
     padding: 12px 14px;
     border-radius: 10px;
-    border: 1px solid var(--color-line, #2a2a3e);
-    background: var(--color-bg-elev, #1a1a2e);
-    color: var(--color-text, #fff);
+    border: 1px solid #2a2230;
+    background: #1f1726;
+    color: #f4eef4;
     font-size: 14px;
     font-family: inherit;
   }
@@ -788,7 +788,7 @@ const onboardingCSS = `
   }
   .ob-divider {
     border: 0;
-    border-top: 1px solid var(--color-line, #2a2a3e);
+    border-top: 1px solid #2a2230;
     margin: 24px 0;
   }
 
@@ -802,15 +802,16 @@ const onboardingCSS = `
     border: none;
     cursor: pointer;
     text-decoration: none;
-    background: linear-gradient(135deg, var(--color-coral, #e94e77), var(--color-magenta, #d63384));
+    background: linear-gradient(135deg, #f27d8d, #d63384);
     color: #fff;
     transition: opacity 0.15s;
+    font-family: inherit;
   }
   .ob-btn:hover { opacity: 0.9; }
   .ob-btn.secondary {
-    background: var(--color-bg-elev, #1a1a2e);
-    border: 1px solid var(--color-line, #2a2a3e);
-    color: var(--color-text-muted, #aaa);
+    background: #1f1726;
+    border: 1px solid #2a2230;
+    color: #a89cb0;
   }
   .ob-nav {
     display: flex;
@@ -838,15 +839,15 @@ const onboardingCSS = `
     color: #fde68a;
   }
   .ob-info-box.neutral {
-    background: var(--color-bg-elev, #1a1a2e);
-    border: 1px solid var(--color-line, #2a2a3e);
-    color: var(--color-text-muted, #aaa);
+    background: #1f1726;
+    border: 1px solid #2a2230;
+    color: #a89cb0;
   }
 
   /* Readonly card */
   .ob-readonly-card {
-    background: var(--color-bg-card, #1e1e32);
-    border: 1px solid var(--color-line, #2a2a3e);
+    background: #15101a;
+    border: 1px solid #2a2230;
     border-radius: 12px;
     padding: 16px;
     margin-bottom: 16px;
@@ -856,11 +857,11 @@ const onboardingCSS = `
     justify-content: space-between;
     padding: 6px 0;
     font-size: 13px;
-    color: var(--color-text-muted, #aaa);
-    border-bottom: 1px solid var(--color-line, #1a1a2e);
+    color: #a89cb0;
+    border-bottom: 1px solid #1f1726;
   }
   .ob-readonly-row:last-child { border-bottom: none; }
-  .ob-readonly-row strong { color: var(--color-text, #fff); }
+  .ob-readonly-row strong { color: #f4eef4; }
 
   /* Photo grid */
   .ob-photo-grid {
@@ -876,13 +877,13 @@ const onboardingCSS = `
     border-radius: 8px;
   }
 
-  /* Chips (services, languages, hashtags) */
+  /* Chips */
   .ob-svc-group { margin-bottom: 16px; }
   .ob-svc-cat {
     font-size: 11px; font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--color-text-dim, #888);
+    color: #6a5e72;
     margin-bottom: 8px;
   }
   .ob-chip-grid {
@@ -896,9 +897,9 @@ const onboardingCSS = `
     gap: 6px;
     padding: 6px 12px;
     border-radius: 8px;
-    border: 1px solid var(--color-line, #2a2a3e);
-    background: var(--color-bg-elev, #1a1a2e);
-    color: var(--color-text-muted, #aaa);
+    border: 1px solid #2a2230;
+    background: #1f1726;
+    color: #a89cb0;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -906,11 +907,11 @@ const onboardingCSS = `
   }
   .ob-chip input { display: none; }
   .ob-chip:hover {
-    border-color: var(--color-coral, #e94e77);
-    color: var(--color-text, #fff);
+    border-color: #f27d8d;
+    color: #f4eef4;
   }
   .ob-chip.active {
-    background: linear-gradient(135deg, var(--color-coral, #e94e77), var(--color-magenta, #d63384));
+    background: linear-gradient(135deg, #f27d8d, #d63384);
     border-color: transparent;
     color: #fff;
   }
@@ -928,20 +929,20 @@ const onboardingCSS = `
     gap: 10px;
     padding: 10px 14px;
     border-radius: 10px;
-    border: 1px solid var(--color-line, #2a2a3e);
-    background: var(--color-bg-elev, #1a1a2e);
-    color: var(--color-text-muted, #aaa);
+    border: 1px solid #2a2230;
+    background: #1f1726;
+    color: #a89cb0;
     font-size: 13px;
     cursor: pointer;
     transition: all 0.15s;
   }
   .ob-program-option:hover {
-    border-color: var(--color-coral, #e94e77);
+    border-color: #f27d8d;
   }
   .ob-program-option.selected {
-    border-color: var(--color-coral, #e94e77);
-    background: rgba(233, 78, 119, 0.08);
-    color: var(--color-text, #fff);
+    border-color: #f27d8d;
+    background: rgba(242, 125, 141, 0.08);
+    color: #f4eef4;
   }
 
   /* Shift grid */
@@ -952,8 +953,8 @@ const onboardingCSS = `
     margin-bottom: 20px;
   }
   .ob-shift-day {
-    background: var(--color-bg-card, #1e1e32);
-    border: 1px solid var(--color-line, #2a2a3e);
+    background: #15101a;
+    border: 1px solid #2a2230;
     border-radius: 10px;
     padding: 8px 4px;
     text-align: center;
@@ -970,11 +971,11 @@ const onboardingCSS = `
     font-size: 9px; font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: var(--color-text-dim, #888);
+    color: #6a5e72;
   }
   .ob-shift-date {
     font-size: 10px;
-    color: var(--color-text-muted, #aaa);
+    color: #a89cb0;
     font-family: ui-monospace, monospace;
   }
   .ob-shift-btns {
@@ -989,14 +990,15 @@ const onboardingCSS = `
     border-radius: 6px;
     font-size: 9px;
     font-weight: 600;
-    border: 1px solid var(--color-line, #2a2a3e);
-    background: var(--color-bg-elev, #1a1a2e);
-    color: var(--color-text-muted, #aaa);
+    border: 1px solid #2a2230;
+    background: #1f1726;
+    color: #a89cb0;
     cursor: pointer;
+    font-family: inherit;
   }
   .ob-shift-btn:hover {
-    border-color: var(--color-coral, #e94e77);
-    color: var(--color-text, #fff);
+    border-color: #f27d8d;
+    color: #f4eef4;
   }
   .ob-shift-badge {
     display: inline-block;
@@ -1020,7 +1022,7 @@ const onboardingCSS = `
   }
   .ob-shift-type {
     font-size: 9px;
-    color: var(--color-text-dim, #888);
+    color: #6a5e72;
   }
   .ob-shift-cancel {
     background: none;
@@ -1031,12 +1033,13 @@ const onboardingCSS = `
     font-size: 8px;
     font-weight: 600;
     cursor: pointer;
+    font-family: inherit;
   }
 
   /* Summary */
   .ob-summary {
-    background: var(--color-bg-card, #1e1e32);
-    border: 1px solid var(--color-line, #2a2a3e);
+    background: #15101a;
+    border: 1px solid #2a2230;
     border-radius: 12px;
     padding: 16px;
     margin-bottom: 16px;
@@ -1044,7 +1047,7 @@ const onboardingCSS = `
   .ob-summary-row {
     padding: 8px 0;
     font-size: 13px;
-    border-bottom: 1px solid var(--color-line, #1a1a2e);
+    border-bottom: 1px solid #1f1726;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1069,12 +1072,12 @@ const onboardingCSS = `
   }
   .ob-summary-row.ok { color: #86efac; }
   .ob-summary-row.warn { color: #fde68a; }
-  .ob-summary-row.info { color: var(--color-text-muted, #aaa); }
+  .ob-summary-row.info { color: #a89cb0; }
 
   /* Lists */
   .ob-steps-list, .ob-rules-list {
     font-size: 13px;
-    color: var(--color-text-muted, #aaa);
+    color: #a89cb0;
     line-height: 1.8;
     padding-left: 20px;
     margin-bottom: 16px;

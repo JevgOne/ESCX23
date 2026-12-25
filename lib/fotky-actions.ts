@@ -57,7 +57,7 @@ export async function uploadPhotoAction(formData: FormData) {
   }
 
   revalidatePath(`/cs/admin/divky/${girlId}/fotky`);
-  revalidatePath(`/cs/studio/fotky`);
+  revalidatePath('/studio/dashboard');
   revalidatePath(`/cs`);
   redirect(`/cs/admin/divky/${girlId}/fotky`);
 }

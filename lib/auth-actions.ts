@@ -49,18 +49,18 @@ export async function loginGirl(formData: FormData) {
   const ip = await getClientIP();
 
   if (!checkLoginRateLimit(ip)) {
-    redirect(`/${locale}/studio/login?error=ratelimit`);
+    redirect('/studio/login?error=ratelimit');
   }
 
   const user = await authenticate(email, password);
 
   if (!user || user.role !== 'girl') {
-    redirect(`/${locale}/studio/login?error=invalid`);
+    redirect('/studio/login?error=invalid');
   }
 
   resetLoginAttempts(ip);
   await setSession(user.id, user.role, remember);
-  redirect(`/${locale}/studio`);
+  redirect('/studio/dashboard');
 }
 
 export async function loginBooking(formData: FormData) {
@@ -99,7 +99,7 @@ export async function logoutAction() {
   await clearSession();
 
   if (user?.role === 'girl') {
-    redirect(`/${locale}/studio/login`);
+    redirect('/studio/login');
   }
   if (user?.role === 'operator') {
     redirect('/booking');

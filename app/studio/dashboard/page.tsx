@@ -58,6 +58,81 @@ function classifyBooking(
 }
 
 const STYLES = `
+  .hero-section {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+    background: var(--bg-elev);
+  }
+  .hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+  }
+  .hero-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    background: linear-gradient(135deg, var(--bg-elev), var(--bg));
+  }
+  .hero-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 12px 20px;
+    background: linear-gradient(transparent, rgba(12,10,14,0.85));
+  }
+  .hero-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .hero-stats {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero-stat {
+    flex: 1;
+    text-align: center;
+    padding: 12px 8px;
+    border-right: 1px solid var(--line);
+  }
+  .hero-stat:last-child { border-right: none; }
+  .hero-stat-num {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .hero-stat-label {
+    font-size: 10px;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  .hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero-tag {
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--bg-elev);
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+
   .shift-banner {
     background: var(--bg-elev);
     padding: 14px 20px;
@@ -247,13 +322,21 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
   const prevDay = addDays(dayStr, -1);
   const nextDay = addDays(dayStr, 1);
 
-  const [bookings, shift, points, girlName, girlTypeRes] = await Promise.all([
+  const [bookings, shift, points, girlName, girlTypeRes, photoRes, reviewRes, bodyRes] = await Promise.all([
     getGirlDayBookings(user.girl_id, dayStr),
     getGirlShift(user.girl_id, dayStr),
     getGirlDayPoints(user.girl_id, dayStr),
     getGirlName(user.girl_id),
     db.execute({ sql: 'SELECT girl_type FROM girls WHERE id = ? LIMIT 1', args: [user.girl_id] }),
+    db.execute({ sql: 'SELECT url FROM girl_photos WHERE girl_id = ? ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1', args: [user.girl_id] }),
+    db.execute({ sql: `SELECT COUNT(*) AS cnt, COALESCE(ROUND(AVG(rating), 1), 0) AS avg FROM reviews WHERE girl_id = ? AND status = 'approved'`, args: [user.girl_id] }),
+    db.execute({ sql: 'SELECT height, weight, bust, eyes, hair, age FROM girls WHERE id = ? LIMIT 1', args: [user.girl_id] }),
   ]);
+
+  const heroPhoto = photoRes.rows[0]?.url ? String(photoRes.rows[0].url) : null;
+  const reviewCount = Number(reviewRes.rows[0]?.cnt ?? 0);
+  const reviewAvg = Number(reviewRes.rows[0]?.avg ?? 0);
+  const body = bodyRes.rows[0] ?? null;
 
   const girlType = String(girlTypeRes.rows[0]?.girl_type ?? 'apartment');
   const isEscort = girlType === 'escort_only';
@@ -345,9 +428,50 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
   }
 
   // Main dashboard
+  const todayBookingCount = isToday ? bookings.filter(b => ['confirmed', 'completed', 'in_progress'].includes(b.status)).length : 0;
+
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: STYLES }} />
+
+      {/* Hero section — today only */}
+      {isToday && (
+        <>
+          <div className="hero-section">
+            {heroPhoto ? (
+              <img src={heroPhoto} alt={girlName} className="hero-img" />
+            ) : (
+              <div className="hero-placeholder">{girlName.charAt(0)}</div>
+            )}
+            <div className="hero-overlay">
+              <div className="hero-name">{girlName}{body?.age ? `, ${body.age}` : ''}</div>
+            </div>
+          </div>
+          <div className="hero-stats">
+            <div className="hero-stat">
+              <span className="hero-stat-num">{todayBookingCount}</span>
+              <span className="hero-stat-label">Dnes</span>
+            </div>
+            <div className="hero-stat">
+              <span className="hero-stat-num">{reviewAvg > 0 ? `${reviewAvg}` : '\u2014'}</span>
+              <span className="hero-stat-label">Hodnoceni</span>
+            </div>
+            <div className="hero-stat">
+              <span className="hero-stat-num">{reviewCount}</span>
+              <span className="hero-stat-label">Recenzi</span>
+            </div>
+          </div>
+          {body && (
+            <div className="hero-tags">
+              {body.height && <span className="hero-tag">{String(body.height)} cm</span>}
+              {body.weight && <span className="hero-tag">{String(body.weight)} kg</span>}
+              {body.bust && <span className="hero-tag">Prsa {String(body.bust)}</span>}
+              {body.eyes && <span className="hero-tag">Oci {String(body.eyes)}</span>}
+              {body.hair && <span className="hero-tag">Vlasy {String(body.hair)}</span>}
+            </div>
+          )}
+        </>
+      )}
 
       {/* Day navigation */}
       <div className="day-nav">
