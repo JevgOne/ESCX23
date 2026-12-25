@@ -67,6 +67,9 @@ const STUDIO_STYLES = `
     background: var(--bg-soft);
     position: relative;
   }
+  @media (min-width: 768px) {
+    .studio-shell { max-width: 700px; }
+  }
   .studio-header {
     padding: 12px 20px;
     border-bottom: 1px solid var(--line);
@@ -83,6 +86,39 @@ const STUDIO_STYLES = `
   .studio-user {
     font-size: 12px;
     color: var(--muted);
+  }
+  .studio-header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .studio-bell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .studio-bell:hover { color: var(--text); }
+  .studio-bell svg { width: 20px; height: 20px; }
+  .studio-bell-badge {
+    position: absolute;
+    top: 1px;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--coral);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
   }
   .studio-content {
     flex: 1;
@@ -103,6 +139,9 @@ const STUDIO_STYLES = `
     padding-bottom: env(safe-area-inset-bottom, 8px);
     z-index: 50;
   }
+  @media (min-width: 768px) {
+    .studio-bottom-nav { max-width: 700px; }
+  }
   .studio-nav-item {
     flex: 1;
     display: flex;
@@ -117,7 +156,7 @@ const STUDIO_STYLES = `
     position: relative;
   }
   .studio-nav-item.active { color: var(--coral); }
-  .studio-nav-icon { font-size: 20px; }
+  .studio-nav-icon { width: 22px; height: 22px; }
   .studio-nav-badge {
     position: absolute;
     top: 4px;
@@ -135,11 +174,20 @@ const STUDIO_STYLES = `
   }
 `;
 
+const SVG_ICONS = {
+  dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  sluzby: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+  smeny: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  uklid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  stories: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>',
+};
+
 const NAV_ITEMS = [
-  { label: 'Dashboard', href: '/studio/dashboard', icon: '\u{1F4CA}' },
-  { label: 'Sluzby', href: '/cs/studio/sluzby', icon: '\u{1F48B}' },
-  { label: 'Smeny', href: '/cs/studio/dostupnost', icon: '\u{1F4C5}' },
-  { label: 'Uklid', href: '/cs/studio/uklid', icon: '\u{1F9F9}' },
+  { label: 'Dashboard', href: '/studio/dashboard', icon: SVG_ICONS.dashboard },
+  { label: 'Stories', href: '/studio/stories', icon: SVG_ICONS.stories },
+  { label: 'Sluzby', href: '/studio/sluzby', icon: SVG_ICONS.sluzby },
+  { label: 'Smeny', href: '/studio/smeny', icon: SVG_ICONS.smeny },
+  { label: 'Uklid', href: '/studio/uklid', icon: SVG_ICONS.uklid },
 ];
 
 export default async function StudioLayout({
@@ -183,11 +231,20 @@ export default async function StudioLayout({
     }
   }
 
-  // Get girl name
+  // Get girl name + unread notifications count
   let girlName = user.email.split('@')[0];
+  let unreadCount = 0;
 
   if (user.girl_id) {
-    girlName = await getGirlName(user.girl_id);
+    const [name, notifs] = await Promise.all([
+      getGirlName(user.girl_id),
+      db.execute({
+        sql: 'SELECT COUNT(*) as cnt FROM girl_notifications WHERE girl_id = ? AND is_read = 0',
+        args: [user.girl_id],
+      }).catch(() => ({ rows: [{ cnt: 0 }] })),
+    ]);
+    girlName = name;
+    unreadCount = Number(notifs.rows[0]?.cnt ?? 0);
   }
 
   return (
@@ -197,7 +254,18 @@ export default async function StudioLayout({
         <div className="studio-shell">
           <div className="studio-header">
             <div className="studio-logo">STUDIOFLOW</div>
-            <div className="studio-user">{girlName}</div>
+            <div className="studio-header-right">
+              <a href="/studio/notifications" className="studio-bell">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                {unreadCount > 0 && (
+                  <span className="studio-bell-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                )}
+              </a>
+              <div className="studio-user">{girlName}</div>
+            </div>
           </div>
 
           <div className="studio-content">
@@ -213,7 +281,7 @@ export default async function StudioLayout({
                   href={item.href}
                   className={`studio-nav-item${isActive ? ' active' : ''}`}
                 >
-                  <span className="studio-nav-icon">{item.icon}</span>
+                  <span className="studio-nav-icon" dangerouslySetInnerHTML={{ __html: item.icon }} />
                   {item.label}
                 </a>
               );

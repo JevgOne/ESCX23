@@ -142,15 +142,15 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>
           {!isProtectedArea && <AgeGate />}
           {!isProtectedArea && isNightHours && <NightPriceBanner locale={locale} />}
-          {/* Seasonal decorations — conditional render based on active theme */}
-          <HalloweenOverlay locale={locale} />
-          <ChristmasOverlay locale={locale} />
-          <NewYearOverlay locale={locale} />
-          <ValentineOverlay locale={locale} />
-          <EasterOverlay locale={locale} />
-          <SiteHeader locale={locale} />
+          {/* Seasonal decorations — only on public pages */}
+          {!isProtectedArea && <HalloweenOverlay locale={locale} />}
+          {!isProtectedArea && <ChristmasOverlay locale={locale} />}
+          {!isProtectedArea && <NewYearOverlay locale={locale} />}
+          {!isProtectedArea && <ValentineOverlay locale={locale} />}
+          {!isProtectedArea && <EasterOverlay locale={locale} />}
+          {!isProtectedArea && <SiteHeader locale={locale} />}
           {children}
-          <SiteFooter />
+          {!isProtectedArea && <SiteFooter />}
           {!isProtectedArea && <MobileBottomBar locale={locale} />}
           {!isProtectedArea && (
             <script

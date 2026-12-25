@@ -122,16 +122,28 @@ export async function updateGirlServices(formData: FormData) {
 
   const serviceIds = formData.getAll('services').map(Number).filter(Boolean);
 
+  // Preserve admin-set extra_price values across the delete+reinsert cycle
+  const current = await db.execute({
+    sql: `SELECT service_id, extra_price FROM girl_services WHERE girl_id = ?`,
+    args: [girlId],
+  });
+  const extraPriceMap = new Map<number, number | null>();
+  for (const r of current.rows) {
+    extraPriceMap.set(Number(r.service_id), r.extra_price != null ? Number(r.extra_price) : null);
+  }
+
   // Delete all existing, then insert selected — batched for speed
   await db.batch([
     { sql: `DELETE FROM girl_services WHERE girl_id = ?`, args: [girlId] },
     ...serviceIds.map((sid) => ({
-      sql: `INSERT INTO girl_services (girl_id, service_id) VALUES (?, ?)`,
-      args: [girlId, sid],
+      sql: `INSERT INTO girl_services (girl_id, service_id, is_included, extra_price) VALUES (?, ?, 1, ?)`,
+      args: [girlId, sid, extraPriceMap.get(sid) ?? null],
     })),
   ]);
 
   revalidatePath('/cs/studio/sluzby');
+  revalidatePath('/cs/divky');
+  revalidatePath('/cs/profil', 'layout');
   await studioRedirect('/studio/sluzby?saved=1');
 }
 
@@ -278,6 +290,48 @@ export async function deleteStory(formData: FormData) {
 
   revalidatePath('/cs/studio');
   await studioRedirect('/studio/stories?deleted=1');
+}
+
+const STORY_ALLOWED_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm']);
+const STORY_MAX_BYTES = 50 * 1024 * 1024; // 50 MB
+
+export async function uploadStory(formData: FormData) {
+  const user = await requireGirl();
+  const girlId = user.girl_id!;
+
+  const file = formData.get('media') as File | null;
+  if (!file || file.size === 0) {
+    return studioRedirect('/studio/stories?error=nofile');
+  }
+  if (file.size > STORY_MAX_BYTES) {
+    return studioRedirect('/studio/stories?error=toolarge');
+  }
+
+  const ext = (file.name.split('.').pop() ?? '').toLowerCase();
+  if (!STORY_ALLOWED_EXT.has(ext)) {
+    return studioRedirect('/studio/stories?error=badtype');
+  }
+
+  const isVideo = ['mp4', 'mov', 'webm'].includes(ext);
+  const mediaType = isVideo ? 'video' : 'image';
+  const folder = isVideo ? 'stories/videos' : 'stories/photos';
+  const filename = `${folder}/${girlId}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+
+  const blob = await put(filename, file, {
+    access: 'public',
+    contentType: file.type || (isVideo ? `video/${ext}` : `image/${ext}`),
+    addRandomSuffix: false,
+  });
+
+  await db.execute({
+    sql: `INSERT INTO stories (girl_id, media_url, media_type, is_active, expires_at)
+          VALUES (?, ?, ?, 1, datetime('now', '+7 days'))`,
+    args: [girlId, blob.url, mediaType],
+  });
+
+  revalidatePath('/cs/studio/stories');
+  revalidatePath('/cs'); // homepage stories row
+  await studioRedirect('/studio/stories?saved=1');
 }
 
 export async function addStudioVideo(formData: FormData) {

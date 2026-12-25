@@ -152,6 +152,75 @@ Problémy k vyřešení:
 
 ---
 
+## TASK-021: Studio kompletní přestavba — PWA, dashboard, cleanup
+Priorita: 1
+Stav: čeká
+Projekt: /Users/zen/Projects/ESCX23
+
+### Kompletní zadání:
+Uživatel říká: Studio je k ničemu, musí se kompletně přestavět. Konkrétní požadavky:
+
+**A) Studio = PWA route (`/studio/`), ne locale-based (`/cs/studio/`)**
+- Studio musí běžet jako PWA na route `/studio/` (soubor `app/studio/`)
+- Login (`loginGirl` v `lib/auth-actions.ts` řádek 63) redirectuje na `/${locale}/studio` → MUSÍ redirectovat na `/studio/dashboard`
+- Locale-based studio route (`app/[locale]/studio/`) obsahuje X zbytečných podsložek (telo, zakladni, zivotni-styl, zprava, hlas, program, hashtagy, jazyky, fotky, videa, stories, recenze, kalendar, statistiky, profil-status) → SMAZAT všechny nepotřebné
+- Ponechat POUZE: login (locale-based pro i18n), onboarding, a PWA routes
+
+**B) Dashboard jako Instagram**
+- Hezká fotka holky nahoře (hlavní profilová fotka, velká)
+- Statistiky: kolik dnešních rezervací, průměrné hodnocení recenzí, počet recenzí
+- Dnešní směna (online/volno + čas)
+- Body info (výška, váha, prsa, oči, vlasy) — jako tagy, ne jako separátní stránka
+
+**C) Sidebar — pouze 4 položky**
+- Dashboard, Služby, Směny, Úklid
+- Zbytek (20 položek) PRYČ — již provedeno v StudioSidebar.tsx
+
+**D) Layout fix — footer/header nesmí prolézat do studia**
+- `app/[locale]/layout.tsx` renderuje SiteHeader + SiteFooter vždy → v protected area (studio/admin) se NESMÍ renderovat
+- Footer má `<footer id="footer">` ale CSS selector byl `footer.footer` → nesedí
+- Seasonal overlays (Christmas, Halloween...) se nesmí zobrazovat v studiu/adminu
+- Částečně opraveno (SiteHeader/SiteFooter conditioned on !isProtectedArea)
+
+**E) Branding: STUDIOFLOW (SF), nikdy LovelyGirls/LG**
+- Logo v sidebaru ukazuje "LG Studio" → musí být "SF" nebo "STUDIOFLOW"
+
+### Kontext:
+- PWA layout: `app/studio/layout.tsx` — vlastní html/body, bottom nav, max-width 430px
+- Locale layout: `app/[locale]/studio/layout.tsx` — StudioSidebar, v rámci hlavního layoutu
+- Dashboard (PWA): `app/studio/dashboard/page.tsx` — existující s odvod kalkulací
+- Dashboard (locale): `app/[locale]/studio/page.tsx` — právě přepsán na Instagram styl
+- Login action: `lib/auth-actions.ts` řádek 63 → `redirect('/${locale}/studio')`
+- Sidebar: `components/studio/StudioSidebar.tsx` — již zredukován na 4 položky
+- NECOMMITOVAT bez souhlasu uživatele
+
+---
+
+## TASK-022: Admin panel — horizontal scroll + footer na mobilu
+Priorita: 1
+Stav: čeká
+Projekt: /Users/zen/Projects/ESCX23
+
+### Kompletní zadání:
+Uživatel říká: "admin panel se furt hybe do leva a do prava" a "na mobilu když sem v admin panelu mužu sjet dolu až na footer" a "co to kurva je"
+
+Problémy:
+1. **Horizontal scroll** — admin panel se na mobilu hýbe doleva/doprava. Celý layout se posunuje horizontálně.
+2. **Footer viditelný** — na mobilu v admin panelu jde scrollovat dolů až na veřejný footer (16 společnic, 4 apartmány atd.)
+
+Oba problémy jsou v admin layoutu — pravděpodobně:
+- Admin layout nezabraňuje overflow-x
+- SiteFooter se renderuje i v admin area (stejný problém jako studio)
+- Nějaký element v admin panelu přetéká přes viewport
+
+### Kontext:
+- Admin layout: `app/[locale]/admin/layout.tsx`
+- Hlavní layout: `app/[locale]/layout.tsx` — SiteFooter se renderuje vždy (fix pro studio už provedeno s `!isProtectedArea`)
+- CSS: `globals.css` — existující `html { overflow-x: hidden; overflow-x: clip; max-width: 100vw; }` nefunguje dostatečně
+- Admin třídy: `.admin-main`, `.admin-sidebar` atd.
+
+---
+
 ## TASK-017: Blog — 12 článků, předepsat drafty
 Priorita: 3
 Stav: čeká

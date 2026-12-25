@@ -8,10 +8,10 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: '/cs/studio',             label: 'Dashboard',  emoji: '📊' },
-  { href: '/cs/studio/sluzby',      label: 'Služby',     emoji: '💋' },
-  { href: '/cs/studio/dostupnost',  label: 'Směny',      emoji: '📅' },
-  { href: '/cs/studio/uklid',       label: 'Úklid',      emoji: '🧹' },
+  { href: '/studio/dashboard',  label: 'Dashboard',  emoji: '📊' },
+  { href: '/studio/sluzby',     label: 'Služby',     emoji: '💋' },
+  { href: '/studio/smeny',      label: 'Směny',      emoji: '📅' },
+  { href: '/studio/uklid',      label: 'Úklid',      emoji: '🧹' },
 ];
 
 export default async function StudioSidebar() {
@@ -21,14 +21,14 @@ export default async function StudioSidebar() {
   return (
     <aside className="studio-sidebar">
       <div className="studio-sidebar-logo">
-        <span>LG</span>
-        <span className="studio-sidebar-logo-text">Studio</span>
+        <span>SF</span>
+        <span className="studio-sidebar-logo-text">STUDIOFLOW</span>
       </div>
       <nav className="studio-sidebar-nav">
         {NAV.map((item) => {
-          const isActive = item.href === '/cs/studio'
-            ? pathname === '/cs/studio' || pathname === '/studio'
-            : pathname.startsWith(item.href.replace('/cs', '')) || pathname.startsWith(item.href);
+          const isActive = item.href === '/studio/dashboard'
+            ? pathname === '/studio/dashboard' || pathname === '/studio'
+            : pathname.startsWith(item.href);
           return (
             <a
               key={item.href}

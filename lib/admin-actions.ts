@@ -178,6 +178,7 @@ export async function createGirl(formData: FormData) {
       calendar_embed_url,
       style_wardrobe,
       girl_type,
+      is_new,
       created_at, updated_at
     ) VALUES (
       ?, ?, ?, ?, ?, ?,
@@ -196,6 +197,7 @@ export async function createGirl(formData: FormData) {
       ?,
       ?,
       ?,
+      1,
       CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     )`,
     args: [
@@ -355,6 +357,7 @@ export async function createGirlFromApplication(formData: FormData) {
       description_cs, description_en,
       style_wardrobe,
       girl_type,
+      is_new,
       created_at, updated_at
     ) VALUES (
       ?, ?, ?, ?, ?, 'pending',
@@ -365,6 +368,7 @@ export async function createGirlFromApplication(formData: FormData) {
       ?, ?,
       ?,
       ?,
+      1,
       CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     )`,
     args: [
