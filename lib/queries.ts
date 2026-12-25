@@ -360,7 +360,7 @@ export async function wasGirlSlugRemoved(slug: string): Promise<boolean> {
 /** Aktivní pricing plans (programy 30/45/60/90/120 min). */
 async function getActivePricingPlans_uncached() {
   const result = await db.execute(
-    `SELECT id, duration, price, night_price, is_popular, title_cs, title_en, title_de, title_uk
+    `SELECT id, duration, price, night_price, is_popular, title_cs, title_en, title_de, title_uk, COALESCE(location_type, 'both') AS location_type
      FROM pricing_plans WHERE is_active = 1
      ORDER BY duration ASC`
   );
