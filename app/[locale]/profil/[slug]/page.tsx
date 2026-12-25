@@ -233,7 +233,6 @@ export default async function ProfilPage({ params, searchParams }: Props) {
   type PlanRow = {
     id: unknown; duration: unknown; price: unknown; is_popular: unknown;
     title_cs: unknown; title_en: unknown; title_de: unknown; title_uk: unknown;
-    location_type?: unknown;
   };
   type GirlRow = {
     id: unknown; name: unknown; age: unknown; height: unknown; weight: unknown; bust: unknown;
@@ -248,15 +247,8 @@ export default async function ProfilPage({ params, searchParams }: Props) {
   const photoTyped = photos as unknown as PhotoRow[];
   const reviewTyped = reviews as unknown as ReviewRow[];
   const planTyped = plans as unknown as PlanRow[];
-  
-  // Filter plans: escort_only girls should not see incall prices
-  const girlTypeStr = String((girl as Record<string, unknown>).girl_type ?? 'apartment');
-  const filteredPlans = girlTypeStr === 'escort_only'
-    ? planTyped.filter(p => String(p.location_type ?? 'both') !== 'incall')
-    : planTyped;
-  
-  const minPrice = filteredPlans.length > 0
-    ? Math.min(...filteredPlans.map(p => Number(p.price)))
+  const minPrice = planTyped.length > 0
+    ? Math.min(...planTyped.map(p => Number(p.price)))
     : null;
   const girlTyped = girlWithStats as unknown as GirlRow;
   const servicesTyped = services as ServiceRow[];
@@ -438,7 +430,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
               shiftTo={todaySchedule.shiftTo}
               shiftStatus={todaySchedule.status}
               services={servicesTyped}
-              plans={filteredPlans as { id: unknown; duration: unknown; price: unknown; is_popular?: unknown }[]}
+              plans={planTyped as { id: unknown; duration: unknown; price: unknown; is_popular?: unknown }[]}
               altDistricts={[]}
               scheduleLocation={todaySchedule.scheduleLocation}
               scheduleLocationSlug={todaySchedule.scheduleLocationSlug}
