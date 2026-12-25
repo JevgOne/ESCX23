@@ -14,7 +14,8 @@ export const dynamic = 'force-dynamic';
 
 const CZECH_DAYS = ['Nedele', 'Pondeli', 'Utery', 'Streda', 'Ctvrtek', 'Patek', 'Sobota'];
 const CZECH_MONTHS = ['ledna', 'unora', 'brezna', 'dubna', 'kvetna', 'cervna', 'cervence', 'srpna', 'zari', 'rijna', 'listopadu', 'prosince'];
-const POINTS_DAILY_TARGET = 4500;
+const ODVOD_MAP: Record<number, number> = { 30: 800, 45: 900, 60: 1000, 90: 1400, 120: 1800 };
+function getOdvod(dur: number): number { return ODVOD_MAP[dur] ?? Math.round(dur * (1000 / 60)); }
 
 function getPragueDate(): Date {
   return new Date(
@@ -257,7 +258,9 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
   const girlType = String(girlTypeRes.rows[0]?.girl_type ?? 'apartment');
   const isEscort = girlType === 'escort_only';
 
-  const pointsPct = Math.min(100, Math.round((points / POINTS_DAILY_TARGET) * 100));
+  const odvod = bookings
+    .filter((b) => ['completed', 'confirmed', 'in_progress'].includes(b.status))
+    .reduce((sum, b) => sum + getOdvod(b.durationMinutes), 0);
 
   // Classify bookings
   let foundNext = false;
@@ -384,13 +387,9 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
         </div>
       )}
 
-      {/* Points progress */}
+      {/* K odevzdání */}
       <div className="points-bar">
-        <div className="points-label">{points.toLocaleString('cs-CZ')}</div>
-        <div className="points-track">
-          <div className="points-fill" style={{ width: `${pointsPct}%` }} />
-        </div>
-        <div className="points-goal">/ {POINTS_DAILY_TARGET.toLocaleString('cs-CZ')}</div>
+        <div className="points-label">K odevzdani: {odvod.toLocaleString('cs-CZ')}</div>
       </div>
 
       {/* Active booking highlight (today only) */}
