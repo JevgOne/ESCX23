@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 
 const CZECH_DAYS = ['Nedele', 'Pondeli', 'Utery', 'Streda', 'Ctvrtek', 'Patek', 'Sobota'];
 const CZECH_MONTHS = ['ledna', 'unora', 'brezna', 'dubna', 'kvetna', 'cervna', 'cervence', 'srpna', 'zari', 'rijna', 'listopadu', 'prosince'];
-const ODVOD_MAP: Record<number, number> = { 30: 800, 45: 900, 60: 1000, 90: 1400, 120: 1800 };
+const ODVOD_MAP: Record<number, number> = { 30: 800, 45: 900, 60: 1000, 90: 1600, 120: 1800 };
 function getOdvod(dur: number): number { return ODVOD_MAP[dur] ?? Math.round(dur * (1000 / 60)); }
 
 function getPragueDate(): Date {

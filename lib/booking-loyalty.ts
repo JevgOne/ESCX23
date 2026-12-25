@@ -24,7 +24,7 @@ const POINTS_MAP: Record<number, number> = {
   30: 800,
   45: 900,
   60: 1000,
-  90: 1400,
+  90: 1600,
   120: 1800,
 };
 
