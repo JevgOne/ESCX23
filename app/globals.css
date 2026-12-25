@@ -3302,6 +3302,8 @@ html[lang="uk"] .featured-card::before { content: '✦ НОВЕ НА САЙТІ'
   border-bottom: 1px solid rgba(255,255,255,0.06);
   padding: 14px 0 16px;
 }
+.filter-desktop-only { display: block; }
+.filter-mobile-only { display: none; }
 .filter-form-v2 {
   display: flex;
   flex-direction: column;
@@ -15871,10 +15873,42 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
     flex-shrink: 0;
     min-height: 40px;
   }
-  /* Filter bar v2 */
+  /* Filter bar v2 — mobile collapsible */
   .filter-bar-v2 {
     position: relative;
     padding: 10px 0 12px;
+  }
+  .filter-desktop-only { display: none; }
+  .filter-mobile-only { display: block; }
+  .filter-mobile-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px;
+    color: rgba(255,255,255,0.7);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+    width: fit-content;
+  }
+  .filter-mobile-toggle::-webkit-details-marker { display: none; }
+  .filter-mobile-toggle::marker { display: none; content: ''; }
+  .filter-mobile-badge {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-coral);
+    flex-shrink: 0;
+  }
+  .filter-mobile-only[open] .filter-mobile-toggle {
+    margin-bottom: 12px;
+    background: rgba(242,125,141,0.1);
+    border-color: rgba(242,125,141,0.3);
+    color: var(--color-coral);
   }
   .filter-row-top {
     grid-template-columns: 1fr;
