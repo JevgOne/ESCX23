@@ -42,6 +42,9 @@ const SHELL_STYLES = `
     --sf-pad: 24px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html {
+    overflow-x: hidden;
+  }
   html, body {
     background: var(--bg);
     color: var(--text);
@@ -49,10 +52,13 @@ const SHELL_STYLES = `
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
     max-width: 100vw;
+    width: 100%;
   }
   .sf-shell {
     display: flex;
     min-height: 100vh;
+    overflow-x: hidden;
+    max-width: 100vw;
   }
   .sf-main-area {
     flex: 1;
@@ -116,7 +122,9 @@ const SHELL_STYLES = `
   }
   @media (max-width: 768px) {
     :root { --sf-pad: 12px; }
-    .sf-main-area { margin-left: 0; max-width: 100vw; overflow-x: hidden; }
+    html, body { overflow-x: hidden; width: 100%; position: relative; }
+    .sf-shell { overflow-x: hidden; width: 100%; }
+    .sf-main-area { margin-left: 0; max-width: 100vw; overflow-x: hidden; width: 100%; }
     .sf-content { padding: var(--sf-pad); overflow-x: hidden; }
     .sf-topbar { padding: 0 var(--sf-pad); }
   }
