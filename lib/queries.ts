@@ -235,7 +235,6 @@ export async function getGirlsWithToday(): Promise<GirlCard[]> {
       let rawTo: string | null = r.shift_to ? String(r.shift_to).substring(0, 5) : null;
       let status: GirlStatus = 'off';
       const scheduleLocRaw = r.schedule_location ? String(r.schedule_location) : null;
-      const isEscortToday = scheduleLocRaw === 'Escort';
 
       // Today exceptions
       if (r.exception_type === 'unavailable') {
@@ -253,6 +252,9 @@ export async function getGirlsWithToday(): Promise<GirlCard[]> {
         else status = 'off';
       }
 
+      // Escort badge only while shift is active or upcoming, not after it ends
+      const isEscortToday = scheduleLocRaw === 'Escort' && (status === 'working' || status === 'later');
+
       // Tomorrow shift
       let tmrwFrom: string | null = r.tmrw_from ? String(r.tmrw_from).substring(0, 5) : null;
       let tmrwTo: string | null = r.tmrw_to ? String(r.tmrw_to).substring(0, 5) : null;
@@ -261,8 +263,11 @@ export async function getGirlsWithToday(): Promise<GirlCard[]> {
         tmrwTo = null;
       }
 
-      // Skip girls that have no today shift (unless paused or escort)
-      if (status === 'off' && !isPaused && !isEscortToday) return null;
+      // Has a tomorrow shift?
+      const hasTomorrow = tmrwFrom !== null && tmrwTo !== null;
+
+      // Skip girls with no active/upcoming shift today, unless paused or has tomorrow shift
+      if (status === 'off' && !isPaused && !hasTomorrow) return null;
 
       const isNew = computeIsNew(r.is_new, r.created_at, r.badge_type);
 
@@ -1827,6 +1832,38 @@ export async function getGirlScheduleForToday(girlId: number): Promise<GirlToday
   return { shiftFrom: rawFrom ? displayTime(rawFrom) : null, shiftTo: rawTo ? displayTime(rawTo) : null, status, scheduleLocation, scheduleLocationSlug, scheduleAddress, isEscortToday };
 }
 
+/**
+ * Check if a girl has a shift on a specific date (not cancelled by exception).
+ * Used to decide whether to show pricing on profile.
+ */
+export async function girlHasShiftOnDate(girlId: number, date: Date): Promise<boolean> {
+  const dow = pragueDayOfWeek(date);
+  const dateISO = pragueDateISO(date);
+
+  const result = await db.execute({
+    sql: `
+      SELECT
+        gs.start_time AS shift_from,
+        se.exception_type
+      FROM girls g
+      LEFT JOIN (
+        SELECT *, ROW_NUMBER() OVER (PARTITION BY girl_id ORDER BY effective_from DESC NULLS LAST) AS rn
+        FROM girl_schedules WHERE day_of_week = ? AND is_active = 1
+          AND (effective_from IS NULL OR effective_from <= ?)
+      ) gs ON gs.girl_id = g.id AND gs.rn = 1
+      LEFT JOIN schedule_exceptions se ON se.girl_id = g.id AND se.date = ?
+      WHERE g.id = ?
+      LIMIT 1
+    `,
+    args: [dow, dateISO, dateISO, girlId],
+  });
+
+  const r = result.rows[0];
+  if (!r) return false;
+  if (r.exception_type === 'unavailable') return false;
+  return !!r.shift_from;
+}
+
 /** Weekly schedule for a girl (next 7 days) — for profile widget. */
 export interface WeekDaySchedule {
   date: string;          // YYYY-MM-DD
@@ -2272,7 +2309,6 @@ export async function getGirlsForListing(
       (SELECT COUNT(*) FROM girl_videos WHERE girl_id = g.id) AS video_count,
       CASE
         WHEN se.exception_type = 'unavailable' THEN 0
-        WHEN l.is_escort = 1 THEN 1
         WHEN (${effStart}) IS NOT NULL
           AND (${adjNow}) >= SUBSTR(${effStart},1,5)
           AND (${adjNow}) <= SUBSTR(${effEnd},1,5)
@@ -2282,7 +2318,6 @@ export async function getGirlsForListing(
       CASE
         WHEN g.status = 'inactive' THEN 5
         WHEN se.exception_type = 'unavailable' THEN 4
-        WHEN l.is_escort = 1 THEN 1
         WHEN (${effStart}) IS NOT NULL
           AND (${adjNow}) >= SUBSTR(${effStart},1,5)
           AND (${adjNow}) <= SUBSTR(${effEnd},1,5)
@@ -2358,7 +2393,6 @@ export async function getGirlsForListing(
         rawTo = r.ex_to ? String(r.ex_to).substring(0, 5) : rawTo;
       }
       const scheduleLoc = r.schedule_location ? String(r.schedule_location) : null;
-      const isEscortToday = scheduleLoc === 'Escort';
       let status: GirlStatus = 'off';
       if (rawFrom && rawTo) {
         if (isWithinShift(now, rawFrom, rawTo)) status = 'working';
@@ -2369,6 +2403,8 @@ export async function getGirlsForListing(
           rawTo = null;
         }
       }
+      // Escort badge only while shift is active or upcoming, not after it ends
+      const isEscortToday = scheduleLoc === 'Escort' && (status === 'working' || status === 'later');
       // Tomorrow shift
       let tmrwFrom: string | null = r.tmrw_from ? String(r.tmrw_from).substring(0, 5) : null;
       let tmrwTo: string | null = r.tmrw_to ? String(r.tmrw_to).substring(0, 5) : null;

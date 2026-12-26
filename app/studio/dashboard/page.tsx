@@ -141,20 +141,23 @@ const STYLES = `
   }
 
   /* Profile row */
+  /* Profile row — Instagram style */
   .mh-profile-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 4px 18px 20px;
+    padding: 8px 18px 20px;
     border-bottom: 1px solid rgba(255,255,255,0.06);
     margin: 0 0 4px;
   }
+  .mh-profile-top {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
   .mh-profile-photo-wrap {
-    width: 68px;
-    height: 68px;
+    width: 80px;
+    height: 80px;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--coral), #d63384, #9333ea);
-    padding: 2.5px;
+    padding: 3px;
     flex-shrink: 0;
   }
   .mh-profile-photo {
@@ -163,7 +166,7 @@ const STYLES = `
     border-radius: 50%;
     object-fit: cover;
     object-position: center top;
-    border: 2px solid var(--bg-soft);
+    border: 2.5px solid var(--bg-soft);
   }
   .mh-profile-photo-placeholder {
     width: 100%;
@@ -173,14 +176,37 @@ const STYLES = `
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 800;
     color: var(--muted);
-    border: 2px solid var(--bg-soft);
+    border: 2.5px solid var(--bg-soft);
   }
-  .mh-profile-info {
+  .mh-profile-stats {
     flex: 1;
-    min-width: 0;
+    display: flex;
+    justify-content: space-around;
+    text-align: center;
+  }
+  .mh-profile-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .mh-profile-stat-value {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .mh-profile-stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .mh-profile-bottom {
+    margin-top: 12px;
+    padding-left: 2px;
   }
   .mh-profile-name {
     font-size: 16px;
@@ -191,7 +217,7 @@ const STYLES = `
   .mh-profile-status {
     font-size: 12px;
     color: var(--dim);
-    margin-top: 2px;
+    margin-top: 3px;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -213,12 +239,6 @@ const STYLES = `
   @keyframes mh-pulse {
     0%, 100% { box-shadow: 0 0 4px rgba(74,222,128,0.4); }
     50% { box-shadow: 0 0 12px rgba(74,222,128,0.8); }
-  }
-  .mh-profile-chevron {
-    color: rgba(255,255,255,0.15);
-    font-size: 20px;
-    font-weight: 300;
-    flex-shrink: 0;
   }
 
   /* Section header (outside card) */
@@ -813,7 +833,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
   const weekStartStr = addDays(todayStr, mondayOffset);
   const weekEndStr = addDays(weekStartStr, 6);
 
-  const [bookings, shift, points, girlName, girlTypeRes, photoRes, reviewRes, bodyRes, notifRes, photoCountRes, serviceCountRes, girlProfileRes, weekTotals, storyCountRes] = await Promise.all([
+  const [bookings, shift, points, girlName, girlTypeRes, photoRes, reviewRes, bodyRes, notifRes, photoCountRes, serviceCountRes, girlProfileRes, weekTotals, storyCountRes, monthBookingsRes] = await Promise.all([
     getGirlDayBookings(user.girl_id, dayStr),
     getGirlShift(user.girl_id, dayStr),
     getGirlDayPoints(user.girl_id, dayStr),
@@ -828,6 +848,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
     db.execute({ sql: 'SELECT description_cs, languages, nationality FROM girls WHERE id = ? LIMIT 1', args: [user.girl_id] }),
     getGirlWeekTotals(user.girl_id, weekStartStr, weekEndStr),
     db.execute({ sql: `SELECT COUNT(*) AS cnt FROM stories WHERE girl_id = ? AND is_active = 1 AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)`, args: [user.girl_id] }),
+    db.execute({ sql: `SELECT COUNT(*) AS cnt FROM bookings WHERE girl_id = ? AND status IN ('completed','confirmed','in_progress') AND date >= ? AND date <= ?`, args: [user.girl_id, todayStr.slice(0, 7) + '-01', todayStr] }),
   ]);
 
   const heroPhoto = photoRes.rows[0]?.url ? String(photoRes.rows[0].url) : null;
@@ -852,6 +873,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
   ];
   const completenessScore = Math.round((completenessChecks.filter(Boolean).length / completenessChecks.length) * 100);
   const activeStoryCount = Number(storyCountRes.rows[0]?.cnt ?? 0);
+  const monthBookings = Number(monthBookingsRes.rows[0]?.cnt ?? 0);
 
   const girlType = String(girlTypeRes.rows[0]?.girl_type ?? 'apartment');
   const isEscort = girlType === 'escort_only';
@@ -963,16 +985,32 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
         <div className="mh-sheet">
           <div className="mh-grab" />
 
-          {/* Profile row */}
+          {/* Profile row — Instagram style */}
           <div className="mh-profile-row">
-            <div className="mh-profile-photo-wrap">
-              {heroPhoto ? (
-                <img src={heroPhoto} alt={girlName} className="mh-profile-photo" />
-              ) : (
-                <div className="mh-profile-photo-placeholder">{girlName.charAt(0)}</div>
-              )}
+            <div className="mh-profile-top">
+              <div className="mh-profile-photo-wrap">
+                {heroPhoto ? (
+                  <img src={heroPhoto} alt={girlName} className="mh-profile-photo" />
+                ) : (
+                  <div className="mh-profile-photo-placeholder">{girlName.charAt(0)}</div>
+                )}
+              </div>
+              <div className="mh-profile-stats">
+                <div className="mh-profile-stat">
+                  <span className="mh-profile-stat-value">{monthBookings}</span>
+                  <span className="mh-profile-stat-label">Bookings</span>
+                </div>
+                <div className="mh-profile-stat">
+                  <span className="mh-profile-stat-value">{reviewCount}</span>
+                  <span className="mh-profile-stat-label">Recenze</span>
+                </div>
+                <div className="mh-profile-stat">
+                  <span className="mh-profile-stat-value">{reviewAvg > 0 ? `${reviewAvg}\u2605` : '\u2014'}</span>
+                  <span className="mh-profile-stat-label">Hodnoceni</span>
+                </div>
+              </div>
             </div>
-            <div className="mh-profile-info">
+            <div className="mh-profile-bottom">
               <div className="mh-profile-name">{girlName}{body?.age ? `, ${body.age}` : ''}</div>
               <div className="mh-profile-status">
                 <span className={`mh-profile-status-dot ${shift ? 'mh-profile-status-dot--on' : 'mh-profile-status-dot--off'}`} />
@@ -983,7 +1021,6 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
                 )}
               </div>
             </div>
-            <span className="mh-profile-chevron">&rsaquo;</span>
           </div>
 
           {/* Day navigation */}
@@ -1024,7 +1061,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
             </div>
 
             {/* Rezervace row */}
-            <div className="mh-row">
+            <a href="/studio/rezervace" className="mh-row">
               <div className="mh-icon mh-icon--blue"><IconUsers /></div>
               <div className="mh-row-label">Rezervace</div>
               <div className="mh-row-value">
@@ -1033,7 +1070,7 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
                 )}
               </div>
               <span className="mh-chevron">&rsaquo;</span>
-            </div>
+            </a>
 
             {/* K odevzdani row */}
             <div className="mh-row">
@@ -1061,11 +1098,12 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
           {/* Section: TYDEN */}
           <div className="mh-section-header mh-section-header--green">Tento tyden</div>
           <div className="mh-card mh-card--green">
-            <div className="mh-row">
+            <a href="/studio/rezervace" className="mh-row">
               <div className="mh-icon mh-icon--blue"><IconWallet /></div>
-              <div className="mh-row-label">Bookings</div>
+              <div className="mh-row-label">Rezervace</div>
               <div className="mh-row-value">{weekTotals.bookings}</div>
-            </div>
+              <span className="mh-chevron">&rsaquo;</span>
+            </a>
             <div className="mh-row">
               <div className="mh-icon mh-icon--green"><IconStar /></div>
               <div className="mh-row-label">Body</div>

@@ -15,6 +15,7 @@ import {
   getGirlVideos,
   getGirlWeeklySchedule,
   wasGirlSlugRemoved,
+  girlHasShiftOnDate,
   type ServiceRow,
 } from '@/lib/queries';
 import { photoUrl, photoUrlOriginal, photoUrlOg } from '@/lib/photoUrl';
@@ -184,6 +185,11 @@ export default async function ProfilPage({ params, searchParams }: Props) {
     girlRaw ? getGirlVideos(Number(girlRaw.id)).catch(() => []) : Promise.resolve([]),
     girlRaw ? getGirlWeeklySchedule(Number(girlRaw.id)).catch(() => []) : Promise.resolve([]),
   ]);
+  // Check if girl has a shift tomorrow (for pricing visibility)
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const hasTomorrowShift = girlRaw ? await girlHasShiftOnDate(Number(girlRaw.id), tomorrow).catch(() => false) : false;
+
   // Only show services the girl actually offers (basic auto-included + extras she checked)
   const services = allServices.filter((s) => girlServiceIds.includes(Number(s.id)));
 
@@ -210,6 +216,10 @@ export default async function ProfilPage({ params, searchParams }: Props) {
       </main>
     );
   }
+
+  // Show pricing only if girl has a shift today or tomorrow
+  const hasTodayShift = todaySchedule.shiftFrom !== null;
+  const showPricing = hasTodayShift || hasTomorrowShift;
 
   const isPaused = String((girl as Record<string, unknown>).status ?? '') === 'inactive';
   const badgeType = String((girl as Record<string, unknown>).badge_type ?? '');
@@ -459,6 +469,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
                 return val ? String(val) : null;
               })()}
               weekSchedule={weekSchedule}
+              showPricing={showPricing}
             />
             <div className="profile-right-extra">
               <ProfilReviews

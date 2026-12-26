@@ -40,7 +40,13 @@ export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shif
     : girlType === 'escort_only' ? 'Escort' : scheduleLocation;
 
   const waPhone = phone ? phone.replace(/\s+/g, '').replace(/^\+/, '') : null;
-  const WA_GREETING: Record<string, (n: string) => string> = {
+  const isEscort = isEscortToday || girlType === 'escort_only';
+  const WA_GREETING: Record<string, (n: string) => string> = isEscort ? {
+    cs: (n) => `Dobrý den, mám zájem o escort s ${n}`,
+    en: (n) => `Hello, I'm interested in escort with ${n}`,
+    de: (n) => `Guten Tag, ich interessiere mich für Escort mit ${n}`,
+    uk: (n) => `Доброго дня, мене цікавить ескорт з ${n}`,
+  } : {
     cs: (n) => `Dobrý den, zajímá mě ${n}`,
     en: (n) => `Hello, I'm interested in ${n}`,
     de: (n) => `Guten Tag, ich interessiere mich für ${n}`,
@@ -51,7 +57,7 @@ export default function ProfilStickyCta({ girl, labels, shiftFrom, shiftTo, shif
     ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}`
     : '#';
   const tgUrl = phone
-    ? `https://t.me/${phone.replace(/\s+/g, '')}`
+    ? `https://t.me/${phone.replace(/\s+/g, '')}?text=${encodeURIComponent(waText)}`
     : 'https://t.me/lovelygirls_prague';
 
   return (

@@ -112,6 +112,7 @@ interface ProfilDetailsProps {
   subtitle?: string | null;
   weekSchedule?: WeekDaySchedule[];
   isEscortToday?: boolean;
+  showPricing?: boolean;
 }
 
 const FLAG_MAP: Record<string, string> = {
@@ -218,7 +219,7 @@ const PIERCING_VAL: Record<string, Record<string, string>> = {
 
 const LATER_LBL: Record<string, string> = { cs: 'Později', en: 'Later', de: 'Später', uk: 'Пізніше' };
 
-export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo, shiftStatus = 'off', services = [], plans = [], altDistricts = [], scheduleLocation, scheduleLocationSlug, scheduleAddress, primaryPhotoUrl, personalMessage, voiceUrl, styleWardrobe, subtitle, weekSchedule = [], isEscortToday = false }: ProfilDetailsProps) {
+export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo, shiftStatus = 'off', services = [], plans = [], altDistricts = [], scheduleLocation, scheduleLocationSlug, scheduleAddress, primaryPhotoUrl, personalMessage, voiceUrl, styleWardrobe, subtitle, weekSchedule = [], isEscortToday = false, showPricing = true }: ProfilDetailsProps) {
   const name = String(girl.name ?? '');
   const age = Number(girl.age ?? 0);
   const rating = Number(girl.rating ?? 0);
@@ -242,7 +243,12 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
   const starStr = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 5 - stars));
 
   const waPhone = phone ? phone.replace(/\s+/g, '').replace(/^\+/, '') : null;
-  const WA_GREETING: Record<string, (n: string) => string> = {
+  const WA_GREETING: Record<string, (n: string) => string> = isEscortToday ? {
+    cs: (n) => `Dobrý den, mám zájem o escort s ${n}`,
+    en: (n) => `Hello, I'm interested in escort with ${n}`,
+    de: (n) => `Guten Tag, ich interessiere mich für Escort mit ${n}`,
+    uk: (n) => `Доброго дня, мене цікавить ескорт з ${n}`,
+  } : {
     cs: (n) => `Dobrý den, zajímá mě ${n}`,
     en: (n) => `Hello, I'm interested in ${n}`,
     de: (n) => `Guten Tag, ich interessiere mich für ${n}`,
@@ -253,7 +259,7 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
     ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}`
     : '#';
   const tgUrl = phone
-    ? `https://t.me/${phone.replace(/\s+/g, '')}`
+    ? `https://t.me/${phone.replace(/\s+/g, '')}?text=${encodeURIComponent(waText)}`
     : 'https://t.me/lovelygirls_prague';
 
   const bustNatural = girl.bust_natural;
@@ -526,8 +532,10 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
         </div>
       )}
 
-      {/* Ceník — clean rows, desktop + mobile */}
-      <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} girlName={name} phone={phone} isEscortToday={isEscortToday} />
+      {/* Ceník — hidden when girl has no shift today or tomorrow */}
+      {showPricing && (
+        <ProfilPricing plans={plans as { id: unknown; duration: unknown; price: unknown; is_popular: unknown; title_cs?: unknown; title_en?: unknown; title_de?: unknown; title_uk?: unknown }[]} locale={locale} girlName={name} phone={phone} isEscortToday={isEscortToday} />
+      )}
 
       {/* Týdenní rozvrh — pod ceníkem */}
       {wsUpcoming.length > 0 && (

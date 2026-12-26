@@ -79,13 +79,16 @@ export default function ProfilPricing({ plans, locale, girlName, phone, isEscort
   const rawPhone = phone ?? null;
   const waPhone = rawPhone ? rawPhone.replace(/\s+/g, '').replace(/^\+/, '') : FALLBACK_PHONE;
   const tgHandle = rawPhone ? rawPhone.replace(/\s+/g, '') : null;
-  const tgUrl = tgHandle ? `https://t.me/${tgHandle}` : 'https://t.me/lovelygirls_prague';
+  const tgFallback = 'https://t.me/lovelygirls_prague';
 
   const esc = ESCORT_LABEL[locale] ?? ESCORT_LABEL.en;
 
   if (isEscortToday) {
     const waMsg = girlName ? (WA_ESCORT_MSG[locale] ?? WA_ESCORT_MSG.en)(girlName) : null;
     const waUrl = waMsg ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waMsg)}` : null;
+    const tgUrl = tgHandle && waMsg
+      ? `https://t.me/${tgHandle}?text=${encodeURIComponent(waMsg)}`
+      : tgFallback;
 
     return (
       <div className="profile-mini-block">
@@ -138,6 +141,9 @@ export default function ProfilPricing({ plans, locale, girlName, phone, isEscort
           const waUrl = waMsg
             ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waMsg)}`
             : null;
+          const tgUrl = tgHandle && waMsg
+            ? `https://t.me/${tgHandle}?text=${encodeURIComponent(waMsg)}`
+            : tgFallback;
 
           return (
             <div key={String(p.id)} className={`pricing-row${pop ? ' pricing-row-pop' : ''}`}>

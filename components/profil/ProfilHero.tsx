@@ -251,8 +251,21 @@ export default function ProfilHero({ girl, photos, verifiedLabel, locale = 'cs',
   const piercingText = piercingRaw && piercingRaw !== 'none' && piercingRaw !== ''
     ? (PIERCING_VAL[piercingRaw]?.[locale] ?? piercingRaw)
     : null;
-  const waUrl = phone ? `https://wa.me/${phone.replace(/\s+/g, '').replace(/^\+/, '')}` : null;
-  const tgUrl = phone ? `https://t.me/${phone.replace(/\s+/g, '')}` : null;
+  const isEscortHero = isEscortToday || girlType === 'escort_only';
+  const heroGreeting: Record<string, (n: string) => string> = isEscortHero ? {
+    cs: (n) => `Dobrý den, mám zájem o escort s ${n}`,
+    en: (n) => `Hello, I'm interested in escort with ${n}`,
+    de: (n) => `Guten Tag, ich interessiere mich für Escort mit ${n}`,
+    uk: (n) => `Доброго дня, мене цікавить ескорт з ${n}`,
+  } : {
+    cs: (n) => `Dobrý den, zajímá mě ${n}`,
+    en: (n) => `Hello, I'm interested in ${n}`,
+    de: (n) => `Guten Tag, ich interessiere mich für ${n}`,
+    uk: (n) => `Доброго дня, мене цікавить ${n}`,
+  };
+  const heroText = (heroGreeting[locale] ?? heroGreeting.en)(name);
+  const waUrl = phone ? `https://wa.me/${phone.replace(/\s+/g, '').replace(/^\+/, '')}?text=${encodeURIComponent(heroText)}` : null;
+  const tgUrl = phone ? `https://t.me/${phone.replace(/\s+/g, '')}?text=${encodeURIComponent(heroText)}` : null;
 
   const fotoLabel = locale === 'cs' ? 'Foto' : locale === 'de' ? 'Foto' : locale === 'uk' ? 'Фото' : 'Photo';
   const videoLabel = 'Video';

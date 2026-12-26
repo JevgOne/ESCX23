@@ -615,21 +615,12 @@ nav.main-nav a:hover {
   color: #94a3b8 !important;
   box-shadow: none;
 }
-.girl-photo-time.girl-photo-time-escort {
-  background: rgba(30, 10, 40, 0.80) !important;
-  border: 1px solid rgba(168, 85, 247, 0.65) !important;
-  color: #c084fc !important;
-  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.15),
-              0 6px 18px -6px rgba(168, 85, 247, 0.45);
-}
-.girl-photo-time.girl-photo-time-escort .girl-photo-dot {
-  background: #a855f7 !important;
-  box-shadow: 0 0 6px #a855f7;
-  animation: pulse-pill-dot-escort 1.5s infinite;
-}
-@keyframes pulse-pill-dot-escort {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(0.85); }
+.girl-photo-time.girl-photo-time-tomorrow {
+  background: rgba(30, 20, 0, 0.75) !important;
+  border: 1px solid rgba(251, 146, 60, 0.65) !important;
+  color: #fb923c !important;
+  box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.15),
+              0 6px 18px -6px rgba(251, 146, 60, 0.45);
 }
 
 .girl-photo-dot {

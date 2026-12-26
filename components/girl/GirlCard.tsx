@@ -80,6 +80,7 @@ export default async function GirlCard({ girl, priority }: GirlCardProps) {
   const city = CITY[locale] ?? 'Prague';
   const laterLabel = LATER_LABEL[locale] ?? LATER_LABEL.en;
   const todayLabel = TODAY_LABEL[locale] ?? TODAY_LABEL.en;
+  const tmrwLabel = TMRW_LABEL[locale] ?? TMRW_LABEL.en;
   const labels = STAT_LABELS[locale] ?? STAT_LABELS.en;
   const altNoun = ALT_NOUN[locale] ?? ALT_NOUN.en;
   const altText = `${girl.name}, ${girl.age}, ${city} ${altNoun}`;
@@ -133,9 +134,9 @@ export default async function GirlCard({ girl, priority }: GirlCardProps) {
         </div>
 
         {girl.isEscortToday && (
-          <span className="girl-photo-time girl-photo-time-escort">
+          <span className="girl-photo-time">
             <span className="girl-photo-dot" />
-            {todayLabel} {ESCORT_LABEL[locale] ?? 'Escort'}
+            Escort
           </span>
         )}
         {!girl.isEscortToday && girl.status === 'working' && girl.shiftFrom && girl.shiftTo && (
@@ -150,9 +151,9 @@ export default async function GirlCard({ girl, priority }: GirlCardProps) {
             {laterLabel} {girl.shiftFrom}
           </span>
         )}
-        {girl.status === 'off' && girl.shiftFrom && girl.shiftTo && (
-          <span className="girl-photo-time girl-photo-time-off">
-            {girl.shiftFrom} — {girl.shiftTo}
+        {girl.status === 'off' && !girl.isPaused && girl.tomorrowFrom && (
+          <span className="girl-photo-time girl-photo-time-tomorrow">
+            {tmrwLabel} {girl.tomorrowFrom}{girl.tomorrowTo ? ` — ${girl.tomorrowTo}` : ''}
           </span>
         )}
       </div>
