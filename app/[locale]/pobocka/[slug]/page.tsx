@@ -780,23 +780,55 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
 
       <section className="pobocka-section">
         <div className="container">
-          <div className="pobocka-grid-2col">
-            <div className="pobocka-card">
-              <h2 className="pobocka-card-h2">{L.aboutH}</h2>
-              <p className="pobocka-card-text">
-                {lc?.intro?.[locale as 'cs' | 'en' | 'de' | 'uk'] ?? loc.description ?? L.defaultDesc(district)}
-              </p>
-              <ul className="pobocka-feature-list">
-                {(loc.featuresText
-                  ? loc.featuresText.split('\n').map((s) => s.trim()).filter(Boolean)
-                  : L.defaultFeatures
-                ).map((f) => (
-                  <li key={f}>✓ {f}</li>
-                ))}
-              </ul>
+          {isEscort ? (
+            /* Escort: SEO content + incall tip instead of apartment info */
+            <div className="pobocka-escort-about">
+              <div className="pobocka-card">
+                <h2 className="pobocka-card-h2">{ESCORT_SEO[locale]?.h2 ?? ESCORT_SEO.en.h2}</h2>
+                <p className="pobocka-card-text">{ESCORT_SEO[locale]?.text ?? ESCORT_SEO.en.text}</p>
+                <ul className="pobocka-feature-list">
+                  {(ESCORT_SEO[locale]?.points ?? ESCORT_SEO.en.points).map((p, i) => (
+                    <li key={i}>✓ {p}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="pobocka-card pobocka-card-pronajem">
+                <span className="pobocka-card-eyebrow">{locale === 'cs' ? '— TIP' : locale === 'de' ? '— TIPP' : '— TIP'}</span>
+                <h2 className="pobocka-card-h2">
+                  {locale === 'cs' ? 'Raději incall?' : locale === 'de' ? 'Lieber Incall?' : locale === 'uk' ? 'Краще incall?' : 'Prefer incall?'}
+                </h2>
+                <p className="pobocka-card-text">
+                  {locale === 'cs'
+                    ? 'Nabízíme i návštěvy v našich diskrétních apartmánech v Praze 3 (Žižkov), Praze 1 (Staré Město) a Praze 2 (Vinohrady). Privátní vchod, plně vybavený byt, vše v ceně.'
+                    : locale === 'de'
+                    ? 'Wir bieten auch Besuche in unseren diskreten Apartments in Prag 3 (Žižkov), Prag 1 (Altstadt) und Prag 2 (Vinohrady). Privater Eingang, voll ausgestattete Wohnung, alles inklusive.'
+                    : locale === 'uk'
+                    ? 'Ми також пропонуємо візити в наших дискретних апартаментах у Празі 3 (Жижков), Празі 1 (Старе Місто) та Празі 2 (Виногради). Приватний вхід, повністю обладнана квартира, все включено.'
+                    : 'We also offer visits at our discreet apartments in Prague 3 (Žižkov), Prague 1 (Old Town) and Prague 2 (Vinohrady). Private entrance, fully equipped flat, everything included.'}
+                </p>
+                <Link href={localeHref(locale, "/pobocka/praha-3")} className="pobocka-pronajem-cta">
+                  {locale === 'cs' ? 'Prohlédnout apartmány →' : locale === 'de' ? 'Apartments ansehen →' : locale === 'uk' ? 'Переглянути апартаменти →' : 'View apartments →'}
+                </Link>
+              </div>
             </div>
+          ) : (
+            /* Apartments: standard about + included sections */
+            <div className="pobocka-grid-2col">
+              <div className="pobocka-card">
+                <h2 className="pobocka-card-h2">{L.aboutH}</h2>
+                <p className="pobocka-card-text">
+                  {lc?.intro?.[locale as 'cs' | 'en' | 'de' | 'uk'] ?? loc.description ?? L.defaultDesc(district)}
+                </p>
+                <ul className="pobocka-feature-list">
+                  {(loc.featuresText
+                    ? loc.featuresText.split('\n').map((s) => s.trim()).filter(Boolean)
+                    : L.defaultFeatures
+                  ).map((f) => (
+                    <li key={f}>✓ {f}</li>
+                  ))}
+                </ul>
+              </div>
 
-            {!isEscort && (
               <div className="pobocka-card pobocka-card-pronajem">
                 <span className="pobocka-card-eyebrow">{L.inclEyebrow}</span>
                 <h2 className="pobocka-card-h2">{L.inclH}</h2>
@@ -813,8 +845,8 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                   {L.inclCta}
                 </Link>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {!isEscort && (
             <div className="pobocka-info-grid">

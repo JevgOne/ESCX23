@@ -14929,14 +14929,16 @@ a.psd-pill-link:hover { border-color: var(--color-coral); background: rgba(242,1
 .pobocka-section {
   padding: 32px 0 64px;
 }
-.pobocka-grid-2col {
+.pobocka-grid-2col,
+.pobocka-escort-about {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px;
   margin-bottom: 40px;
 }
 @media (max-width: 900px) {
-  .pobocka-grid-2col { grid-template-columns: 1fr; }
+  .pobocka-grid-2col,
+  .pobocka-escort-about { grid-template-columns: 1fr; }
 }
 .pobocka-card {
   padding: 32px;
