@@ -54,6 +54,7 @@ export async function generateMetadata({
   const languages = getAlternates('/');
   const { getCustomOgImage } = await import('@/lib/seo/og');
   const customOg = await getCustomOgImage('home');
+  const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.lovelygirls.cz';
   const { companionsCount } = await getSiteFacts();
   const DESCRIPTIONS = describe(companionsCount);
 
@@ -69,13 +70,15 @@ export async function generateMetadata({
       description: DESCRIPTIONS[locale] ?? DESCRIPTIONS.en,
       url: canonical,
       locale: ogLocale(locale),
-      ...(customOg ? { images: [{ url: customOg, width: 1200, height: 630, alt: TITLES[locale] ?? TITLES.en }] } : {}),
+      images: customOg
+        ? [{ url: customOg, width: 1200, height: 630, alt: TITLES[locale] ?? TITLES.en }]
+        : [{ url: `${BASE}/${locale}/opengraph-image`, width: 1200, height: 630, alt: TITLES[locale] ?? TITLES.en }],
     },
     twitter: {
       card: 'summary_large_image',
       title: TITLES[locale] ?? TITLES.en,
       description: DESCRIPTIONS[locale] ?? DESCRIPTIONS.en,
-      ...(customOg ? { images: [customOg] } : {}),
+      images: customOg ? [customOg] : [`${BASE}/${locale}/opengraph-image`],
     },
   });
 
