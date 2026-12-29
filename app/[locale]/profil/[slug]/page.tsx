@@ -128,6 +128,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const photos = await getPhotosForGirl(Number(girl.id)).catch(() => []);
   const primaryPhoto = photos.find((p) => p.is_primary) ?? photos[0];
   const primaryPhotoUrl = primaryPhoto?.url ? photoUrlOg(String(primaryPhoto.url)) : null;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.lovelygirls.cz';
+  const ogFallback = `${siteUrl}/${locale}/profil/${slug}/opengraph-image`;
 
   return applyDBOverride(`/${locale}/profil/${slug}`, {
     // Same double-brand as the service pages: the girls' meta titles already
@@ -144,13 +146,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: canonical,
       type: 'profile',
       locale: ogLocale(locale),
-      images: primaryPhotoUrl ? [{ url: primaryPhotoUrl, width: 800, height: 1067, alt: `${name}, ${age}` }] : undefined,
+      images: primaryPhotoUrl
+        ? [{ url: primaryPhotoUrl, width: 800, height: 1067, alt: `${name}, ${age}` }]
+        : [{ url: ogFallback, width: 1200, height: 630, alt: `${name} — LovelyGirls` }],
     },
     twitter: {
       card: 'summary_large_image',
       title: ogTitle,
       description: ogDesc,
-      images: primaryPhotoUrl ? [primaryPhotoUrl] : undefined,
+      images: primaryPhotoUrl ? [primaryPhotoUrl] : [ogFallback],
     },
     robots:
       status === 'active'
