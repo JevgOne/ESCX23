@@ -701,7 +701,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
             <div className="pobocka-card">
               <h2 className="pobocka-card-h2">{L.aboutH}</h2>
               <p className="pobocka-card-text">
-                {loc.description ?? L.defaultDesc(district)}
+                {lc?.intro?.[locale as 'cs' | 'en' | 'de' | 'uk'] ?? loc.description ?? L.defaultDesc(district)}
               </p>
               <ul className="pobocka-feature-list">
                 {(loc.featuresText
