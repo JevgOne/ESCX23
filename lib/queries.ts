@@ -21,9 +21,9 @@ function computeIsNew(dbIsNew: unknown, createdAt: unknown, badgeType?: unknown)
   return Date.now() - d.getTime() < 14 * 24 * 60 * 60 * 1000;
 }
 
-/** SQL expression: "address - display_name" for public location display, falls back to display_name. */
+/** SQL expression: "address - district" for public location display, falls back to display_name. */
 const LOC_DISPLAY = (alias: string) =>
-  `CASE WHEN ${alias}.address IS NOT NULL AND ${alias}.address != '' THEN ${alias}.address || ' - ' || ${alias}.display_name ELSE ${alias}.display_name END`;
+  `CASE WHEN ${alias}.address IS NOT NULL AND ${alias}.address != '' THEN ${alias}.address || ' - ' || COALESCE(${alias}.district, ${alias}.display_name) ELSE ${alias}.display_name END`;
 
 function parseLangs(raw: unknown): string[] {
   if (!raw) return ['cs', 'en'];
