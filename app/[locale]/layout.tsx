@@ -87,14 +87,14 @@ export async function generateMetadata(): Promise<Metadata> {
       title: 'LovelyGirls Prague — Verified Companions',
       description:
         `LovelyGirls Prague: ${companions}, private apartments in central Prague, open daily 10:00–22:30.`,
-      images: [{ url: '/og/default.jpg', width: 1200, height: 630, alt: 'LovelyGirls Prague' }],
+      images: [{ url: '/en/opengraph-image', width: 1200, height: 630, alt: 'LovelyGirls Prague' }],
     },
     openGraph: {
       type: 'website',
       siteName: 'LovelyGirls Prague',
       locale: 'en_US',
       alternateLocale: ['cs_CZ', 'de_DE', 'uk_UA'],
-      images: [{ url: '/og/default.jpg', width: 1200, height: 630, alt: 'LovelyGirls Prague' }],
+      images: [{ url: '/en/opengraph-image', width: 1200, height: 630, alt: 'LovelyGirls Prague' }],
     },
     verification: {
       google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,

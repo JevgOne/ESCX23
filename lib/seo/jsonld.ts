@@ -7,7 +7,7 @@ export function homepageLocalBusiness(locale: string, rating?: { avg: number; co
     '@id': `${BASE}/#business`,
     name: 'LovelyGirls Prague',
     url: BASE,
-    image: `${BASE}/og/default.jpg`,
+    image: `${BASE}/en/opengraph-image`,
     logo: `${BASE}/logo.png`,
     telephone: '+420734332131',
     priceRange: '€€€',

@@ -491,7 +491,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
     telephone: '+420734332131',
     priceRange: '$$$',
     openingHours: ['Mo-Su 10:00-22:30'],
-    image: `${BASE}/og/default.jpg`,
+    image: `${BASE}/en/opengraph-image`,
     ratingValue: ratingStats.totalReviews > 0 ? ratingStats.avgRating : undefined,
     ratingCount: ratingStats.totalReviews > 0 ? ratingStats.totalReviews : undefined,
   });
