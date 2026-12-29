@@ -1933,6 +1933,35 @@ async function migrateEncryption(client: Client) {
       console.log('[db] Fixed Praha 3 address → Kostnické náměstí');
     }
   } catch { /* OK */ }
+
+  // Merge Praha 5 + Anděl: update praha-5 with Anděl data, delete duplicate andel record
+  try {
+    const mergeDone = await client.execute({
+      sql: `SELECT 1 FROM _migrations WHERE name = 'fix_praha5_andel' LIMIT 1`,
+      args: [],
+    });
+    if (!mergeDone.rows.length) {
+      await client.execute({
+        sql: `UPDATE locations SET status = 'upcoming', opening_date = '2027-02-07', address = 'Plzeňská', display_name = 'Praha 5 - Anděl' WHERE name = 'praha-5'`,
+        args: [],
+      });
+      // Move any companion_locations from andel → praha-5 before deleting
+      const p5 = await client.execute({ sql: `SELECT id FROM locations WHERE name = 'praha-5' LIMIT 1`, args: [] });
+      const andelRow = await client.execute({ sql: `SELECT id FROM locations WHERE name = 'andel' LIMIT 1`, args: [] });
+      if (p5.rows.length && andelRow.rows.length) {
+        const p5Id = Number(p5.rows[0].id);
+        const andelId = Number(andelRow.rows[0].id);
+        await client.execute({
+          sql: `UPDATE OR IGNORE companion_locations SET location_id = ? WHERE location_id = ?`,
+          args: [p5Id, andelId],
+        });
+        await client.execute({ sql: `DELETE FROM companion_locations WHERE location_id = ?`, args: [andelId] });
+      }
+      await client.execute({ sql: `DELETE FROM locations WHERE name = 'andel'`, args: [] });
+      await client.execute({ sql: `INSERT INTO _migrations (name) VALUES (?)`, args: ['fix_praha5_andel'] });
+      console.log('[db] Merged Praha 5 + Anděl: status=upcoming, opening_date=2027-02-07, deleted andel duplicate');
+    }
+  } catch { /* OK */ }
 }
 
 // Fire and forget on startup
