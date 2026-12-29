@@ -88,6 +88,90 @@ interface PageBundle {
   starLabels: string[];
 }
 
+const ESCORT_SEO: Record<string, { h2: string; text: string; points: string[] }> = {
+  cs: {
+    h2: 'Escort Praha — ověřené společnice',
+    text: 'LovelyGirls nabízí prémiový escort v Praze s osobně ověřenými společnicemi. Každý profil odpovídá realitě — fotky jsou aktuální a pravdivé. Escort služby dostupné denně, rezervace přes WhatsApp nebo Telegram.',
+    points: [
+      'Osobně ověřené escort společnice',
+      'Reálné fotografie — žádné překvapení',
+      'Diskrétní privátní apartmány v centru Prahy',
+      'Transparentní ceny bez skrytých poplatků',
+      'Rezervace přes WhatsApp / Telegram',
+      'Hotovost CZK nebo EUR',
+    ],
+  },
+  en: {
+    h2: 'Escort Prague — verified companions',
+    text: 'LovelyGirls offers premium escort services in Prague with personally verified companions. Every profile matches reality — photos are current and authentic. Prague escort available daily, book via WhatsApp or Telegram.',
+    points: [
+      'Personally verified Prague escorts',
+      'Real photos — no surprises',
+      'Discreet private apartments in central Prague',
+      'Transparent pricing, no hidden fees',
+      'Book via WhatsApp / Telegram',
+      'Cash CZK or EUR accepted',
+    ],
+  },
+  de: {
+    h2: 'Escort Prag — verifizierte Begleiterinnen',
+    text: 'LovelyGirls bietet Premium-Escort in Prag mit persönlich verifizierten Begleiterinnen. Jedes Profil entspricht der Realität — aktuelle und authentische Fotos. Escort-Service täglich verfügbar, Buchung über WhatsApp oder Telegram.',
+    points: [
+      'Persönlich verifizierte Escort-Begleiterinnen',
+      'Echte Fotos — keine Überraschungen',
+      'Diskrete Privatwohnungen in Prag-Zentrum',
+      'Transparente Preise ohne versteckte Gebühren',
+      'Buchung per WhatsApp / Telegram',
+      'Bargeld CZK oder EUR',
+    ],
+  },
+  uk: {
+    h2: 'Ескорт Прага — перевірені супутниці',
+    text: 'LovelyGirls пропонує преміальний ескорт у Празі з особисто перевіреними супутницями. Кожен профіль відповідає реальності — фото актуальні та справжні. Ескорт-послуги щодня, бронювання через WhatsApp або Telegram.',
+    points: [
+      'Особисто перевірені ескорт-супутниці',
+      'Реальні фото — жодних сюрпризів',
+      'Дискретні приватні апартаменти в центрі Праги',
+      'Прозорі ціни без прихованих платежів',
+      'Бронювання через WhatsApp / Telegram',
+      'Готівка CZK або EUR',
+    ],
+  },
+};
+
+const OPENING_BLOCK: Record<string, { h3: string; sub: string }> = {
+  cs: { h3: 'Nový apartmán', sub: 'Připravujeme pro vás nový privátní apartmán. Sledujte nás pro novinky.' },
+  en: { h3: 'New apartment', sub: 'We are preparing a new private apartment for you. Stay tuned for updates.' },
+  de: { h3: 'Neues Apartment', sub: 'Wir bereiten ein neues privates Apartment für Sie vor.' },
+  uk: { h3: 'Новий апартамент', sub: 'Ми готуємо для вас новий приватний апартамент. Слідкуйте за оновленнями.' },
+};
+
+const RECON_BLOCK: Record<string, { h3: string; sub: string }> = {
+  cs: { h3: 'Rekonstrukce', sub: 'Apartmán prochází rekonstrukcí. Brzy pro vás otevřeme v novém.' },
+  en: { h3: 'Under renovation', sub: 'This apartment is being renovated. We will reopen soon with improvements.' },
+  de: { h3: 'Renovierung', sub: 'Dieses Apartment wird renoviert. Bald wieder in neuem Glanz.' },
+  uk: { h3: 'Реконструкція', sub: 'Апартамент на реконструкції. Незабаром відкриємо оновлений.' },
+};
+
+const APARTMENT_HIGHLIGHTS: Record<string, { h3: string; items: string[] }> = {
+  cs: {
+    h3: 'Privátní apartmán v ceně',
+    items: ['Soukromý vchod', 'Čerstvé lůžkoviny & ručníky', 'Sprcha & WC', 'Klimatizace & Wi-Fi', 'Úklid mezi rezervacemi', 'Kávovar & nápoje'],
+  },
+  en: {
+    h3: 'Private apartment included',
+    items: ['Private entrance', 'Fresh bed linen & towels', 'Shower & WC', 'AC & Wi-Fi', 'Cleaning between bookings', 'Coffee machine & drinks'],
+  },
+  de: {
+    h3: 'Privatwohnung inklusive',
+    items: ['Privater Eingang', 'Frische Bettwäsche & Handtücher', 'Dusche & WC', 'Klimaanlage & Wi-Fi', 'Reinigung zwischen Terminen', 'Kaffeemaschine & Getränke'],
+  },
+  uk: {
+    h3: 'Приватний апартамент включено',
+    items: ['Приватний вхід', 'Свіжа постіль & рушники', 'Душ & WC', 'Кондиціонер & Wi-Fi', 'Прибирання між бронюваннями', 'Кавоварка & напої'],
+  },
+};
+
 const T: Record<string, PageBundle> = {
   cs: {
     bcApartments: 'Apartmány',
@@ -557,10 +641,55 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
               )}
             </div>
             <div className="pobocka-hero-photo">
-              <div className="pobocka-photo-placeholder">
-                <span>🏠</span>
-                <span className="pobocka-photo-text">{L.photoText}</span>
-              </div>
+              {slug === 'escort' ? (
+                <div className="pobocka-seo-block">
+                  <h2 className="pobocka-seo-h2">{ESCORT_SEO[locale]?.h2 ?? ESCORT_SEO.en.h2}</h2>
+                  <p className="pobocka-seo-text">{ESCORT_SEO[locale]?.text ?? ESCORT_SEO.en.text}</p>
+                  <ul className="pobocka-seo-list">
+                    {(ESCORT_SEO[locale]?.points ?? ESCORT_SEO.en.points).map((p, i) => (
+                      <li key={i}>{p}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : isUpcoming && loc.openingDate ? (
+                <div className="pobocka-opening-block">
+                  <div className="pobocka-opening-block-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                  </div>
+                  <h3 className="pobocka-opening-block-h3">{(OPENING_BLOCK[locale] ?? OPENING_BLOCK.en).h3}</h3>
+                  <div className="pobocka-opening-block-date">{formatOpeningDate(loc.openingDate, locale)}</div>
+                  <p className="pobocka-opening-block-sub">{(OPENING_BLOCK[locale] ?? OPENING_BLOCK.en).sub}</p>
+                </div>
+              ) : isReconstruction ? (
+                <div className="pobocka-recon-block">
+                  <div className="pobocka-recon-block-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
+                    </svg>
+                  </div>
+                  <h3 className="pobocka-recon-block-h3">{(RECON_BLOCK[locale] ?? RECON_BLOCK.en).h3}</h3>
+                  <p className="pobocka-recon-block-sub">{(RECON_BLOCK[locale] ?? RECON_BLOCK.en).sub}</p>
+                </div>
+              ) : (
+                <div className="pobocka-highlights-block">
+                  <div className="pobocka-highlights-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                      <polyline points="9 22 9 12 15 12 15 22" />
+                    </svg>
+                  </div>
+                  <h3 className="pobocka-highlights-h3">{APARTMENT_HIGHLIGHTS[locale]?.h3 ?? APARTMENT_HIGHLIGHTS.en.h3}</h3>
+                  <ul className="pobocka-highlights-list">
+                    {(APARTMENT_HIGHLIGHTS[locale]?.items ?? APARTMENT_HIGHLIGHTS.en.items).map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
         </div>

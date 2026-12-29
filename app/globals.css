@@ -14771,6 +14771,160 @@ a.psd-pill-link:hover { border-color: var(--color-coral); background: rgba(242,1
   font-weight: 700;
 }
 
+/* SEO block (escort page) */
+.pobocka-seo-block {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px 28px;
+  color: var(--text, #f4eef4);
+}
+.pobocka-seo-h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--coral, #f27d8d);
+  line-height: 1.3;
+}
+.pobocka-seo-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255,255,255,0.75);
+  margin-bottom: 16px;
+}
+.pobocka-seo-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pobocka-seo-list li {
+  font-size: 13px;
+  color: rgba(255,255,255,0.85);
+  padding-left: 20px;
+  position: relative;
+}
+.pobocka-seo-list li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--coral, #f27d8d);
+  font-weight: 700;
+}
+
+/* Highlights block (apartments without photos) */
+.pobocka-highlights-block {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 28px;
+  color: var(--text, #f4eef4);
+  text-align: center;
+}
+.pobocka-highlights-icon {
+  color: rgba(255,255,255,0.35);
+  margin-bottom: 16px;
+}
+.pobocka-highlights-h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--coral, #f27d8d);
+}
+.pobocka-highlights-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+.pobocka-highlights-list li {
+  font-size: 14px;
+  color: rgba(255,255,255,0.8);
+  padding-left: 24px;
+  position: relative;
+}
+.pobocka-highlights-list li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--green, #4ade80);
+  font-weight: 700;
+}
+
+/* Opening soon block */
+.pobocka-opening-block {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 28px;
+  color: var(--text, #f4eef4);
+  text-align: center;
+}
+.pobocka-opening-block-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+.pobocka-opening-block-h3 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--coral, #f27d8d);
+  margin-bottom: 8px;
+}
+.pobocka-opening-block-date {
+  font-size: 28px;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 12px;
+  letter-spacing: 0.02em;
+}
+.pobocka-opening-block-sub {
+  font-size: 14px;
+  color: rgba(255,255,255,0.6);
+  line-height: 1.5;
+}
+
+/* Reconstruction block */
+.pobocka-recon-block {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 28px;
+  color: var(--text, #f4eef4);
+  text-align: center;
+}
+.pobocka-recon-block-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+.pobocka-recon-block-h3 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--yellow, #fbbf24);
+  margin-bottom: 12px;
+}
+.pobocka-recon-block-sub {
+  font-size: 14px;
+  color: rgba(255,255,255,0.6);
+  line-height: 1.6;
+  max-width: 280px;
+}
+
 /* Sections */
 .pobocka-section {
   padding: 32px 0 64px;

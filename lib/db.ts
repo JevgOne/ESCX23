@@ -1901,6 +1901,38 @@ async function migrateEncryption(client: Client) {
   } catch (e) {
     console.error('[db] P2b encryption migration error:', e);
   }
+
+  // Add Anděl location (Praha 5, Plzeňská) — opening 2027-02-07
+  try {
+    const angelDone = await client.execute({
+      sql: `SELECT 1 FROM _migrations WHERE name = 'location_andel' LIMIT 1`,
+      args: [],
+    });
+    if (!angelDone.rows.length) {
+      const existing = await client.execute({ sql: `SELECT id FROM locations WHERE name = 'andel' LIMIT 1`, args: [] });
+      if (!existing.rows.length) {
+        await client.execute(`INSERT INTO locations (name, display_name, address, city, district, is_active, is_primary, opening_date, status) VALUES ('andel', 'Praha 5 - Anděl', 'Plzeňská', 'Praha', 'Praha 5', 1, 0, '2027-02-07', 'upcoming')`);
+      }
+      await client.execute({ sql: `INSERT INTO _migrations (name) VALUES (?)`, args: ['location_andel'] });
+      console.log('[db] Added Anděl location (Praha 5, Plzeňská, opening 2027-02-07)');
+    }
+  } catch { /* OK */ }
+
+  // Fix Praha 3 address: Žižkov → Kostnické náměstí
+  try {
+    const fixDone = await client.execute({
+      sql: `SELECT 1 FROM _migrations WHERE name = 'fix_praha3_address' LIMIT 1`,
+      args: [],
+    });
+    if (!fixDone.rows.length) {
+      await client.execute({
+        sql: `UPDATE locations SET address = 'Kostnické náměstí' WHERE name = 'praha-3'`,
+        args: [],
+      });
+      await client.execute({ sql: `INSERT INTO _migrations (name) VALUES (?)`, args: ['fix_praha3_address'] });
+      console.log('[db] Fixed Praha 3 address → Kostnické náměstí');
+    }
+  } catch { /* OK */ }
 }
 
 // Fire and forget on startup

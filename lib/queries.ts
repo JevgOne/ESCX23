@@ -21,6 +21,10 @@ function computeIsNew(dbIsNew: unknown, createdAt: unknown, badgeType?: unknown)
   return Date.now() - d.getTime() < 14 * 24 * 60 * 60 * 1000;
 }
 
+/** SQL expression: "address - display_name" for public location display, falls back to display_name. */
+const LOC_DISPLAY = (alias: string) =>
+  `CASE WHEN ${alias}.address IS NOT NULL AND ${alias}.address != '' THEN ${alias}.address || ' - ' || ${alias}.display_name ELSE ${alias}.display_name END`;
+
 function parseLangs(raw: unknown): string[] {
   if (!raw) return ['cs', 'en'];
   const s = String(raw).trim();
@@ -75,7 +79,7 @@ export async function getGirlsForService(serviceSlug: string): Promise<GirlCard[
         g.created_at, g.is_new, g.badge_type, g.ethnicity, g.languages, g.hashtags, (SELECT COALESCE(ROUND(AVG(rv.rating), 1), 0) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS rating, (SELECT COUNT(*) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS reviews_count, g.status,
         gs.start_time AS shift_from, gs.end_time AS shift_to,
         se.exception_type, se.start_time AS ex_from, se.end_time AS ex_to,
-        l.display_name AS schedule_location,
+        ${LOC_DISPLAY('l')} AS schedule_location,
         (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS primary_photo,
         COALESCE(
           (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_secondary = 1 LIMIT 1),
@@ -190,7 +194,7 @@ export async function getGirlsWithToday(): Promise<GirlCard[]> {
         g.created_at, g.is_new, g.badge_type, g.ethnicity, g.languages, g.hashtags, (SELECT COALESCE(ROUND(AVG(rv.rating), 1), 0) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS rating, (SELECT COUNT(*) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS reviews_count, g.status,
         gs.start_time AS shift_from, gs.end_time AS shift_to,
         se.exception_type, se.start_time AS ex_from, se.end_time AS ex_to,
-        l.display_name AS schedule_location,
+        ${LOC_DISPLAY('l')} AS schedule_location,
         gs2.start_time AS tmrw_from, gs2.end_time AS tmrw_to,
         se2.exception_type AS tmrw_ex_type,
         l2.display_name AS tmrw_location,
@@ -905,9 +909,9 @@ export async function getGirlsForDay(
         g.created_at, g.is_new, g.badge_type, g.ethnicity, g.languages, (SELECT COALESCE(ROUND(AVG(rv.rating), 1), 0) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS rating, (SELECT COUNT(*) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS reviews_count,
         gs.start_time AS shift_from, gs.end_time AS shift_to, gs.is_active AS gs_active,
         se.exception_type, se.start_time AS ex_from, se.end_time AS ex_to,
-        l.display_name AS schedule_location, l.district AS schedule_district,
+        ${LOC_DISPLAY('l')} AS schedule_location, l.district AS schedule_district,
         gs_prev.start_time AS prev_shift_from, gs_prev.end_time AS prev_shift_to,
-        l_prev.display_name AS prev_schedule_location,
+        ${LOC_DISPLAY('l_prev')} AS prev_schedule_location,
         (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS primary_photo,
         COALESCE(
           (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_secondary = 1 LIMIT 1),
@@ -1782,9 +1786,9 @@ export async function getGirlScheduleForToday(girlId: number): Promise<GirlToday
       SELECT
         gs.start_time AS shift_from, gs.end_time AS shift_to,
         se.exception_type, se.start_time AS ex_from, se.end_time AS ex_to,
-        l.display_name AS schedule_location,
+        ${LOC_DISPLAY('l')} AS schedule_location,
         l.name AS schedule_location_slug,
-        l.display_name AS schedule_address
+        l.address AS schedule_address
       FROM girls g
       LEFT JOIN (
         SELECT *, ROW_NUMBER() OVER (PARTITION BY girl_id ORDER BY effective_from DESC NULLS LAST) AS rn
@@ -2300,7 +2304,7 @@ export async function getGirlsForListing(
       g.created_at, g.is_new, g.languages, (SELECT COALESCE(ROUND(AVG(rv.rating), 1), 0) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS rating, (SELECT COUNT(*) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS reviews_count, g.status,
       gs.start_time AS shift_from, gs.end_time AS shift_to,
       se.exception_type, se.start_time AS ex_from, se.end_time AS ex_to,
-      l.display_name AS schedule_location,
+      ${LOC_DISPLAY('l')} AS schedule_location,
       gs2.start_time AS tmrw_from, gs2.end_time AS tmrw_to,
       se2.exception_type AS tmrw_ex_type,
       l2.display_name AS tmrw_schedule_location,
@@ -2465,7 +2469,7 @@ export async function getGirlsForHashtag(slug: string): Promise<GirlCard[]> {
         g.created_at, g.is_new, g.languages, g.hashtags, (SELECT COALESCE(ROUND(AVG(rv.rating), 1), 0) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS rating, (SELECT COUNT(*) FROM reviews rv WHERE rv.girl_id = g.id AND rv.status = 'approved') AS reviews_count,
         gs.start_time AS shift_from, gs.end_time AS shift_to,
         se.exception_type, se.start_time AS ex_from, se.end_time AS ex_to,
-        l.display_name AS schedule_location,
+        ${LOC_DISPLAY('l')} AS schedule_location,
         (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS primary_photo,
         COALESCE(
           (SELECT url FROM girl_photos WHERE girl_id = g.id AND is_secondary = 1 LIMIT 1),

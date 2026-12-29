@@ -798,6 +798,44 @@ export const LOCATION_CONTENT: Record<string, LocationContent> = {
     ],
     relatedHashtags: ['spolecnice-praha', 'blondynky-praha', 'brunetky-praha', 'gfe-praha'],
   },
+
+  'andel': {
+    metaDesc: {
+      cs: 'Escort Praha 5 Anděl — 2 soukromé pokoje v diskrétním privátu u metra Anděl. Ideální pro jednotlivce i přátele. Plzeňská, otevření únor 2027.',
+      en: 'Escort Prague 5 Andel — 2 private rooms in a discreet flat by Andel metro. Perfect for individuals or friends. Plzenska street, opening February 2027.',
+      de: 'Escort Prag 5 Andel — 2 Privatzimmer im diskreten Apartment bei Metro Andel. Ideal für Einzelpersonen oder Freunde. Plzeňská, Eröffnung Februar 2027.',
+      uk: 'Ескорт Прага 5 Анділ — 2 приватні кімнати у дискретному апартаменті біля метро Anděl. Ідеально для одного або друзів. Plzeňská, відкриття лютий 2027.',
+    },
+    intro: {
+      cs: 'Nový apartmán LovelyGirls u metra Anděl (Praha 5, Plzeňská) nabídne 2 soukromé pokoje — ideální jak pro jednotlivce, tak pro pár kamarádů. Každý pokoj má vlastní vybavení, sprchu a plné soukromí. Lokalita na Smíchově kousek od metra Anděl (linka B) znamená snadnou dostupnost z centra i okraje Prahy. Ceník bude jednotný s ostatními apartmány, platba hotově na místě. Plánované otevření: únor 2027.',
+      en: 'The new LovelyGirls apartment near Andel metro (Prague 5, Plzenska) will feature 2 private rooms — perfect for individuals as well as friends visiting together. Each room has its own amenities, shower and full privacy. Located in Smichov just a short walk from Andel metro (line B), it is easy to reach from both the center and the outskirts of Prague. Pricing will be the same as all our other apartments, cash payment on arrival. Planned opening: February 2027.',
+      de: 'Das neue LovelyGirls Apartment nahe der Metro Andel (Prag 5, Plzeňská) wird 2 Privatzimmer bieten — ideal für Einzelpersonen ebenso wie für Freunde, die gemeinsam kommen. Jedes Zimmer verfügt über eigene Ausstattung, Dusche und volle Privatsphäre. Die Lage in Smichov, nur wenige Gehminuten von der Metro Andel (Linie B), bedeutet einfache Erreichbarkeit. Einheitliche Preise, Barzahlung vor Ort. Geplante Eröffnung: Februar 2027.',
+      uk: 'Новий апартамент LovelyGirls біля метро Anděl (Прага 5, Plzeňská) матиме 2 приватні кімнати — ідеально як для одного, так і для пари друзів. Кожна кімната має власне обладнання, душ та повну приватність. Розташування на Смíхові за кілька хвилин від метро Anděl (лінія B) означає легку доступність з центру та околиць Праги. Ціни єдині для всіх апартаментів, оплата готівкою. Планове відкриття: лютий 2027.',
+    },
+    faq: [
+      {
+        q: { cs: 'Kolik pokojů bude v apartmánu na Andělu?', en: 'How many rooms will the Andel apartment have?', de: 'Wie viele Zimmer wird das Apartment am Andel haben?', uk: 'Скільки кімнат буде в апартаменті на Anděl?' },
+        a: { cs: 'Apartmán bude mít 2 soukromé pokoje — každý plně vybavený a oddělený. Můžete přijít sami nebo s kamarádem, každý bude mít vlastní pokoj a soukromí.', en: 'The apartment will have 2 private rooms — each fully equipped and separate. You can visit alone or with a friend; everyone gets their own room and privacy.', de: 'Das Apartment wird 2 Privatzimmer haben — jedes vollständig ausgestattet und getrennt. Sie können allein oder mit einem Freund kommen, jeder hat sein eigenes Zimmer.', uk: 'Апартамент матиме 2 приватні кімнати — кожна повністю обладнана та окрема. Можна прийти самому або з другом, кожен матиме власну кімнату та приватність.' },
+      },
+      {
+        q: { cs: 'Kde přesně na Andělu apartmán je?', en: 'Where exactly near Andel is the apartment?', de: 'Wo genau bei Andel befindet sich das Apartment?', uk: 'Де саме біля Anděl знаходиться апартамент?' },
+        a: { cs: 'Na ulici Plzeňská, pár minut od metra Anděl (linka B). Přesnou adresu sdílíme po potvrzení rezervace — kvůli soukromí dívek i vašemu.', en: 'On Plzenska street, a few minutes from Andel metro (line B). Exact address shared after booking confirmation — for everyone\'s privacy.', de: 'In der Plzeňská, wenige Minuten von der Metro Andel (Linie B). Genaue Adresse nach Buchungsbestätigung.', uk: 'На вулиці Plzeňská, кілька хвилин від метро Anděl (лінія B). Точну адресу надаємо після підтвердження бронювання.' },
+      },
+      {
+        q: { cs: 'Kdy se apartmán na Andělu otevře?', en: 'When will the Andel apartment open?', de: 'Wann eröffnet das Apartment am Andel?', uk: 'Коли відкриється апартамент на Anděl?' },
+        a: { cs: 'Plánované otevření je v únoru 2027. Sledujte naše stránky pro aktuální informace.', en: 'Planned opening is in February 2027. Follow our website for updates.', de: 'Die geplante Eröffnung ist im Februar 2027. Folgen Sie unserer Website für Updates.', uk: 'Планове відкриття — лютий 2027. Слідкуйте за оновленнями на нашому сайті.' },
+      },
+      {
+        q: { cs: 'Můžeme přijít s kamarádem a mít každý vlastní pokoj?', en: 'Can we visit with a friend and each have our own room?', de: 'Können wir mit einem Freund kommen und jeder ein eigenes Zimmer haben?', uk: 'Чи можна прийти з другом і мати кожен свою кімнату?' },
+        a: { cs: 'Ano, přesně na to jsou 2 pokoje navržené. Každý pokoj je plně soukromý a oddělený — ideální pro pár kamarádů.', en: 'Yes, that is exactly what the 2 rooms are designed for. Each room is fully private and separate — perfect for friends visiting together.', de: 'Ja, genau dafür sind die 2 Zimmer konzipiert. Jedes Zimmer ist vollständig privat und getrennt — ideal für Freunde.', uk: 'Так, саме для цього 2 кімнати й створені. Кожна кімната повністю приватна та окрема — ідеально для друзів.' },
+      },
+      {
+        q: { cs: 'Bude apartmán na Andělu dražší kvůli 2 pokojům?', en: 'Will the Andel apartment be more expensive because of 2 rooms?', de: 'Wird das Apartment am Andel wegen 2 Zimmern teurer?', uk: 'Чи буде апартамент на Anděl дорожчий через 2 кімнати?' },
+        a: { cs: 'Ne, ceník je jednotný pro všechny apartmány — stejné programy, stejné ceny. Druhý pokoj je bonus navíc.', en: 'No — pricing is unified across all apartments, same programs and prices. The second room is an extra bonus.', de: 'Nein, die Preise sind einheitlich — gleiche Programme, gleiche Preise. Das zweite Zimmer ist ein Bonus.', uk: 'Ні, ціни єдині для всіх апартаментів — ті ж програми, ті ж ціни. Друга кімната — це бонус.' },
+      },
+    ],
+    relatedHashtags: ['spolecnice-praha', 'brunetky-praha', 'gfe-praha', 'cernovlasky-praha'],
+  },
 };
 
 /* ============================================================
