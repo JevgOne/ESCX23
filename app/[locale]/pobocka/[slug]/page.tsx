@@ -796,41 +796,45 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
               </ul>
             </div>
 
-            <div className="pobocka-card pobocka-card-pronajem">
-              <span className="pobocka-card-eyebrow">{L.inclEyebrow}</span>
-              <h2 className="pobocka-card-h2">{L.inclH}</h2>
-              <p className="pobocka-card-text">{L.inclIntro}</p>
-              <div className="pobocka-pronajem-includes">
-                <div className="pobocka-include-title">{L.inclTitle}</div>
-                <ul className="pobocka-include-list">
-                  {L.inclItems.map((it) => (
-                    <li key={it}>{it}</li>
-                  ))}
-                </ul>
+            {!isEscort && (
+              <div className="pobocka-card pobocka-card-pronajem">
+                <span className="pobocka-card-eyebrow">{L.inclEyebrow}</span>
+                <h2 className="pobocka-card-h2">{L.inclH}</h2>
+                <p className="pobocka-card-text">{L.inclIntro}</p>
+                <div className="pobocka-pronajem-includes">
+                  <div className="pobocka-include-title">{L.inclTitle}</div>
+                  <ul className="pobocka-include-list">
+                    {L.inclItems.map((it) => (
+                      <li key={it}>{it}</li>
+                    ))}
+                  </ul>
+                </div>
+                <Link href={localeHref(locale, "/divky")} className="pobocka-pronajem-cta">
+                  {L.inclCta}
+                </Link>
               </div>
-              <Link href={localeHref(locale, "/divky")} className="pobocka-pronajem-cta">
-                {L.inclCta}
-              </Link>
-            </div>
+            )}
           </div>
 
-          <div className="pobocka-info-grid">
-            <div className="pobocka-info-card">
-              <div className="pobocka-info-icon">🚇</div>
-              <h3>{L.transportH}</h3>
-              <p>{loc.transportText ?? L.transportDefault}</p>
+          {!isEscort && (
+            <div className="pobocka-info-grid">
+              <div className="pobocka-info-card">
+                <div className="pobocka-info-icon">🚇</div>
+                <h3>{L.transportH}</h3>
+                <p>{loc.transportText ?? L.transportDefault}</p>
+              </div>
+              <div className="pobocka-info-card">
+                <div className="pobocka-info-icon">💳</div>
+                <h3>{L.paymentH}</h3>
+                <p>{loc.paymentText ?? L.paymentDefault}</p>
+              </div>
+              <div className="pobocka-info-card">
+                <div className="pobocka-info-icon">🅿️</div>
+                <h3>{L.parkingH}</h3>
+                <p>{loc.parkingText ?? L.parkingDefault}</p>
+              </div>
             </div>
-            <div className="pobocka-info-card">
-              <div className="pobocka-info-icon">💳</div>
-              <h3>{L.paymentH}</h3>
-              <p>{loc.paymentText ?? L.paymentDefault}</p>
-            </div>
-            <div className="pobocka-info-card">
-              <div className="pobocka-info-icon">🅿️</div>
-              <h3>{L.parkingH}</h3>
-              <p>{loc.parkingText ?? L.parkingDefault}</p>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
