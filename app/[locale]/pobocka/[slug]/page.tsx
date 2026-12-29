@@ -88,6 +88,53 @@ interface PageBundle {
   starLabels: string[];
 }
 
+const ESCORT_HERO: Record<string, { h1: string; subtitle: string; metaAvailLabel: string; metaAvailValue: string; metaAreaLabel: string; metaAreaValue: string; metaVerifiedLabel: string; metaVerifiedValue: string; bcService: string }> = {
+  cs: {
+    h1: 'Escort Praha',
+    subtitle: 'Prémiový escort v Praze · ověřené společnice · diskrétní služby',
+    metaAvailLabel: 'Dostupnost',
+    metaAvailValue: 'Denně 10:00–22:30',
+    metaAreaLabel: 'Oblast',
+    metaAreaValue: 'Celá Praha',
+    metaVerifiedLabel: 'Garance',
+    metaVerifiedValue: 'Ověřené společnice',
+    bcService: 'Služby',
+  },
+  en: {
+    h1: 'Escort Prague',
+    subtitle: 'Premium escort in Prague · verified companions · discreet service',
+    metaAvailLabel: 'Availability',
+    metaAvailValue: 'Daily 10:00–22:30',
+    metaAreaLabel: 'Area',
+    metaAreaValue: 'All Prague',
+    metaVerifiedLabel: 'Guarantee',
+    metaVerifiedValue: 'Verified companions',
+    bcService: 'Services',
+  },
+  de: {
+    h1: 'Escort Prag',
+    subtitle: 'Premium-Escort in Prag · verifizierte Begleiterinnen · diskreter Service',
+    metaAvailLabel: 'Verfügbarkeit',
+    metaAvailValue: 'Täglich 10:00–22:30',
+    metaAreaLabel: 'Gebiet',
+    metaAreaValue: 'Ganz Prag',
+    metaVerifiedLabel: 'Garantie',
+    metaVerifiedValue: 'Verifizierte Begleiterinnen',
+    bcService: 'Dienstleistungen',
+  },
+  uk: {
+    h1: 'Ескорт Прага',
+    subtitle: 'Преміальний ескорт у Празі · перевірені супутниці · дискретний сервіс',
+    metaAvailLabel: 'Доступність',
+    metaAvailValue: 'Щодня 10:00–22:30',
+    metaAreaLabel: 'Район',
+    metaAreaValue: 'Уся Прага',
+    metaVerifiedLabel: 'Гарантія',
+    metaVerifiedValue: 'Перевірені супутниці',
+    bcService: 'Послуги',
+  },
+};
+
 const ESCORT_SEO: Record<string, { h2: string; text: string; points: string[] }> = {
   cs: {
     h2: 'Escort Praha — ověřené společnice',
@@ -386,12 +433,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     locale
   );
   const canonical = getCanonicalUrl(locale, `/pobocka/${slug}`);
+  const escortTitle = slug === 'escort' ? (ESCORT_HERO[locale] ?? ESCORT_HERO.en).h1 + ' — LovelyGirls' : null;
+  const title = escortTitle ?? M.title(loc.displayName);
   return applyDBOverride(`/${locale}/pobocka/${slug}`, {
-    title: M.title(loc.displayName),
+    title,
     description: desc,
     alternates: { canonical, languages: locationAlternates(slug) },
     openGraph: {
-      title: M.title(loc.displayName),
+      title,
       description: desc,
       url: canonical,
       type: 'website',
@@ -458,6 +507,8 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
   const today = pragueDateISO();
   const isUpcoming = loc.openingDate != null && loc.openingDate > today;
   const isReconstruction = loc.status === 'reconstruction';
+  const isEscort = slug === 'escort';
+  const escortH = ESCORT_HERO[locale] ?? ESCORT_HERO.en;
 
   const openingBanner: Record<string, { title: string; datePrefix: string }> = {
     cs: { title: 'Nový apartmán — otevíráme brzy!', datePrefix: 'Plánované otevření' },
@@ -537,8 +588,8 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
       )}
       <Breadcrumbs
         items={[
-          { label: L.bcApartments, href: `/${locale}/#pobocky` },
-          { label: loc.displayName },
+          { label: isEscort ? escortH.bcService : L.bcApartments, href: `/${locale}/#pobocky` },
+          { label: isEscort ? escortH.h1 : loc.displayName },
         ]}
         locale={locale}
       />
@@ -584,35 +635,67 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
         <div className="container">
           <div className="pobocka-hero-grid">
             <div className="pobocka-hero-info">
-              {loc.isPrimary && <span className="pobocka-badge">{L.badgeMain}</span>}
+              {!isEscort && loc.isPrimary && <span className="pobocka-badge">{L.badgeMain}</span>}
               <h1 className="pobocka-h1">
-                {L.apartmentWord} <span className="accent">{loc.displayName}</span>
+                {isEscort ? (
+                  <span className="accent">{escortH.h1}</span>
+                ) : (
+                  <>{L.apartmentWord} <span className="accent">{loc.displayName}</span></>
+                )}
               </h1>
               <p className="pobocka-subtitle">
-                {district} · {L.subtitleMid} · {loc.city}
+                {isEscort ? escortH.subtitle : `${district} · ${L.subtitleMid} · ${loc.city}`}
               </p>
               <div className="pobocka-quick-meta">
-                <div className="pobocka-meta-item">
-                  <span className="pobocka-meta-icon">🕐</span>
-                  <div>
-                    <div className="pobocka-meta-label">{L.metaHours}</div>
-                    <div className="pobocka-meta-value">{loc.hoursText}</div>
-                  </div>
-                </div>
-                <div className="pobocka-meta-item">
-                  <span className="pobocka-meta-icon">📍</span>
-                  <div>
-                    <div className="pobocka-meta-label">{L.metaLocation}</div>
-                    <div className="pobocka-meta-value">{district}</div>
-                  </div>
-                </div>
-                <div className="pobocka-meta-item">
-                  <span className="pobocka-meta-icon">🔒</span>
-                  <div>
-                    <div className="pobocka-meta-label">{L.metaDiscretion}</div>
-                    <div className="pobocka-meta-value">{L.metaPrivateEntrance}</div>
-                  </div>
-                </div>
+                {isEscort ? (
+                  <>
+                    <div className="pobocka-meta-item">
+                      <span className="pobocka-meta-icon">🕐</span>
+                      <div>
+                        <div className="pobocka-meta-label">{escortH.metaAvailLabel}</div>
+                        <div className="pobocka-meta-value">{escortH.metaAvailValue}</div>
+                      </div>
+                    </div>
+                    <div className="pobocka-meta-item">
+                      <span className="pobocka-meta-icon">📍</span>
+                      <div>
+                        <div className="pobocka-meta-label">{escortH.metaAreaLabel}</div>
+                        <div className="pobocka-meta-value">{escortH.metaAreaValue}</div>
+                      </div>
+                    </div>
+                    <div className="pobocka-meta-item">
+                      <span className="pobocka-meta-icon">✅</span>
+                      <div>
+                        <div className="pobocka-meta-label">{escortH.metaVerifiedLabel}</div>
+                        <div className="pobocka-meta-value">{escortH.metaVerifiedValue}</div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="pobocka-meta-item">
+                      <span className="pobocka-meta-icon">🕐</span>
+                      <div>
+                        <div className="pobocka-meta-label">{L.metaHours}</div>
+                        <div className="pobocka-meta-value">{loc.hoursText}</div>
+                      </div>
+                    </div>
+                    <div className="pobocka-meta-item">
+                      <span className="pobocka-meta-icon">📍</span>
+                      <div>
+                        <div className="pobocka-meta-label">{L.metaLocation}</div>
+                        <div className="pobocka-meta-value">{district}</div>
+                      </div>
+                    </div>
+                    <div className="pobocka-meta-item">
+                      <span className="pobocka-meta-icon">🔒</span>
+                      <div>
+                        <div className="pobocka-meta-label">{L.metaDiscretion}</div>
+                        <div className="pobocka-meta-value">{L.metaPrivateEntrance}</div>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
               {districtGirls.length > 0 && (
                 <div className="pobocka-companions">

@@ -836,6 +836,44 @@ export const LOCATION_CONTENT: Record<string, LocationContent> = {
     ],
     relatedHashtags: ['spolecnice-praha', 'brunetky-praha', 'gfe-praha', 'cernovlasky-praha'],
   },
+
+  'escort': {
+    metaDesc: {
+      cs: 'Escort Praha — ověřené escort společnice v Praze. Prémiový escort v privátních apartmánech, reálné fotky, transparentní ceny. Denně 10–22:30.',
+      en: 'Escort Prague — verified escort companions in Prague. Premium escort service in private apartments, real photos, transparent pricing. Daily 10–22:30.',
+      de: 'Escort Prag — verifizierte Escort-Begleiterinnen in Prag. Premium Escort-Service in privaten Apartments, echte Fotos, transparente Preise. Täglich 10–22:30.',
+      uk: 'Ескорт Прага — перевірені ескорт-супутниці у Празі. Преміальний ескорт у приватних апартаментах, реальні фото, прозорі ціни. Щодня 10–22:30.',
+    },
+    intro: {
+      cs: 'LovelyGirls je prémiová escort agentura v Praze s osobně ověřenými společnicemi. Nabízíme escort služby v diskrétních privátních apartmánech v centru Prahy — Praha 3 (Žižkov), Praha 5 (Smíchov) a Praha 1 (Staré Město). Každá escort společnice prochází osobním pohovorem a fotoverifikací, takže na fotkách je vždy ta, kterou potkáte. Programy od 30 do 120 minut za jednotné ceny, apartmán a sprcha v ceně. Kontaktujte nás přes WhatsApp nebo Telegram — dostupnost potvrdíme do pár minut.',
+      en: 'LovelyGirls is a premium Prague escort agency with personally verified companions. We offer escort services in discreet private apartments across central Prague — Prague 3 (Zizkov), Prague 5 (Smichov) and Prague 1 (Old Town). Every escort companion is interviewed and photo-verified in person, so the photos always match reality. Programs from 30 to 120 minutes at flat rates, apartment and shower included. Contact us via WhatsApp or Telegram — we confirm availability within minutes.',
+      de: 'LovelyGirls ist eine Premium-Escort-Agentur in Prag mit persönlich verifizierten Begleiterinnen. Wir bieten Escort-Service in diskreten privaten Apartments im Zentrum von Prag — Prag 3 (Žižkov), Prag 5 (Smíchov) und Prag 1 (Altstadt). Jede Escort-Begleiterin wird persönlich interviewt und fotoverifiziert. Programme von 30 bis 120 Minuten zu Festpreisen, Apartment und Dusche inklusive. Kontakt via WhatsApp oder Telegram.',
+      uk: 'LovelyGirls — це преміальне ескорт-агентство у Празі з особисто перевіреними супутницями. Ми пропонуємо ескорт-послуги у дискретних приватних апартаментах у центрі Праги — Прага 3 (Жижков), Прага 5 (Смíхов) та Прага 1 (Старе Місто). Кожна ескорт-супутниця проходить особисту співбесіду та фотоверифікацію. Програми від 30 до 120 хвилин за фіксованими цінами, апартамент та душ включено. Зв\'яжіться через WhatsApp або Telegram.',
+    },
+    faq: [
+      {
+        q: { cs: 'Jak funguje escort u LovelyGirls?', en: 'How does the LovelyGirls escort service work?', de: 'Wie funktioniert der LovelyGirls Escort-Service?', uk: 'Як працює ескорт-сервіс LovelyGirls?' },
+        a: { cs: 'Vyberete si společnici z profilu, napíšete nám přes WhatsApp nebo Telegram, potvrdíme dostupnost a pošleme adresu apartmánu. Platba hotově na místě — žádné zálohy ani skryté poplatky.', en: 'Choose a companion from our profiles, message us via WhatsApp or Telegram, we confirm availability and send the apartment address. Cash payment on arrival — no deposits or hidden fees.', de: 'Wählen Sie eine Begleiterin, kontaktieren Sie uns via WhatsApp oder Telegram, wir bestätigen die Verfügbarkeit und senden die Apartment-Adresse. Barzahlung vor Ort — keine Anzahlung.', uk: 'Оберіть супутницю з профілів, напишіть нам у WhatsApp або Telegram, ми підтвердимо доступність і надішлемо адресу апартаменту. Оплата готівкою на місці — без передоплати.' },
+      },
+      {
+        q: { cs: 'Proč zvolit LovelyGirls escort v Praze?', en: 'Why choose LovelyGirls escort in Prague?', de: 'Warum LovelyGirls Escort in Prag wählen?', uk: 'Чому обрати ескорт LovelyGirls у Празі?' },
+        a: { cs: 'Každá společnice je osobně ověřená — fotky odpovídají realitě. Máme vlastní privátní apartmány v centru Prahy s plným vybavením. Transparentní ceník bez překvapení a rychlá komunikace přes WhatsApp/Telegram.', en: 'Every companion is personally verified — photos match reality. We have our own private apartments in central Prague, fully equipped. Transparent pricing with no surprises and fast communication via WhatsApp/Telegram.', de: 'Jede Begleiterin ist persönlich verifiziert — Fotos entsprechen der Realität. Eigene Apartments im Zentrum, transparente Preise, schnelle Kommunikation via WhatsApp/Telegram.', uk: 'Кожна супутниця особисто перевірена — фото відповідають реальності. Власні апартаменти у центрі Праги з повним обладнанням. Прозорі ціни без сюрпризів.' },
+      },
+      {
+        q: { cs: 'Kde se escort setkání koná?', en: 'Where do escort meetings take place?', de: 'Wo finden die Escort-Treffen statt?', uk: 'Де проходять ескорт-зустрічі?' },
+        a: { cs: 'V našich privátních apartmánech v centru Prahy — Praha 3 (Žižkov), Praha 5 (Smíchov) a Praha 1 (Staré Město). Každý apartmán má soukromý vchod, sprchu a plné vybavení.', en: 'In our private apartments across central Prague — Prague 3 (Zizkov), Prague 5 (Smichov) and Prague 1 (Old Town). Each apartment has a private entrance, shower and full amenities.', de: 'In unseren Privatwohnungen im Zentrum — Prag 3, Prag 5 und Prag 1. Privater Eingang, Dusche und volle Ausstattung.', uk: 'У наших приватних апартаментах у центрі Праги — Прага 3 (Жижков), Прага 5 (Смíхов) та Прага 1 (Старе Місто). Кожен має приватний вхід, душ та повне обладнання.' },
+      },
+      {
+        q: { cs: 'Kolik stojí escort služby v Praze?', en: 'How much do escort services cost in Prague?', de: 'Wie viel kosten Escort-Dienste in Prag?', uk: 'Скільки коштують ескорт-послуги у Празі?' },
+        a: { cs: 'Programy začínají od 30 minut za jednotné ceny platné ve všech apartmánech. Kompletní ceník najdete na stránce Ceník. Platba hotově (CZK nebo EUR), žádné skryté poplatky.', en: 'Programs start from 30 minutes at flat rates valid across all apartments. Full pricing on our Price list page. Cash payment (CZK or EUR), no hidden fees.', de: 'Programme ab 30 Minuten zu einheitlichen Preisen. Vollständige Preisliste auf unserer Preisseite. Barzahlung (CZK oder EUR).', uk: 'Програми від 30 хвилин за єдиними цінами для всіх апартаментів. Повний прайс на сторінці Цінник. Оплата готівкою (CZK або EUR).' },
+      },
+      {
+        q: { cs: 'Je escort v Praze bezpečný a legální?', en: 'Is escort in Prague safe and legal?', de: 'Ist Escort in Prag sicher und legal?', uk: 'Чи безпечний і легальний ескорт у Празі?' },
+        a: { cs: 'Escort služby v České republice jsou legální. U LovelyGirls dbáme na maximální diskrétnost a bezpečí — soukromé apartmány, ověřené společnice a žádné sdílení osobních údajů.', en: 'Escort services in the Czech Republic are legal. At LovelyGirls we ensure maximum discretion and safety — private apartments, verified companions and no sharing of personal data.', de: 'Escort-Dienste sind in der Tschechischen Republik legal. Wir sorgen für maximale Diskretion und Sicherheit — private Apartments, verifizierte Begleiterinnen, keine Datenweitergabe.', uk: 'Ескорт-послуги у Чеській Республіці є легальними. У LovelyGirls ми забезпечуємо максимальну дискретність та безпеку — приватні апартаменти, перевірені супутниці, жодного поширення особистих даних.' },
+      },
+    ],
+    relatedHashtags: ['escort-prague', 'escort-praha', 'spolecnice-praha', 'vip-escort-praha', 'gfe-praha'],
+  },
 };
 
 /* ============================================================
