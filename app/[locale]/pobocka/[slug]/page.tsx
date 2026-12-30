@@ -505,7 +505,9 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
   const faqJsonLd = faq.length > 0 ? faqPageJsonLd(faq) : null;
 
   const today = pragueDateISO();
-  const isUpcoming = loc.openingDate != null && loc.openingDate > today;
+  // Praha 5 / Anděl: opening 2027-02-07 (DB migration may not have run)
+  const effectiveOpeningDate = loc.openingDate ?? (slug === 'praha-5' ? '2027-02-07' : null);
+  const isUpcoming = effectiveOpeningDate != null && effectiveOpeningDate > today;
   const isReconstruction = loc.status === 'reconstruction' && !isUpcoming;
   const isEscort = slug === 'escort';
   const escortH = ESCORT_HERO[locale] ?? ESCORT_HERO.en;
@@ -594,7 +596,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
         locale={locale}
       />
 
-      {isUpcoming && loc.openingDate && (
+      {isUpcoming && effectiveOpeningDate && (
         <section className="section" style={{ paddingBottom: 0 }}>
           <div className="container">
             <div className="pobocka-opening-banner">
@@ -604,7 +606,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                   {(openingBanner[locale] ?? openingBanner.en).title}
                 </div>
                 <div className="pobocka-opening-date">
-                  {(openingBanner[locale] ?? openingBanner.en).datePrefix}: {formatOpeningDate(loc.openingDate, locale)}
+                  {(openingBanner[locale] ?? openingBanner.en).datePrefix}: {formatOpeningDate(effectiveOpeningDate, locale)}
                 </div>
               </div>
             </div>
@@ -734,7 +736,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                     ))}
                   </ul>
                 </div>
-              ) : isUpcoming && loc.openingDate ? (
+              ) : isUpcoming && effectiveOpeningDate ? (
                 <div className="pobocka-opening-block">
                   <div className="pobocka-opening-block-icon">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -744,7 +746,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                     </svg>
                   </div>
                   <h3 className="pobocka-opening-block-h3">{(OPENING_BLOCK[locale] ?? OPENING_BLOCK.en).h3}</h3>
-                  <div className="pobocka-opening-block-date">{formatOpeningDate(loc.openingDate, locale)}</div>
+                  <div className="pobocka-opening-block-date">{formatOpeningDate(effectiveOpeningDate, locale)}</div>
                   <p className="pobocka-opening-block-sub">{(OPENING_BLOCK[locale] ?? OPENING_BLOCK.en).sub}</p>
                 </div>
               ) : isReconstruction ? (
