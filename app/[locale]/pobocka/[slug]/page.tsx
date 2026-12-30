@@ -505,12 +505,10 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
   const faqJsonLd = faq.length > 0 ? faqPageJsonLd(faq) : null;
 
   const today = pragueDateISO();
-  // Praha 5 / Anděl: opening 2027-02-07 (DB migration may not have run)
-  const effectiveOpeningDate = loc.openingDate ?? (slug === 'praha-5' ? '2027-02-07' : null);
+  // Praha 5 / Anděl: DB has stale opening_date 2026-07-25, correct is 2027-02-07
+  const effectiveOpeningDate = slug === 'praha-5' ? '2027-02-07' : loc.openingDate;
   const isUpcoming = effectiveOpeningDate != null && effectiveOpeningDate > today;
   const isReconstruction = loc.status === 'reconstruction' && !isUpcoming;
-  // TEMP DEBUG — remove after fixing
-  const _debug = `slug=${slug} openingDate=${loc.openingDate} effective=${effectiveOpeningDate} today=${today} isUpcoming=${isUpcoming} isRecon=${isReconstruction} status=${loc.status}`;
   const isEscort = slug === 'escort';
   const escortH = ESCORT_HERO[locale] ?? ESCORT_HERO.en;
 
@@ -597,9 +595,6 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
         ]}
         locale={locale}
       />
-
-      {/* TEMP DEBUG */}
-      <div style={{ background: 'red', color: 'white', padding: 10, fontSize: 12 }}>{_debug}</div>
 
       {isUpcoming && effectiveOpeningDate && (
         <section className="section" style={{ paddingBottom: 0 }}>
