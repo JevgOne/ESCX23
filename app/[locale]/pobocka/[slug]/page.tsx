@@ -509,7 +509,8 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
   const effectiveOpeningDate = loc.openingDate ?? (slug === 'praha-5' ? '2027-02-07' : null);
   const isUpcoming = effectiveOpeningDate != null && effectiveOpeningDate > today;
   const isReconstruction = loc.status === 'reconstruction' && !isUpcoming;
-  console.log('[pobocka]', slug, { openingDate: loc.openingDate, effectiveOpeningDate, today, isUpcoming, isReconstruction, status: loc.status });
+  // TEMP DEBUG — remove after fixing
+  const _debug = `slug=${slug} openingDate=${loc.openingDate} effective=${effectiveOpeningDate} today=${today} isUpcoming=${isUpcoming} isRecon=${isReconstruction} status=${loc.status}`;
   const isEscort = slug === 'escort';
   const escortH = ESCORT_HERO[locale] ?? ESCORT_HERO.en;
 
@@ -596,6 +597,9 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
         ]}
         locale={locale}
       />
+
+      {/* TEMP DEBUG */}
+      <div style={{ background: 'red', color: 'white', padding: 10, fontSize: 12 }}>{_debug}</div>
 
       {isUpcoming && effectiveOpeningDate && (
         <section className="section" style={{ paddingBottom: 0 }}>
