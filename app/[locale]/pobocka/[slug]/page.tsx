@@ -506,7 +506,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
 
   const today = pragueDateISO();
   const isUpcoming = loc.openingDate != null && loc.openingDate > today;
-  const isReconstruction = loc.status === 'reconstruction';
+  const isReconstruction = loc.status === 'reconstruction' && !isUpcoming;
   const isEscort = slug === 'escort';
   const escortH = ESCORT_HERO[locale] ?? ESCORT_HERO.en;
 
