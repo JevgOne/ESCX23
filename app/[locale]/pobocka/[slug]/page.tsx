@@ -759,22 +759,46 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                   <h3 className="pobocka-recon-block-h3">{(RECON_BLOCK[locale] ?? RECON_BLOCK.en).h3}</h3>
                   <p className="pobocka-recon-block-sub">{(RECON_BLOCK[locale] ?? RECON_BLOCK.en).sub}</p>
                 </div>
-              ) : (
-                <div className="pobocka-highlights-block">
-                  <div className="pobocka-highlights-icon">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-                      <polyline points="9 22 9 12 15 12 15 22" />
-                    </svg>
+              ) : (() => {
+                const MAP_QUERIES: Record<string, string> = {
+                  'praha-3': 'Kostnické+náměstí,+Žižkov,+Praha+3',
+                  'praha-2': 'Náměstí+Míru,+Praha+2,+Vinohrady',
+                  'nove-mesto': 'Nové+Město,+Praha+1',
+                  'praha-1': 'Staré+Město,+Praha+1',
+                  'praha-5': 'Anděl,+Praha+5',
+                  'vinohrady': 'Náměstí+Míru,+Praha+2,+Vinohrady',
+                };
+                const mapQuery = MAP_QUERIES[slug];
+                return mapQuery ? (
+                  <div className="pobocka-highlights-block" style={{ padding: 0, overflow: 'hidden' }}>
+                    <iframe
+                      src={`https://www.google.com/maps?q=${mapQuery}&output=embed&z=15`}
+                      width="100%"
+                      height="100%"
+                      style={{ border: 0, display: 'block', minHeight: '100%', filter: 'invert(0.9) hue-rotate(180deg) brightness(0.95) contrast(0.9)' }}
+                      allowFullScreen
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      title={loc.displayName}
+                    />
                   </div>
-                  <h3 className="pobocka-highlights-h3">{APARTMENT_HIGHLIGHTS[locale]?.h3 ?? APARTMENT_HIGHLIGHTS.en.h3}</h3>
-                  <ul className="pobocka-highlights-list">
-                    {(APARTMENT_HIGHLIGHTS[locale]?.items ?? APARTMENT_HIGHLIGHTS.en.items).map((item, i) => (
-                      <li key={i}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+                ) : (
+                  <div className="pobocka-highlights-block">
+                    <div className="pobocka-highlights-icon">
+                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                        <polyline points="9 22 9 12 15 12 15 22" />
+                      </svg>
+                    </div>
+                    <h3 className="pobocka-highlights-h3">{APARTMENT_HIGHLIGHTS[locale]?.h3 ?? APARTMENT_HIGHLIGHTS.en.h3}</h3>
+                    <ul className="pobocka-highlights-list">
+                      {(APARTMENT_HIGHLIGHTS[locale]?.items ?? APARTMENT_HIGHLIGHTS.en.items).map((item, i) => (
+                        <li key={i}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -870,47 +894,6 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                 </div>
               </div>
 
-              {/* Map */}
-              {(() => {
-                const MAP_QUERIES: Record<string, string> = {
-                  'praha-3': 'Kostnické+náměstí,+Žižkov,+Praha+3',
-                  'praha-2': 'Náměstí+Míru,+Praha+2,+Vinohrady',
-                  'nove-mesto': 'Nové+Město,+Praha+1',
-                  'praha-1': 'Staré+Město,+Praha+1',
-                  'praha-5': 'Anděl,+Praha+5',
-                  'vinohrady': 'Náměstí+Míru,+Praha+2,+Vinohrady',
-                };
-                const mapQuery = MAP_QUERIES[slug];
-                if (!mapQuery) return null;
-                const mapLabel = locale === 'cs' ? 'Okolí apartmánu' : locale === 'de' ? 'Umgebung' : locale === 'uk' ? 'Околиці' : 'Neighborhood';
-                return (
-                  <div style={{ marginTop: '24px' }}>
-                    <h3 style={{
-                      fontSize: '14px', fontWeight: 700, textTransform: 'uppercase' as const,
-                      letterSpacing: '0.08em', color: 'var(--color-text-muted)',
-                      marginBottom: '12px',
-                    }}>
-                      📍 {mapLabel}
-                    </h3>
-                    <div style={{
-                      borderRadius: '14px', overflow: 'hidden',
-                      border: '1px solid var(--color-line)',
-                      aspectRatio: '16/9', maxHeight: '320px',
-                    }}>
-                      <iframe
-                        src={`https://www.google.com/maps?q=${mapQuery}&output=embed&z=15`}
-                        width="100%"
-                        height="100%"
-                        style={{ border: 0, display: 'block', filter: 'invert(0.9) hue-rotate(180deg) brightness(0.95) contrast(0.9)' }}
-                        allowFullScreen
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
-                        title={mapLabel}
-                      />
-                    </div>
-                  </div>
-                );
-              })()}
             </>
           )}
         </div>
