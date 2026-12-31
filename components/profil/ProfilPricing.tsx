@@ -42,31 +42,25 @@ const WA_ESCORT_MSG: Record<string, (name: string) => string> = {
   uk: (name) => `Доброго дня, мене цікавить ескорт з ${name}.`,
 };
 
-const ESCORT_LABEL: Record<string, { price: string; unit: string; transport: string; note: string }> = {
-  cs: {
-    price: '4 000 Kč',
-    unit: '/ hodina',
-    transport: '+ 500 Kč doprava',
-    note: 'Min. doba = cesta tam + zpět + min. 1 hodina služby (např. 30 min tam + zpět → min. 2 hodiny)',
-  },
-  en: {
-    price: '4,000 CZK',
-    unit: '/ hour',
-    transport: '+ 500 CZK transport',
-    note: 'Min. duration = round-trip travel + min. 1 hour of service (e.g. 30 min there + back → min. 2 hours)',
-  },
-  de: {
-    price: '4.000 CZK',
-    unit: '/ Stunde',
-    transport: '+ 500 CZK Transport',
-    note: 'Min. Dauer = Gesamtfahrzeit + min. 1 Stunde Service (z. B. 30 Min. hin + zurück → min. 2 Std.)',
-  },
-  uk: {
-    price: '4 000 CZK',
-    unit: '/ година',
-    transport: '+ 500 CZK транспорт',
-    note: 'Мін. тривалість = дорога туди й назад + мін. 1 година послуги (напр. 30 хв туди + назад → мін. 2 години)',
-  },
+const ESCORT_PLANS = [
+  { dur: '60', price: 4000 },
+  { dur: '90', price: 5500 },
+  { dur: '120', price: 7500 },
+  { dur: '180', price: 10000 },
+];
+
+const ESCORT_TRANSPORT: Record<string, string> = {
+  cs: '+ 500 Kč doprava',
+  en: '+ 500 CZK transport',
+  de: '+ 500 CZK Transport',
+  uk: '+ 500 CZK транспорт',
+};
+
+const ESCORT_NOTE: Record<string, string> = {
+  cs: 'Cena zahrnuje dopravu k vám. Min. doba = 60 minut.',
+  en: 'Price includes travel to you. Min. duration = 60 min.',
+  de: 'Preis inkl. Anfahrt. Min. Dauer = 60 Min.',
+  uk: 'Ціна включає проїзд. Мін. тривалість = 60 хв.',
 };
 
 const WA_SVG = `M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z`;
@@ -81,41 +75,49 @@ export default function ProfilPricing({ plans, locale, girlName, phone, isEscort
   const tgHandle = rawPhone ? rawPhone.replace(/\s+/g, '') : null;
   const tgFallback = 'https://t.me/lovelygirls_prague';
 
-  const esc = ESCORT_LABEL[locale] ?? ESCORT_LABEL.en;
-
   if (isEscortToday) {
-    const waMsg = girlName ? (WA_ESCORT_MSG[locale] ?? WA_ESCORT_MSG.en)(girlName) : null;
-    const waUrl = waMsg ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waMsg)}` : null;
-    const tgUrl = tgHandle && waMsg
-      ? `https://t.me/${tgHandle}?text=${encodeURIComponent(waMsg)}`
-      : tgFallback;
-
     return (
       <div className="profile-mini-block">
         <div className="profile-mini-label-row">
           <span className="profile-mini-label">{LABEL[locale] ?? 'Pricing'} — Escort</span>
           <Link href="/cenik" className="profile-mini-action">{LINK[locale] ?? 'Full pricing'} →</Link>
         </div>
-        <div className="escort-pricing-profile">
-          <div className="escort-pricing-main">
-            <span className="escort-pricing-amount">{esc.price}</span>
-            <span className="escort-pricing-unit">{esc.unit}</span>
-          </div>
-          <div className="escort-pricing-transport">{esc.transport}</div>
-          <div className="escort-pricing-note">{esc.note}</div>
-          <div className="escort-pricing-ctas">
-            {waUrl && (
-              <a href={waUrl} target="_blank" rel="noopener noreferrer" className="escort-cta escort-cta-wa" aria-label="WhatsApp">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d={WA_SVG} /></svg>
-                WhatsApp
-              </a>
-            )}
-            <a href={tgUrl} target="_blank" rel="noopener noreferrer" className="escort-cta escort-cta-tg" aria-label="Telegram">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d={TG_SVG} /></svg>
-              Telegram
-            </a>
-          </div>
+        <div className="pricing-rows">
+          {ESCORT_PLANS.map((ep) => {
+            const price = ep.price.toLocaleString(locale === 'cs' ? 'cs-CZ' : 'en-GB');
+            const waMsg = girlName
+              ? (WA_ESCORT_MSG[locale] ?? WA_ESCORT_MSG.en)(girlName)
+              : null;
+            const waUrl = waMsg
+              ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waMsg)}`
+              : null;
+            const tgUrl = tgHandle && waMsg
+              ? `https://t.me/${tgHandle}?text=${encodeURIComponent(waMsg)}`
+              : tgFallback;
+            return (
+              <div key={ep.dur} className={`pricing-row${ep.dur === '60' ? ' pricing-row-pop' : ''}`}>
+                <span className="pricing-row-dur">{ep.dur} min</span>
+                <span className="pricing-row-dots" />
+                <span className="pricing-row-price">{price} {cur}</span>
+                {ep.dur === '60' && <span className="pricing-row-star">★</span>}
+                <span className="pricing-row-ctas">
+                  {waUrl && (
+                    <a href={waUrl} target="_blank" rel="noopener noreferrer" className="pricing-row-book pricing-row-wa-btn" aria-label="WhatsApp">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d={WA_SVG} /></svg>
+                      <span className="pricing-row-cta-label">WhatsApp</span>
+                    </a>
+                  )}
+                  <a href={tgUrl} target="_blank" rel="noopener noreferrer" className="pricing-row-book pricing-row-tg-btn" aria-label="Telegram">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d={TG_SVG} /></svg>
+                    <span className="pricing-row-cta-label">Telegram</span>
+                  </a>
+                </span>
+              </div>
+            );
+          })}
         </div>
+        <div className="escort-pricing-transport">{ESCORT_TRANSPORT[locale] ?? ESCORT_TRANSPORT.en}</div>
+        <div className="escort-pricing-note">{ESCORT_NOTE[locale] ?? ESCORT_NOTE.en}</div>
       </div>
     );
   }

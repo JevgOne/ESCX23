@@ -1259,8 +1259,8 @@ footer::before {
 /* ===== HERO ===== */
 .hero {
   position: relative;
-  padding: 80px 0 48px;
-  overflow: hidden;
+  padding: 80px 0 16px;
+  overflow: visible;
 }
 .hero-inner {
   position: relative;
@@ -1273,83 +1273,543 @@ footer::before {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  background: rgba(217, 69, 112, 0.1);
-  border: 1px solid rgba(217, 69, 112, 0.25);
+  padding: 6px 16px;
+  background: linear-gradient(135deg, rgba(217,69,112,0.1), rgba(80,140,255,0.08));
+  border: 1px solid rgba(217,69,112,0.2);
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--color-coral);
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 .hero-eyebrow .dot {
-  width: 6px;
-  height: 6px;
-  background: var(--color-coral);
+  width: 7px;
+  height: 7px;
+  background: #4caf50;
   border-radius: 50%;
-  box-shadow: 0 0 6px var(--color-coral);
+  box-shadow: 0 0 8px #4caf50;
   flex-shrink: 0;
+  animation: dot-pulse 2s ease-in-out infinite;
+}
+@keyframes dot-pulse {
+  0%, 100% { box-shadow: 0 0 6px #4caf50; }
+  50% { box-shadow: 0 0 14px #4caf50, 0 0 4px #4caf50; }
 }
 .hero-h1 {
   font-family: var(--font-display);
-  font-size: clamp(40px, 6vw, 76px);
+  font-size: clamp(38px, 5.5vw, 68px);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.08;
   letter-spacing: -0.025em;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 .hero-h1 .accent {
-  color: var(--color-coral);
+  background: linear-gradient(135deg, var(--color-coral) 0%, #ff8fa3 50%, var(--color-coral) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   font-style: italic;
+  filter: drop-shadow(0 2px 16px rgba(217,69,112,0.3));
 }
 .hero-sub {
-  font-size: 18px;
-  line-height: 1.55;
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--color-text-muted);
-  margin-bottom: 36px;
-  max-width: 600px;
-  margin-left: auto;
-  margin-right: auto;
+  margin-bottom: 32px;
+  max-width: 480px;
 }
 .hero-cta-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
-  margin-bottom: 48px;
+  margin-bottom: 40px;
 }
 .hero-stats {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 36px;
+  gap: 24px;
   flex-wrap: wrap;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 12px;
+  padding: 14px 20px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 12px;
 }
 .hero-stat-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .hero-stat-item .num {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--color-coral);
 }
 .hero-stat-divider {
   width: 1px;
-  height: 24px;
-  background: var(--color-line-mid);
+  height: 20px;
+  background: rgba(255,255,255,0.1);
+}
+
+/* ── Hero Split (text + map) ── */
+.hero-split .hero-split-inner {
+  position: relative;
+  max-width: 1320px;
+  overflow: visible;
+  min-height: 520px;
+  display: flex;
+  align-items: center;
+}
+.hero-split .hero-split-text {
+  text-align: left;
+  position: relative;
+  z-index: 3;
+  max-width: 520px;
+}
+.hero-split .hero-split-text .hero-cta-row {
+  justify-content: flex-start;
+}
+.hero-split .hero-split-text .hero-stats {
+  justify-content: flex-start;
+}
+/* Map container — bleeds into background, no edges */
+.hero-map-wrapper {
+  position: absolute;
+  top: -40px;
+  right: -120px;
+  bottom: -40px;
+  width: 65%;
+  overflow: visible;
+  pointer-events: none;
+}
+.hero-map-wrapper > * {
+  pointer-events: auto;
+}
+.hero-map-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 550px;
+}
+/* SVG map — no border, blends into bg */
+.hero-map-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  position: absolute;
+  inset: 0;
+}
+/* Mobile hero: H1 → map → stats → CTAs */
+@media (max-width: 768px) {
+  .hero-split .hero-split-inner {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: auto !important;
+    padding-bottom: 0;
+  }
+  /* Text wrapper becomes flex column too for reordering children */
+  .hero-split .hero-split-text {
+    max-width: 100% !important;
+    text-align: center;
+    position: relative !important;
+    z-index: 5;
+    display: contents !important;
+  }
+  /* H1 first */
+  .hero-split .hero-h1 {
+    order: 1;
+    font-size: 2rem;
+    margin-bottom: 0;
+  }
+  /* Hide subtitle on mobile */
+  .hero-split .hero-sub {
+    display: none;
+  }
+  /* Map second — right after H1 */
+  .hero-map-wrapper {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    height: 300px;
+    margin: 0 -16px;
+    width: calc(100% + 32px) !important;
+    order: 2;
+    overflow: hidden;
+  }
+  .hero-map-container {
+    min-height: 290px;
+  }
+  .hero-map-svg {
+    position: relative !important;
+  }
+  /* Stats third */
+  .hero-split .hero-stats {
+    order: 3;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  /* CTAs last */
+  .hero-split .hero-cta-row {
+    order: 4;
+    justify-content: center;
+    margin-top: 14px;
+    gap: 10px;
+  }
+  .hero-split .hero-cta-row .btn {
+    flex: 1;
+    text-align: center;
+    min-width: 0;
+    padding-left: 16px;
+    padding-right: 16px;
+    font-size: 14px;
+  }
+}
+
+/* District labels inside SVG */
+.hero-map-district-label {
+  font-size: 16px;
+  font-weight: 800;
+  fill: rgba(200,225,255,0.85);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  font-family: var(--font-body), system-ui, sans-serif;
+  text-shadow: 0 0 8px rgba(0,0,0,0.6);
+}
+.hero-map-district-sub {
+  font-size: 12px;
+  font-weight: 600;
+  fill: rgba(255,255,255,0.55);
+  letter-spacing: 0.15em;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+.hero-map-district-bg {
+  font-size: 13px;
+  font-weight: 700;
+  fill: rgba(180,210,255,0.6);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+.hero-map-escort-label {
+  font-size: 12px;
+  font-weight: 700;
+  fill: rgba(217,69,112,0.8);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* District pulse — synced with pin sequence (20s cycle) */
+/* Praha 5 (Anděl) = seq 0: glow at 20-80% */
+.hero-map-district-pulse.seq-0 {
+  animation: district-seq-0 20s ease-in-out infinite;
+}
+/* Praha 2 (Nové Město) = seq 1: glow at 40-80% */
+.hero-map-district-pulse.seq-1 {
+  animation: district-seq-1 20s ease-in-out infinite;
+}
+/* Praha 3 (Žižkov) = seq 2: glow at 60-80% */
+.hero-map-district-pulse.seq-2 {
+  animation: district-seq-2 20s ease-in-out infinite;
+}
+@keyframes district-seq-0 {
+  0%   { fill-opacity: 0; stroke-opacity: 0.05; }
+  18%  { fill-opacity: 0; stroke-opacity: 0.05; }
+  23%  { fill-opacity: 0.1; stroke-opacity: 0.3; }
+  78%  { fill-opacity: 0.1; stroke-opacity: 0.3; }
+  85%  { fill-opacity: 0; stroke-opacity: 0.05; }
+  100% { fill-opacity: 0; stroke-opacity: 0.05; }
+}
+@keyframes district-seq-1 {
+  0%   { fill-opacity: 0; stroke-opacity: 0.05; }
+  38%  { fill-opacity: 0; stroke-opacity: 0.05; }
+  43%  { fill-opacity: 0.1; stroke-opacity: 0.3; }
+  78%  { fill-opacity: 0.1; stroke-opacity: 0.3; }
+  85%  { fill-opacity: 0; stroke-opacity: 0.05; }
+  100% { fill-opacity: 0; stroke-opacity: 0.05; }
+}
+@keyframes district-seq-2 {
+  0%   { fill-opacity: 0; stroke-opacity: 0.05; }
+  58%  { fill-opacity: 0; stroke-opacity: 0.05; }
+  63%  { fill-opacity: 0.1; stroke-opacity: 0.3; }
+  78%  { fill-opacity: 0.1; stroke-opacity: 0.3; }
+  85%  { fill-opacity: 0; stroke-opacity: 0.05; }
+  100% { fill-opacity: 0; stroke-opacity: 0.05; }
+}
+
+/* Escort zone — soft pulsing ring */
+.hero-map-escort-ring {
+  animation: escort-pulse 6s ease-in-out infinite;
+}
+.hero-map-escort-dash {
+  animation: escort-dash-rotate 60s linear infinite;
+  transform-origin: 400px 350px;
+}
+@keyframes escort-pulse {
+  0%   { stroke-opacity: 0.04; }
+  50%  { stroke-opacity: 0.1; }
+  100% { stroke-opacity: 0.04; }
+}
+@keyframes escort-dash-rotate {
+  0%   { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 2000; }
+}
+/* Escort car — glow trail */
+.hero-map-escort-car {
+  filter: drop-shadow(0 0 14px rgba(217,69,112,0.8)) drop-shadow(0 0 30px rgba(217,69,112,0.4)) drop-shadow(0 0 50px rgba(217,69,112,0.2));
+}
+.hero-map-escort-car-pulse {
+  animation: escort-car-ping 2s ease-in-out infinite;
+}
+@keyframes escort-car-ping {
+  0%   { r: 18; opacity: 0.5; }
+  50%  { r: 24; opacity: 0.15; }
+  100% { r: 18; opacity: 0.5; }
+}
+
+/* Map pins — sequential animation cycle */
+.hero-map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  pointer-events: auto;
+  text-decoration: none;
+  z-index: 2;
+  /* Hidden by default — animated in */
+  opacity: 0;
+  transition: z-index 0s;
+}
+/* Pin 0: appear at 20% (4s), disappear at 80% (16s). Cycle=20s */
+.hero-map-pin.seq-0 {
+  animation: pin-seq-0 20s ease-in-out infinite;
+}
+/* Pin 1: appear at 40% (8s), disappear at 80% (16s) */
+.hero-map-pin.seq-1 {
+  animation: pin-seq-1 20s ease-in-out infinite;
+}
+/* Pin 2: appear at 60% (12s), disappear at 80% (16s) */
+.hero-map-pin.seq-2 {
+  animation: pin-seq-2 20s ease-in-out infinite;
+}
+
+@keyframes pin-seq-0 {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  18%  { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  23%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  78%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  85%  { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+}
+@keyframes pin-seq-1 {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  38%  { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  43%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  78%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  85%  { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+}
+@keyframes pin-seq-2 {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  58%  { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  63%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  78%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  85%  { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+}
+
+.hero-map-pin:hover {
+  z-index: 20;
+  opacity: 1 !important;
+  transform: translate(-50%, -50%) scale(1) !important;
+  animation-play-state: paused !important;
+}
+
+/* Pulsing ring behind pin marker */
+.hero-map-pin-marker {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-map-pin-marker::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(217,69,112,0.35) 0%, rgba(217,69,112,0) 70%);
+  animation: pin-ring 2.5s ease-in-out infinite;
+  animation-delay: calc(var(--pin-idx, 0) * 0.6s);
+}
+.hero-map-pin--upcoming .hero-map-pin-marker::before {
+  background: radial-gradient(circle, rgba(255,167,38,0.3) 0%, rgba(255,167,38,0) 70%);
+}
+
+/* Inner circle — solid bg with heart */
+.hero-map-pin-heart {
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-coral), #c2185b);
+  border: 2px solid rgba(255,255,255,0.9);
+  box-shadow: 0 2px 12px rgba(217,69,112,0.6), 0 0 24px rgba(217,69,112,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: #fff;
+  line-height: 1;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.hero-map-pin--upcoming .hero-map-pin-heart {
+  background: linear-gradient(135deg, #ffa726, #f57c00);
+  box-shadow: 0 2px 12px rgba(255,167,38,0.6), 0 0 24px rgba(255,167,38,0.3);
+}
+.hero-map-pin:hover .hero-map-pin-heart {
+  transform: scale(1.15);
+  box-shadow: 0 4px 20px rgba(217,69,112,0.9), 0 0 32px rgba(217,69,112,0.5);
+}
+
+/* Pulsing ring animation */
+@keyframes pin-ring {
+  0%   { transform: scale(0.8); opacity: 0.6; }
+  50%  { transform: scale(1.4); opacity: 0; }
+  100% { transform: scale(0.8); opacity: 0.6; }
+}
+
+/* Pin connector line */
+.hero-map-pin-connector {
+  width: 1px;
+  height: 8px;
+  background: rgba(255,255,255,0.3);
+  margin: -1px 0;
+}
+
+/* Label — ALWAYS visible (no cycling animation) */
+.hero-map-pin-label {
+  background: rgba(10,8,20,0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(100,160,255,0.25);
+  border-radius: 10px;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.7), 0 0 12px rgba(80,140,255,0.1);
+  white-space: nowrap;
+  opacity: 1;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  pointer-events: auto;
+}
+.hero-map-pin:hover .hero-map-pin-label {
+  border-color: rgba(100,160,255,0.5);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.8), 0 0 20px rgba(80,140,255,0.2);
+  transform: translateY(-2px);
+}
+
+/* Label inner elements */
+.hero-map-pin-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.hero-map-pin-addr {
+  font-size: 10px;
+  color: rgba(255,255,255,0.5);
+  font-weight: 400;
+}
+.hero-map-pin-status {
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  margin-top: 2px;
+}
+.hero-map-pin-status.open {
+  background: rgba(76,175,80,0.9);
+  color: #fff;
+}
+.hero-map-pin-status.upcoming {
+  background: rgba(255,167,38,0.9);
+  color: #1a1a2e;
+}
+.hero-map-pin-count {
+  font-size: 10px;
+  color: var(--color-coral);
+  font-weight: 600;
+}
+
+/* Mobile */
+@media (max-width: 900px) {
+  .hero-map-bg {
+    min-height: 500px;
+  }
+  .hero-map-text {
+    text-align: center;
+    max-width: 100%;
+  }
+  .hero-map-text .hero-cta-row {
+    justify-content: center;
+  }
+  .hero-map-text .hero-stats {
+    justify-content: center;
+  }
+  .hero-map-bg-overlay {
+    background:
+      linear-gradient(180deg, rgba(10,8,20,0.9) 0%, rgba(10,8,20,0.5) 40%, rgba(10,8,20,0.3) 60%, rgba(10,8,20,0.7) 85%, rgba(10,8,20,0.95) 100%) !important;
+  }
+  .hero-map-pin-marker {
+    width: 34px;
+    height: 34px;
+  }
+  .hero-map-pin-heart {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+  }
+  .hero-map-pin-connector {
+    height: 5px;
+  }
+  .hero-map-pin-name {
+    font-size: 10px;
+  }
+  .hero-map-pin-addr {
+    display: none;
+  }
+  .hero-map-pin-label {
+    padding: 4px 8px;
+  }
+  .hero-map-pin-status {
+    font-size: 7px;
+    padding: 1px 5px;
+  }
+  .hero-map-pin-count {
+    display: none;
+  }
 }
 
 /* ===== FEATURED NEW ===== */
 .featured-new {
-  margin: 0 auto 80px;
+  margin: 0 auto 40px;
   max-width: 720px;
   padding: 0 24px;
   position: relative;
@@ -8677,7 +9137,7 @@ body {
     margin-bottom: 32px;
   }
   .hero {
-    padding: 56px 0 64px;
+    padding: 32px 0 24px;
   }
 }
 
@@ -16918,7 +17378,7 @@ textarea.apt-input { resize: vertical; max-width: 100%; }
 /* ----- Featured card — compact on mobile ----- */
 @media (max-width: 600px) {
   .featured-new {
-    margin: -20px auto 40px;
+    margin: -10px auto 24px;
     padding: 0 16px;
   }
   .featured-card {

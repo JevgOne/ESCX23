@@ -12,13 +12,9 @@ import { pragueDateISO, pragueDayOfWeek, formatPragueTime, isWithinShift, isBefo
 
 export type GirlStatus = 'working' | 'later' | 'off';
 
-/** is_new=1 OR badge_type='new', both expire 14 days after created_at. */
-function computeIsNew(dbIsNew: unknown, createdAt: unknown, badgeType?: unknown): boolean {
-  const hasFlag = String(badgeType ?? '') === 'new' || Number(dbIsNew) === 1;
-  if (!hasFlag) return false;
-  if (!createdAt) return true;
-  const d = new Date(String(createdAt));
-  return Date.now() - d.getTime() < 14 * 24 * 60 * 60 * 1000;
+/** is_new=1 OR badge_type='new' — flag is authoritative, no time expiry. */
+function computeIsNew(dbIsNew: unknown, _createdAt: unknown, badgeType?: unknown): boolean {
+  return String(badgeType ?? '') === 'new' || Number(dbIsNew) === 1;
 }
 
 /** SQL expression: "address - district" for public location display, falls back to display_name. */
