@@ -31,6 +31,7 @@ import ProfilStickyCta from '@/components/profil/ProfilStickyCta';
 import VipGate from '@/components/profil/VipGate';
 import SimilarGirls from '@/components/profil/SimilarGirls';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
+import TelegramPromoPopup from '@/components/profil/TelegramPromoPopup';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -514,6 +515,7 @@ export default async function ProfilPage({ params, searchParams }: Props) {
         minPrice={minPrice}
         isEscortToday={todaySchedule.isEscortToday}
       />
+      <TelegramPromoPopup locale={locale} />
     </main>
   );
 }
