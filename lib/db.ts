@@ -1928,7 +1928,7 @@ async function migrateEncryption(client: Client) {
     }
   } catch { /* OK */ }
 
-  // Fix Praha 3 address: Žižkov → Kostnické náměstí
+  // Fix Praha 3 address + display_name: Žižkov → Kostnické náměstí
   try {
     const fixDone = await client.execute({
       sql: `SELECT 1 FROM _migrations WHERE name = 'fix_praha3_address' LIMIT 1`,
@@ -1942,6 +1942,14 @@ async function migrateEncryption(client: Client) {
       await client.execute({ sql: `INSERT INTO _migrations (name) VALUES (?)`, args: ['fix_praha3_address'] });
       console.log('[db] Fixed Praha 3 address → Kostnické náměstí');
     }
+  } catch { /* OK */ }
+
+  // Fix Praha 3 display_name: show "Kostnické nám." instead of "Žižkov"
+  try {
+    await client.execute({
+      sql: `UPDATE locations SET display_name = 'Kostnické nám., Praha 3' WHERE name = 'praha-3'`,
+      args: [],
+    });
   } catch { /* OK */ }
 
   // Merge Praha 5 + Anděl: update praha-5 with Anděl data, delete duplicate andel record
