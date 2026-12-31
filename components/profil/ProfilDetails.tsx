@@ -285,23 +285,6 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
 
   const hashtagPath = localeHref(locale, '/hashtag');
 
-  // Week schedule: upcoming working days until Sunday
-  const WS_DN: Record<string, string[]> = {
-    cs: ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'],
-    en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
-    de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
-    uk: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
-  };
-  const wsDn = WS_DN[locale] ?? WS_DN.en;
-  const sundayIdx = weekSchedule.findIndex(d => d.dayOfWeek === 6);
-  const wsUpcoming = weekSchedule.filter((d, i) => {
-    if (d.isToday || d.isOff) return false;
-    if (i === 0) return false;
-    if (sundayIdx >= 0 && i > sundayIdx) return false;
-    return true;
-  });
-  const wsTomorrowDate = weekSchedule.length > 1 ? weekSchedule[1].date : null;
-
   return (
     <div className="profile-info-col">
       <div className="profile-status-line profile-desktop-only">
@@ -538,54 +521,7 @@ export default function ProfilDetails({ girl, locale, labels, shiftFrom, shiftTo
       )}
 
       {/* Týdenní rozvrh — pod ceníkem */}
-      {wsUpcoming.length > 0 && (
-        <div className="ws-week" style={{
-          padding: '14px 18px',
-          background: 'rgba(255,255,255,0.02)',
-          border: '1px solid var(--color-line)',
-          borderRadius: '14px',
-          marginTop: '6px',
-        }}>
-          <div style={{ marginBottom: '10px' }}>
-            <span style={{
-              fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' as const,
-              letterSpacing: '0.12em', color: 'var(--color-text-muted)',
-            }}>{locale === 'cs' ? 'Tento týden' : locale === 'de' ? 'Diese Woche' : locale === 'uk' ? 'Цього тижня' : 'This week'}</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '6px' }}>
-            {wsUpcoming.map((d) => {
-              const isTomorrow = d.date === wsTomorrowDate;
-              return (
-                <div key={d.date} className="ws-row" style={{
-                  display: 'flex', alignItems: 'center', gap: '10px',
-                  padding: '8px 12px',
-                  background: isTomorrow ? 'rgba(245,166,35,0.08)' : 'rgba(255,255,255,0.02)',
-                  border: isTomorrow ? '1px solid rgba(245,166,35,0.25)' : '1px solid transparent',
-                  borderRadius: '10px',
-                }}>
-                  <span style={{
-                    fontSize: '13px', fontWeight: 800, textTransform: 'uppercase' as const,
-                    color: isTomorrow ? '#f5a623' : 'var(--color-text-muted)',
-                    minWidth: '28px',
-                  }}>{wsDn[d.dayOfWeek]}</span>
-                  <span style={{
-                    fontSize: '13px', fontWeight: 600,
-                    color: isTomorrow ? '#f5a623' : 'var(--color-text)',
-                  }}>{d.from}–{d.to}</span>
-                  {d.location && (
-                    <span style={{
-                      fontSize: '11px', color: 'var(--color-text-muted)', marginLeft: 'auto',
-                      display: 'inline-flex', alignItems: 'center', gap: '3px',
-                    }}>
-                      📍 {d.location}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <ProfilWeekSchedule days={weekSchedule} locale={locale} />
 
     </div>
   );

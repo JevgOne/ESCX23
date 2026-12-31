@@ -35,16 +35,20 @@ function t<T extends Record<string, string>>(map: T, locale: string): string {
   return map[locale] ?? map.en ?? '';
 }
 
+const DISMISS_KEY = 'tg_promo_dismissed';
+
 export default function TelegramPromoPopup({ locale = 'cs' }: { locale?: string }) {
   const [visible, setVisible] = useState(false);
   const [closing, setClosing] = useState(false);
 
   const close = useCallback(() => {
     setClosing(true);
+    try { localStorage.setItem(DISMISS_KEY, '1'); } catch {}
     setTimeout(() => setVisible(false), 320);
   }, []);
 
   useEffect(() => {
+    try { if (localStorage.getItem(DISMISS_KEY)) return; } catch {}
     const timer = setTimeout(() => setVisible(true), 10000);
     return () => clearTimeout(timer);
   }, []);
