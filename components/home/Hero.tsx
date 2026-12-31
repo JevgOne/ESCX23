@@ -243,10 +243,10 @@ export default async function Hero({ locale }: HeroProps) {
                   </g>
                 </g>
 
-                {/* Escort label badge — large and prominent */}
+                {/* Escort label badge — compact but bold */}
                 <g filter="url(#text-shadow)">
-                  <rect x="250" y="10" width="300" height="42" rx="21" fill="rgba(217,69,112,0.3)" stroke="rgba(217,69,112,0.6)" strokeWidth="2" />
-                  <text x="400" y="38" textAnchor="middle" fill="white" fontSize="18" fontWeight="800" letterSpacing="0.15em" fontFamily="var(--font-body), system-ui, sans-serif" stroke="rgba(10,8,30,0.6)" strokeWidth="4" paintOrder="stroke">{ESCORT_LABEL[locale] ?? ESCORT_LABEL.en}</text>
+                  <rect x="295" y="14" width="210" height="30" rx="15" fill="rgba(217,69,112,0.5)" stroke="rgba(217,69,112,0.8)" strokeWidth="1.5" />
+                  <text x="400" y="35" textAnchor="middle" fill="white" fontSize="14" fontWeight="800" letterSpacing="0.12em" fontFamily="var(--font-body), system-ui, sans-serif" stroke="rgba(10,8,30,0.5)" strokeWidth="3" paintOrder="stroke">{ESCORT_LABEL[locale] ?? ESCORT_LABEL.en}</text>
                 </g>
 
                 {/* ── Layer 6: District labels (locale-aware) ── */}

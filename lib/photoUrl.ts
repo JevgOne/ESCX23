@@ -53,7 +53,7 @@ export function photoUrlOg(raw: string | null | undefined): string {
   const absolute = toAbsolute(raw);
   if (absolute.startsWith('https://placehold.co/')) return absolute;
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.lovelygirls.cz';
-  return `${base.replace(/\/$/, '')}/_next/image?url=${encodeURIComponent(absolute)}&w=1200&q=80`;
+  return `${base.replace(/\/$/, '')}/_next/image?url=${encodeURIComponent(absolute)}&w=1200&q=75`;
 }
 
 /**
