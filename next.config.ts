@@ -147,7 +147,16 @@ const config: NextConfig = {
       { source: '/home', destination: '/', permanent: true },
       { source: '/en/home', destination: '/', permanent: true },
 
-      // === F) Old sitemaps ===
+      // === F) WordPress ghost URLs ===
+      { source: '/wp-login.php', destination: '/', permanent: true },
+      { source: '/xmlrpc.php', destination: '/', permanent: true },
+      { source: '/wp-cron.php', destination: '/', permanent: true },
+      { source: '/wp-sitemap-posts-:slug.xml', destination: '/sitemap.xml', permanent: true },
+      { source: '/wp-sitemap-taxonomies-:slug.xml', destination: '/sitemap.xml', permanent: true },
+      { source: '/feed', destination: '/', permanent: true },
+      { source: '/.well-known/security.txt', destination: '/', permanent: true },
+
+      // === G) Old sitemaps ===
       { source: '/slecny-sitemap.xml', destination: '/sitemap.xml', permanent: true },
       { source: '/page-sitemap.xml', destination: '/sitemap.xml', permanent: true },
       { source: '/wp-sitemap.xml', destination: '/sitemap.xml', permanent: true },

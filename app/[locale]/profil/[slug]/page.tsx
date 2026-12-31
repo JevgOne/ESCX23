@@ -157,9 +157,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: primaryPhotoUrl ? [primaryPhotoUrl] : [ogFallback],
     },
     robots:
-      status === 'active'
-        ? { index: true, follow: true }
-        : { index: false, follow: false },
+      status !== 'active'
+        ? { index: false, follow: false }
+        // de/uk profiles fall back to EN content — near-duplicates that Google
+        // refuses to index anyway. Mark them noindex to keep the index clean.
+        : locale === 'de' || locale === 'uk'
+          ? { index: false, follow: true }
+          : { index: true, follow: true },
   });
 
 }

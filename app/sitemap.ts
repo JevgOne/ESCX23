@@ -95,6 +95,10 @@ const HASHTAG_SLUGS = [
   'blondynky-praha', 'brunetky-praha', 'cernovlasky-praha', 'gfe-praha',
   'studentky-praha', 'spolecnice-praha', 'prirodni-poprsi', 'tetovani',
   'escort-prague', 'escort-praha', 'sex-praha', 'vip-escort-praha', 'luxusni-spolecnice-praha',
+  // Additional content-rich hashtag pages (have HASHTAG_CONTENT with intro + FAQ)
+  'fit-holky', 'ceske-holky', 'ukrajinske-holky', 'luxusni-sluzby',
+  'elegantni-holky', 'praha-3', 'praha-5', 'praha-1', 'nove-mesto',
+  'vinohrady', 'escort',
 ];
 
 const STATIC_KEYS: Array<{ key: string; freq: 'daily' | 'hourly' | 'weekly' | 'monthly'; priority: number }> = [
@@ -165,12 +169,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // Profile pages (per girl × per locale) — with image sitemap entries
+  // Profile pages — CS + EN only (de/uk fall back to EN content = near-duplicates,
+  // Google refuses to index them). Hreflang still lists all 4 locales so crawlers
+  // that DO follow the link get the right locale prefix.
+  const PROFILE_LOCALES = ['en', 'cs'] as const;
   for (const girl of girls) {
     const lastmod = girl.updatedAt ? new Date(girl.updatedAt) : now;
     const alternates = buildAlternates('/profil/[slug]', girl.slug);
     const images = resolveImages(girl.slug);
-    for (const l of LOCALES) {
+    for (const l of PROFILE_LOCALES) {
       pages.push({
         url: url(l, resolvePath('/profil/[slug]', l, girl.slug)),
         lastModified: lastmod,
@@ -250,10 +257,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // Hashtagy (statický seznam × per locale)
+  // Hashtagy — CS + EN only (de/uk girl listings are identical = near-duplicates)
+  const HASHTAG_LOCALES = ['en', 'cs'] as const;
   for (const slug of HASHTAG_SLUGS) {
     const alternates = buildAlternates('/hashtag/[slug]', slug);
-    for (const l of LOCALES) {
+    for (const l of HASHTAG_LOCALES) {
       pages.push({
         url: url(l, resolvePath('/hashtag/[slug]', l, slug)),
         lastModified: now,
