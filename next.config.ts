@@ -146,6 +146,16 @@ const config: NextConfig = {
       { source: '/author/:slug', destination: '/cs/', permanent: true },
       { source: '/home', destination: '/', permanent: true },
       { source: '/en/home', destination: '/', permanent: true },
+      // WordPress /slecny/ profile URLs (GSC shows zoey, nana, dona-5, sheron-en)
+      { source: '/slecny/:slug', destination: '/cs/divky', permanent: true },
+      { source: '/en/slecny/:slug', destination: '/girls', permanent: true },
+      { source: '/:locale/slecny/:slug', destination: '/cs/divky', permanent: true },
+      // Garbage URL Google found
+      { source: '/$', destination: '/', permanent: true },
+      // Cross-locale opengraph-image 404s
+      { source: '/:locale/sluzba/:slug/opengraph-image', destination: '/:locale/', permanent: true },
+      { source: '/:locale/recenze/opengraph-image', destination: '/:locale/', permanent: true },
+      { source: '/kontakt/opengraph-image', destination: '/', permanent: true },
 
       // === F) WordPress ghost URLs ===
       { source: '/wp-login.php', destination: '/', permanent: true },
@@ -209,6 +219,14 @@ const config: NextConfig = {
           'piss-active': 'piss_active',
           'rimming-passive': 'rimming_passive',
           'rollenspiel': 'role_play',
+          'striptyz': 'striptease',
+          'eroticke-pomucky': 'toys',
+          'zlaty-dest': 'piss_active',
+          'vip-escort': 'girlfriend_experience',
+          'dinner-date': 'girlfriend_experience',
+          'travel-companion': 'girlfriend_experience',
+          'incall': 'classic',
+          'outcall': 'classic',
         };
         // Format/marketing pages with no service page behind them.
         const TO_PRICING = ['overnight'];
@@ -242,7 +260,7 @@ const config: NextConfig = {
           out.push({ source: `${prefix}/main`, destination: path.root, permanent: true });
 
           // Hashtags that no longer exist in the catalogue
-          for (const dead of ['asiatky', 'zrale-zeny', 'privatni-sluzby', 'modelky-praha', 'zrzky-praha', 'vysoke-holky', 'vip-holky', 'silikonove-prsa', 'atleticke-telo', 'bujne-tvary', 'latinky', 'polykani', 'tipy', 'vystrik-na-telo']) {
+          for (const dead of ['asiatky', 'zrale-zeny', 'privatni-sluzby', 'modelky-praha', 'zrzky-praha', 'vysoke-holky', 'vip-holky', 'silikonove-prsa', 'atleticke-telo', 'bujne-tvary', 'latinky', 'polykani', 'tipy', 'vystrik-na-telo', 'prirodni-krasa', 'slovenske-holky', 'hot-holky-praha', 'mlade-holky', 'dokonale-telo', 'krasne-holky', 'modre-oci', 'dlouhe-vlasy', 'sexy-holky', 'plne-rty']) {
             out.push({ source: `${prefix}/hashtag/${dead}`, destination: path.girls, permanent: true });
           }
 
