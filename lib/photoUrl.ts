@@ -44,16 +44,15 @@ export function photoUrlOriginal(raw: string | null | undefined): string {
 }
 
 /**
- * OG image URL — routes through Next.js image optimizer so WebP sources
- * get served as JPEG to crawlers (WhatsApp/Telegram/Facebook often reject WebP).
- * Returns an absolute URL at 1200px width.
+ * OG image URL — direct absolute URL to the source image.
+ * Vercel Blob serves correct Content-Type for all formats; modern crawlers
+ * (WhatsApp, Telegram, Facebook) handle WebP natively since 2023.
+ * Routing through /_next/image caused &amp; encoding issues in og:image meta
+ * tags that broke link previews on WhatsApp/Telegram.
  */
 export function photoUrlOg(raw: string | null | undefined): string {
   if (!raw) return PLACEHOLDER;
-  const absolute = toAbsolute(raw);
-  if (absolute.startsWith('https://placehold.co/')) return absolute;
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.lovelygirls.cz';
-  return `${base.replace(/\/$/, '')}/_next/image?url=${encodeURIComponent(absolute)}&w=1200&q=75`;
+  return toAbsolute(raw);
 }
 
 /**
