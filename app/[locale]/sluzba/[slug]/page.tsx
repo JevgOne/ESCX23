@@ -52,6 +52,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         url: canonical,
         locale: ogLocale(locale),
       },
+      robots:
+        locale === 'de' || locale === 'uk'
+          ? { index: false, follow: true }
+          : { index: true, follow: true },
     });
   } catch {
     return {};

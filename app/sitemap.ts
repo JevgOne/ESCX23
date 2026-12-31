@@ -203,11 +203,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // Služby (per service × per locale)
+  // Služby — CS + EN only (de/uk descriptions fall back to EN = near-duplicates)
+  const SERVICE_LOCALES = ['en', 'cs'] as const;
   for (const svc of services) {
     if (!svc.slug) continue;
     const alternates = buildAlternates('/sluzba/[slug]', svc.slug);
-    for (const l of LOCALES) {
+    for (const l of SERVICE_LOCALES) {
       pages.push({
         url: url(l, resolvePath('/sluzba/[slug]', l, svc.slug)),
         lastModified: now,
