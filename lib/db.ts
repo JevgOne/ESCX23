@@ -1137,6 +1137,16 @@ async function runMigrations(client: Client) {
     }
   }
 
+  // Auto-sync: any archived girl whose slug is NOT in removed_girl_slugs gets added.
+  // Prevents 404s when a girl is archived outside the admin UI (direct DB edit, etc).
+  try {
+    await client.execute(`
+      INSERT OR IGNORE INTO removed_girl_slugs (slug, reason)
+      SELECT slug, 'archived' FROM girls
+      WHERE status = 'archived' AND slug NOT IN (SELECT slug FROM removed_girl_slugs)
+    `);
+  } catch { /* OK */ }
+
   // Force password change flag for girls
   try {
     await client.execute('ALTER TABLE users ADD COLUMN force_password_change INTEGER NOT NULL DEFAULT 0');
