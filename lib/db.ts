@@ -1400,7 +1400,7 @@ async function runMigrations(client: Client) {
     console.error('[db] recalc_client_visits error:', e);
   }
 
-  // Set exact addresses for locations (Task #35)
+  // Set exact addresses + display names for locations
   try {
     await client.execute({
       sql: `UPDATE locations SET address = ? WHERE name = ? AND (address IS NULL OR address = '')`,
@@ -1410,8 +1410,10 @@ async function runMigrations(client: Client) {
       sql: `UPDATE locations SET address = ? WHERE name = ? AND (address IS NULL OR address = '')`,
       args: ['Karlovo náměstí', 'praha-2'],
     });
-    // Mark Praha 2 and Praha 5 as under reconstruction
-    await client.execute(`UPDATE locations SET status = 'reconstruction' WHERE name IN ('praha-2', 'praha-5')`);
+    // Fix Praha 3 display_name: Kostnické nám. instead of Žižkov
+    await client.execute(`UPDATE locations SET display_name = 'Kostnické nám., Praha 3' WHERE name = 'praha-3'`);
+    // Mark Praha 2 as under reconstruction (Praha 5 handled by later migration)
+    await client.execute(`UPDATE locations SET status = 'reconstruction' WHERE name = 'praha-2'`);
   } catch { /* OK */ }
 
   // Booking confirmation reminders (antispam — sent 30 min after booking creation)
@@ -1942,14 +1944,6 @@ async function migrateEncryption(client: Client) {
       await client.execute({ sql: `INSERT INTO _migrations (name) VALUES (?)`, args: ['fix_praha3_address'] });
       console.log('[db] Fixed Praha 3 address → Kostnické náměstí');
     }
-  } catch { /* OK */ }
-
-  // Fix Praha 3 display_name: show "Kostnické nám." instead of "Žižkov"
-  try {
-    await client.execute({
-      sql: `UPDATE locations SET display_name = 'Kostnické nám., Praha 3' WHERE name = 'praha-3'`,
-      args: [],
-    });
   } catch { /* OK */ }
 
   // Merge Praha 5 + Anděl: update praha-5 with Anděl data, delete duplicate andel record
