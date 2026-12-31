@@ -152,9 +152,12 @@ const config: NextConfig = {
       { source: '/:locale/slecny/:slug', destination: '/cs/divky', permanent: true },
       // Garbage URL Google found
       { source: '/$', destination: '/', permanent: true },
-      // Cross-locale opengraph-image 404s
+      // Cross-locale opengraph-image 404s (pages without OG image route handlers)
       { source: '/:locale/sluzba/:slug/opengraph-image', destination: '/:locale/', permanent: true },
       { source: '/:locale/recenze/opengraph-image', destination: '/:locale/', permanent: true },
+      { source: '/:locale/podminky/opengraph-image', destination: '/:locale/', permanent: true },
+      { source: '/:locale/hashtag/:slug/opengraph-image', destination: '/:locale/', permanent: true },
+      { source: '/:locale/profily/:slug/opengraph-image', destination: '/:locale/', permanent: true },
       { source: '/kontakt/opengraph-image', destination: '/', permanent: true },
 
       // === F) WordPress ghost URLs ===
@@ -227,6 +230,7 @@ const config: NextConfig = {
           'travel-companion': 'girlfriend_experience',
           'incall': 'classic',
           'outcall': 'classic',
+          'bdsm': 'light_sm',
         };
         // Format/marketing pages with no service page behind them.
         const TO_PRICING = ['overnight'];
