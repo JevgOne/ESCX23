@@ -736,36 +736,13 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                     ))}
                   </ul>
                 </div>
-              ) : isUpcoming && effectiveOpeningDate ? (
-                <div className="pobocka-opening-block">
-                  <div className="pobocka-opening-block-icon">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                      <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" />
-                      <line x1="3" y1="10" x2="21" y2="10" />
-                    </svg>
-                  </div>
-                  <h3 className="pobocka-opening-block-h3">{(OPENING_BLOCK[locale] ?? OPENING_BLOCK.en).h3}</h3>
-                  <div className="pobocka-opening-block-date">{formatOpeningDate(effectiveOpeningDate, locale)}</div>
-                  <p className="pobocka-opening-block-sub">{(OPENING_BLOCK[locale] ?? OPENING_BLOCK.en).sub}</p>
-                </div>
-              ) : isReconstruction ? (
-                <div className="pobocka-recon-block">
-                  <div className="pobocka-recon-block-icon">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
-                    </svg>
-                  </div>
-                  <h3 className="pobocka-recon-block-h3">{(RECON_BLOCK[locale] ?? RECON_BLOCK.en).h3}</h3>
-                  <p className="pobocka-recon-block-sub">{(RECON_BLOCK[locale] ?? RECON_BLOCK.en).sub}</p>
-                </div>
               ) : (() => {
                 const MAP_QUERIES: Record<string, string> = {
                   'praha-3': 'Kostnické+náměstí,+Žižkov,+Praha+3',
                   'praha-2': 'Náměstí+Míru,+Praha+2,+Vinohrady',
-                  'nove-mesto': 'Nové+Město,+Praha+1',
+                  'nove-mesto': 'Václavské+náměstí,+Praha+1',
                   'praha-1': 'Staré+Město,+Praha+1',
-                  'praha-5': 'Anděl,+Praha+5',
+                  'praha-5': 'Anděl,+Praha+5,+Smíchov',
                   'vinohrady': 'Náměstí+Míru,+Praha+2,+Vinohrady',
                 };
                 const mapQuery = MAP_QUERIES[slug];

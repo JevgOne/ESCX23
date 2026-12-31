@@ -15038,7 +15038,7 @@ a.psd-pill-link:hover { border-color: var(--color-coral); background: rgba(242,1
   .pobocka-h1 { font-size: clamp(24px, 6vw, 36px); word-break: break-word; }
   .pobocka-quick-meta { grid-template-columns: 1fr 1fr; gap: 10px; }
   .pobocka-meta-item { padding: 10px 12px; }
-  .pobocka-hero-photo { display: none; }
+  .pobocka-hero-photo { display: block; aspect-ratio: 16/9; border-radius: 14px; min-height: 220px; }
   .pobocka-card { padding: 20px 16px; border-radius: 16px; }
   .pobocka-card-h2 { font-size: 20px; }
   .pobocka-feature-list { grid-template-columns: 1fr; }
