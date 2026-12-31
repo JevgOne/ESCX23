@@ -851,23 +851,67 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
           )}
 
           {!isEscort && (
-            <div className="pobocka-info-grid">
-              <div className="pobocka-info-card">
-                <div className="pobocka-info-icon">🚇</div>
-                <h3>{L.transportH}</h3>
-                <p>{loc.transportText ?? L.transportDefault}</p>
+            <>
+              <div className="pobocka-info-grid">
+                <div className="pobocka-info-card">
+                  <div className="pobocka-info-icon">🚇</div>
+                  <h3>{L.transportH}</h3>
+                  <p>{loc.transportText ?? L.transportDefault}</p>
+                </div>
+                <div className="pobocka-info-card">
+                  <div className="pobocka-info-icon">💳</div>
+                  <h3>{L.paymentH}</h3>
+                  <p>{loc.paymentText ?? L.paymentDefault}</p>
+                </div>
+                <div className="pobocka-info-card">
+                  <div className="pobocka-info-icon">🅿️</div>
+                  <h3>{L.parkingH}</h3>
+                  <p>{loc.parkingText ?? L.parkingDefault}</p>
+                </div>
               </div>
-              <div className="pobocka-info-card">
-                <div className="pobocka-info-icon">💳</div>
-                <h3>{L.paymentH}</h3>
-                <p>{loc.paymentText ?? L.paymentDefault}</p>
-              </div>
-              <div className="pobocka-info-card">
-                <div className="pobocka-info-icon">🅿️</div>
-                <h3>{L.parkingH}</h3>
-                <p>{loc.parkingText ?? L.parkingDefault}</p>
-              </div>
-            </div>
+
+              {/* Map */}
+              {(() => {
+                const MAP_QUERIES: Record<string, string> = {
+                  'praha-3': 'Kostnické+náměstí,+Žižkov,+Praha+3',
+                  'praha-2': 'Náměstí+Míru,+Praha+2,+Vinohrady',
+                  'nove-mesto': 'Nové+Město,+Praha+1',
+                  'praha-1': 'Staré+Město,+Praha+1',
+                  'praha-5': 'Anděl,+Praha+5',
+                  'vinohrady': 'Náměstí+Míru,+Praha+2,+Vinohrady',
+                };
+                const mapQuery = MAP_QUERIES[slug];
+                if (!mapQuery) return null;
+                const mapLabel = locale === 'cs' ? 'Okolí apartmánu' : locale === 'de' ? 'Umgebung' : locale === 'uk' ? 'Околиці' : 'Neighborhood';
+                return (
+                  <div style={{ marginTop: '24px' }}>
+                    <h3 style={{
+                      fontSize: '14px', fontWeight: 700, textTransform: 'uppercase' as const,
+                      letterSpacing: '0.08em', color: 'var(--color-text-muted)',
+                      marginBottom: '12px',
+                    }}>
+                      📍 {mapLabel}
+                    </h3>
+                    <div style={{
+                      borderRadius: '14px', overflow: 'hidden',
+                      border: '1px solid var(--color-line)',
+                      aspectRatio: '16/9', maxHeight: '320px',
+                    }}>
+                      <iframe
+                        src={`https://www.google.com/maps?q=${mapQuery}&output=embed&z=15`}
+                        width="100%"
+                        height="100%"
+                        style={{ border: 0, display: 'block', filter: 'invert(0.9) hue-rotate(180deg) brightness(0.95) contrast(0.9)' }}
+                        allowFullScreen
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        title={mapLabel}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+            </>
           )}
         </div>
       </section>
