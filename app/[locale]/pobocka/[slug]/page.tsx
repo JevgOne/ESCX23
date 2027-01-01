@@ -691,48 +691,43 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                   </>
                 )}
               </div>
-              {districtGirls.length > 0 && !isUpcoming && !isReconstruction && (
+              {districtGirls.length > 0 && !isUpcoming && !isReconstruction && !isEscort && (
                 <div style={{ marginTop: 28 }}>
-                  <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-text-dim)', fontWeight: 600, marginBottom: 14 }}>
-                    {girlsAtLocationLbl} ({districtGirls.length})
+                  <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 14, lineHeight: 1.4 }}>
+                    {locale === 'cs' ? 'Společnice které zde můžete potkat' : locale === 'de' ? 'Begleiterinnen die Sie hier treffen können' : locale === 'uk' ? 'Супутниці яких тут можете зустріти' : 'Companions you can meet here'}
                   </div>
-                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                     {districtGirls.slice(0, 8).map((g) => (
                       <I18nLink
                         key={g.id}
                         href={{ pathname: '/profil/[slug]', params: { slug: g.slug } }}
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: 6,
-                          textDecoration: 'none',
-                          width: 80,
-                        }}
+                        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textDecoration: 'none', width: 96 }}
                       >
-                        <div style={{
-                          width: 64,
-                          height: 64,
-                          borderRadius: '50%',
-                          overflow: 'hidden',
-                          border: '2px solid var(--color-line)',
-                          flexShrink: 0,
-                        }}>
-                          {g.primaryPhoto ? (
-                            <img src={photoUrl(g.primaryPhoto, 128)} alt={g.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          ) : (
-                            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', background: 'var(--color-bg-elev)', color: 'var(--color-coral)', fontSize: 22, fontWeight: 700 }}>{g.name.charAt(0)}</span>
+                        <div style={{ position: 'relative' }}>
+                          <div style={{
+                            width: 80, height: 80, borderRadius: '50%', overflow: 'hidden',
+                            border: g.status === 'working' ? '2.5px solid #4ade80' : g.status === 'later' ? '2.5px solid #fbbf24' : '2px solid var(--color-line)',
+                          }}>
+                            {g.primaryPhoto ? (
+                              <img src={photoUrl(g.primaryPhoto, 176)} alt={g.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                            ) : (
+                              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', background: 'var(--color-bg-elev)', color: 'var(--color-coral)', fontSize: 22, fontWeight: 700 }}>{g.name.charAt(0)}</span>
+                            )}
+                          </div>
+                          {g.status === 'working' && (
+                            <span style={{ position: 'absolute', bottom: 2, right: 2, width: 12, height: 12, borderRadius: '50%', background: '#4ade80', border: '2px solid var(--color-bg)' }} />
+                          )}
+                          {g.status === 'later' && (
+                            <span style={{ position: 'absolute', bottom: 2, right: 2, width: 12, height: 12, borderRadius: '50%', background: '#fbbf24', border: '2px solid var(--color-bg)' }} />
                           )}
                         </div>
                         <span style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 500, textAlign: 'center', lineHeight: 1.2 }}>{g.name}</span>
                       </I18nLink>
                     ))}
                   </div>
-                  {districtGirls.length > 8 && (
-                    <Link href={localeHref(locale, "/divky")} style={{ display: 'inline-block', marginTop: 12, fontSize: 13, color: 'var(--color-coral)', textDecoration: 'none' }}>
-                      {L.inclCta}
-                    </Link>
-                  )}
+                  <I18nLink href="/rozvrh" style={{ display: 'inline-block', marginTop: 14, fontSize: 13, color: 'var(--color-coral)', textDecoration: 'none', fontWeight: 500 }}>
+                    {locale === 'cs' ? 'Zobrazit dnešní rozvrh →' : locale === 'de' ? 'Heutigen Zeitplan →' : locale === 'uk' ? 'Розклад на сьогодні →' : 'Today\'s schedule →'}
+                  </I18nLink>
                 </div>
               )}
             </div>
@@ -791,6 +786,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
           </div>
         </div>
       </section>
+
 
       <section className="pobocka-section">
         <div className="container">

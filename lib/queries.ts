@@ -856,26 +856,55 @@ export async function getLocationBySlug(slug: string, locale = 'cs') {
   };
 }
 
-/** Girls assigned to a specific location (have any schedule entry there). */
+/** Girls assigned to a specific location (have any schedule entry there), with today's live status. */
 export async function getGirlsAtLocation(locationId: number) {
+  const today = pragueDateISO();
+  const now = formatPragueTime();
+  const dayOfWeek = pragueDayOfWeek();
+
   const result = await db.execute({
     sql: `
       SELECT DISTINCT g.id, g.slug, g.name, g.age,
-        (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS primary_photo
+        (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS primary_photo,
+        today_gs.start_time AS shift_from, today_gs.end_time AS shift_to,
+        se.exception_type, se.start_time AS ex_from, se.end_time AS ex_to
       FROM girls g
       JOIN girl_schedules gs ON gs.girl_id = g.id AND gs.location_id = ? AND gs.is_active = 1
+      LEFT JOIN (
+        SELECT girl_id, start_time, end_time, location_id,
+               ROW_NUMBER() OVER (PARTITION BY girl_id ORDER BY effective_from DESC NULLS LAST) AS rn
+        FROM girl_schedules
+        WHERE day_of_week = ? AND is_active = 1 AND location_id = ?
+          AND (effective_from IS NULL OR effective_from <= ?)
+      ) today_gs ON today_gs.girl_id = g.id AND today_gs.rn = 1
+      LEFT JOIN schedule_exceptions se ON se.girl_id = g.id AND se.date = ?
       WHERE g.status IN ('active', 'inactive')
       ORDER BY g.name
     `,
-    args: [locationId],
+    args: [locationId, dayOfWeek, locationId, today, today],
   });
-  return result.rows.map((r) => ({
-    id: Number(r.id),
-    slug: String(r.slug),
-    name: String(r.name),
-    age: Number(r.age),
-    primaryPhoto: r.primary_photo ? String(r.primary_photo) : null,
-  }));
+  return result.rows.map((r) => {
+    let rawFrom = r.shift_from ? String(r.shift_from).substring(0, 5) : null;
+    let rawTo = r.shift_to ? String(r.shift_to).substring(0, 5) : null;
+    if (r.exception_type === 'unavailable') { rawFrom = null; rawTo = null; }
+    if (r.exception_type === 'custom_hours') {
+      rawFrom = r.ex_from ? String(r.ex_from).substring(0, 5) : rawFrom;
+      rawTo = r.ex_to ? String(r.ex_to).substring(0, 5) : rawTo;
+    }
+    let status: 'working' | 'later' | 'off' = 'off';
+    if (rawFrom && rawTo) {
+      if (isWithinShift(now, rawFrom, rawTo)) status = 'working';
+      else if (isBeforeShift(now, rawFrom, rawTo)) status = 'later';
+    }
+    return {
+      id: Number(r.id),
+      slug: String(r.slug),
+      name: String(r.name),
+      age: Number(r.age),
+      primaryPhoto: r.primary_photo ? String(r.primary_photo) : null,
+      status,
+    };
+  });
 }
 
 async function getActiveLocations_uncached(): Promise<Location[]> {
