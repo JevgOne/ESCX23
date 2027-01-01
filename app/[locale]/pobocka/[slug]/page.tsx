@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getSiteFacts, fillSiteFacts } from '@/lib/site-facts';
 import { applyDBOverride } from '@/lib/seo/db-override';
-import { getLocationBySlug, getActiveLocations, getGirlsWithToday, getApartmentReviews, getApartmentRatingStats } from '@/lib/queries';
+import { getLocationBySlug, getActiveLocations, getGirlsAtLocation, getApartmentReviews, getApartmentRatingStats } from '@/lib/queries';
 import { submitApartmentReview } from '@/lib/apartment-review-actions';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import Link from 'next/link';
@@ -526,16 +526,8 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
     uk: { title: 'Апартамент на реконструкції', subtitle: 'Ми працюємо над покращенням. Бронювання тимчасово призупинено.' },
   };
 
-  /* Show today's companions at this location — escort-only girls have no apartment */
-  const allGirls = await getGirlsWithToday().catch(() => []);
-  // Filter by district match, exclude escort_only (they don't belong to any apartment)
-  const districtGirls = allGirls.filter((g) => {
-    if (g.girlType === 'escort_only') return false;
-    const gLoc = (g.location ?? '').toLowerCase();
-    const districtLc = district.toLowerCase();
-    const cityLc = (loc.city ?? 'praha').toLowerCase();
-    return gLoc.includes(districtLc) || gLoc.includes(cityLc);
-  });
+  /* Girls assigned to this location via schedule (any day of week) */
+  const districtGirls = await getGirlsAtLocation(loc.id).catch(() => []);
 
   const girlsAtLocationLbl = locale === 'cs' ? 'Společnice v tomto apartmánu'
     : locale === 'de' ? 'Begleiterinnen in diesem Apartment'
@@ -715,7 +707,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                         ) : (
                           <span className="pobocka-companion-initial">{g.name.charAt(0)}</span>
                         )}
-                        <span className={`pobocka-companion-dot${g.status === 'working' ? ' dot-on' : g.status === 'later' ? ' dot-later' : ''}`} />
+                        <span className="pobocka-companion-dot" />
                       </I18nLink>
                     ))}
                   </div>

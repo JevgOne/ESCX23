@@ -856,6 +856,28 @@ export async function getLocationBySlug(slug: string, locale = 'cs') {
   };
 }
 
+/** Girls assigned to a specific location (have any schedule entry there). */
+export async function getGirlsAtLocation(locationId: number) {
+  const result = await db.execute({
+    sql: `
+      SELECT DISTINCT g.id, g.slug, g.name, g.age,
+        (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC, id ASC LIMIT 1) AS primary_photo
+      FROM girls g
+      JOIN girl_schedules gs ON gs.girl_id = g.id AND gs.location_id = ? AND gs.is_active = 1
+      WHERE g.status IN ('active', 'inactive')
+      ORDER BY g.name
+    `,
+    args: [locationId],
+  });
+  return result.rows.map((r) => ({
+    id: Number(r.id),
+    slug: String(r.slug),
+    name: String(r.name),
+    age: Number(r.age),
+    primaryPhoto: r.primary_photo ? String(r.primary_photo) : null,
+  }));
+}
+
 async function getActiveLocations_uncached(): Promise<Location[]> {
   const result = await db.execute(
     `SELECT * FROM locations WHERE is_active = 1 ORDER BY is_primary DESC, id ASC`
