@@ -1916,7 +1916,7 @@ async function migrateEncryption(client: Client) {
     console.error('[db] P2b encryption migration error:', e);
   }
 
-  // Add Anděl location (Praha 5, Plzeňská) — opening 2027-02-07
+  // Add Anděl location (Praha 5, Plzeňská) — opening 2027-01-10
   try {
     const angelDone = await client.execute({
       sql: `SELECT 1 FROM _migrations WHERE name = 'location_andel' LIMIT 1`,
@@ -1925,10 +1925,10 @@ async function migrateEncryption(client: Client) {
     if (!angelDone.rows.length) {
       const existing = await client.execute({ sql: `SELECT id FROM locations WHERE name = 'andel' LIMIT 1`, args: [] });
       if (!existing.rows.length) {
-        await client.execute(`INSERT INTO locations (name, display_name, address, city, district, is_active, is_primary, opening_date, status) VALUES ('andel', 'Praha 5 - Anděl', 'Plzeňská', 'Praha', 'Praha 5', 1, 0, '2027-02-07', 'upcoming')`);
+        await client.execute(`INSERT INTO locations (name, display_name, address, city, district, is_active, is_primary, opening_date, status) VALUES ('andel', 'Praha 5 - Anděl', 'Plzeňská', 'Praha', 'Praha 5', 1, 0, '2027-01-10', 'upcoming')`);
       }
       await client.execute({ sql: `INSERT INTO _migrations (name) VALUES (?)`, args: ['location_andel'] });
-      console.log('[db] Added Anděl location (Praha 5, Plzeňská, opening 2027-02-07)');
+      console.log('[db] Added Anděl location (Praha 5, Plzeňská, opening 2027-01-10)');
     }
   } catch { /* OK */ }
 
@@ -1956,7 +1956,7 @@ async function migrateEncryption(client: Client) {
     });
     if (!mergeDone.rows.length) {
       await client.execute({
-        sql: `UPDATE locations SET status = 'upcoming', opening_date = '2027-02-07', address = 'Plzeňská', display_name = 'Praha 5 - Anděl' WHERE name = 'praha-5'`,
+        sql: `UPDATE locations SET status = 'upcoming', opening_date = '2027-01-10', address = 'Plzeňská', display_name = 'Praha 5 - Anděl' WHERE name = 'praha-5'`,
         args: [],
       });
       // Move any companion_locations from andel → praha-5 before deleting
@@ -1973,7 +1973,7 @@ async function migrateEncryption(client: Client) {
       }
       await client.execute({ sql: `DELETE FROM locations WHERE name = 'andel'`, args: [] });
       await client.execute({ sql: `INSERT INTO _migrations (name) VALUES (?)`, args: ['fix_praha5_andel'] });
-      console.log('[db] Merged Praha 5 + Anděl: status=upcoming, opening_date=2027-02-07, deleted andel duplicate');
+      console.log('[db] Merged Praha 5 + Anděl: status=upcoming, opening_date=2027-01-10, deleted andel duplicate');
     }
   } catch { /* OK */ }
 }

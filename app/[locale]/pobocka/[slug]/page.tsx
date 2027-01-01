@@ -505,8 +505,8 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
   const faqJsonLd = faq.length > 0 ? faqPageJsonLd(faq) : null;
 
   const today = pragueDateISO();
-  // Praha 5 / Anděl: DB has stale opening_date 2026-07-25, correct is 2027-02-07
-  const effectiveOpeningDate = slug === 'praha-5' ? '2027-02-07' : loc.openingDate;
+  // Praha 5 / SmíchOFF: correct opening date is 2027-01-10
+  const effectiveOpeningDate = slug === 'praha-5' ? '2027-01-10' : loc.openingDate;
   const isUpcoming = effectiveOpeningDate != null && effectiveOpeningDate > today;
   const isReconstruction = loc.status === 'reconstruction' && !isUpcoming;
   const isEscort = slug === 'escort';
@@ -699,7 +699,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                   </>
                 )}
               </div>
-              {districtGirls.length > 0 && (
+              {districtGirls.length > 0 && !isUpcoming && !isReconstruction && (
                 <div className="pobocka-companions">
                   <div className="pobocka-companions-label">{chooseCompanionLbl}</div>
                   <div className="pobocka-companions-row">
