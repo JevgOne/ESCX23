@@ -692,28 +692,47 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                 )}
               </div>
               {districtGirls.length > 0 && !isUpcoming && !isReconstruction && (
-                <div className="pobocka-companions">
-                  <div className="pobocka-companions-label">{chooseCompanionLbl}</div>
-                  <div className="pobocka-companions-row">
+                <div style={{ marginTop: 28 }}>
+                  <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-text-dim)', fontWeight: 600, marginBottom: 14 }}>
+                    {girlsAtLocationLbl} ({districtGirls.length})
+                  </div>
+                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                     {districtGirls.slice(0, 8).map((g) => (
                       <I18nLink
                         key={g.id}
                         href={{ pathname: '/profil/[slug]', params: { slug: g.slug } }}
-                        className="pobocka-companion-circle"
-                        title={g.name}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 6,
+                          textDecoration: 'none',
+                          width: 80,
+                        }}
                       >
-                        {g.primaryPhoto ? (
-                          <img src={photoUrl(g.primaryPhoto, 52)} alt={g.name} />
-                        ) : (
-                          <span className="pobocka-companion-initial">{g.name.charAt(0)}</span>
-                        )}
-                        <span className="pobocka-companion-dot" />
+                        <div style={{
+                          width: 64,
+                          height: 64,
+                          borderRadius: '50%',
+                          overflow: 'hidden',
+                          border: '2px solid var(--color-line)',
+                          flexShrink: 0,
+                        }}>
+                          {g.primaryPhoto ? (
+                            <img src={photoUrl(g.primaryPhoto, 128)} alt={g.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          ) : (
+                            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', background: 'var(--color-bg-elev)', color: 'var(--color-coral)', fontSize: 22, fontWeight: 700 }}>{g.name.charAt(0)}</span>
+                          )}
+                        </div>
+                        <span style={{ fontSize: 12, color: 'var(--color-text-muted)', fontWeight: 500, textAlign: 'center', lineHeight: 1.2 }}>{g.name}</span>
                       </I18nLink>
                     ))}
                   </div>
-                  <Link href={localeHref(locale, "/divky")} className="pobocka-companions-all">
-                    {L.inclCta}
-                  </Link>
+                  {districtGirls.length > 8 && (
+                    <Link href={localeHref(locale, "/divky")} style={{ display: 'inline-block', marginTop: 12, fontSize: 13, color: 'var(--color-coral)', textDecoration: 'none' }}>
+                      {L.inclCta}
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
