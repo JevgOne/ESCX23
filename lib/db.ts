@@ -1412,6 +1412,8 @@ async function runMigrations(client: Client) {
     });
     // Fix Praha 3 display_name: Kostnické nám. instead of Žižkov
     await client.execute(`UPDATE locations SET display_name = 'Kostnické nám., Praha 3' WHERE name = 'praha-3'`);
+    // Praha 5: SmíchOFF landmark
+    await client.execute(`UPDATE locations SET display_name = 'SmíchOFF, Praha 5', address = 'Plzeňská' WHERE name = 'praha-5'`);
     // Mark Praha 2 as under reconstruction (Praha 5 handled by later migration)
     await client.execute(`UPDATE locations SET status = 'reconstruction' WHERE name = 'praha-2'`);
   } catch { /* OK */ }

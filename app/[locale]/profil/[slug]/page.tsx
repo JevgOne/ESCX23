@@ -30,6 +30,7 @@ import ProfilReviews from '@/components/profil/ProfilReviews';
 import ProfilStickyCta from '@/components/profil/ProfilStickyCta';
 import VipGate from '@/components/profil/VipGate';
 import SimilarGirls from '@/components/profil/SimilarGirls';
+import BlogTeaser from '@/components/blog/BlogTeaser';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import TelegramPromoPopup from '@/components/profil/TelegramPromoPopup';
 
@@ -502,6 +503,8 @@ export default async function ProfilPage({ params, searchParams }: Props) {
           </div>
         </div>
       </div>
+
+      <BlogTeaser locale={locale} limit={3} />
 
       <ProfilStickyCta
         girl={girl as unknown as { name: unknown; age: unknown; phone: unknown; location?: unknown }}

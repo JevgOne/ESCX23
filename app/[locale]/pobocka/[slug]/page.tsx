@@ -742,7 +742,7 @@ export default async function PobockaDetailPage({ params, searchParams }: Props 
                   'praha-2': 'Náměstí+Míru,+Praha+2,+Vinohrady',
                   'nove-mesto': 'Václavské+náměstí,+Praha+1',
                   'praha-1': 'Staré+Město,+Praha+1',
-                  'praha-5': 'Anděl,+Praha+5,+Smíchov',
+                  'praha-5': 'Plzeňská+18,+Praha+5,+Smíchov',
                   'vinohrady': 'Náměstí+Míru,+Praha+2,+Vinohrady',
                 };
                 const mapQuery = MAP_QUERIES[slug];

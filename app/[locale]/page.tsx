@@ -15,6 +15,7 @@ import LocationsRow from '@/components/home/LocationsRow';
 import ContactSteps from '@/components/home/ContactSteps';
 import FinalCta from '@/components/home/FinalCta';
 import QuickLinks from '@/components/home/QuickLinks';
+import BlogTeaser from '@/components/blog/BlogTeaser';
 import {
   homepageLocalBusiness,
   organizationJsonLd,
@@ -133,6 +134,7 @@ export default async function HomePage({
       <ActivityFeed locale={locale} />
       <TrustRow locale={locale} />
       <ReviewsStrip locale={locale} />
+      <BlogTeaser locale={locale} limit={3} />
       <HashtagCloud locale={locale} />
       <LocationsRow locale={locale} />
       <QuickLinks locale={locale} />

@@ -7,6 +7,7 @@ import { buildOgImages } from '@/lib/seo/og';
 import { getServiceBySlug, getRelatedServices, getGirlsForService } from '@/lib/queries';
 import { Link } from '@/i18n/navigation';
 import GirlCardGrid from '@/components/girl/GirlCardGrid';
+import BlogTeaser from '@/components/blog/BlogTeaser';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import { breadcrumbListJsonLd } from '@/lib/seo/jsonld';
 
@@ -158,6 +159,24 @@ export default async function ServicePage({ params }: Props) {
     } : {}),
   };
 
+  const availLabel =
+    locale === 'cs' ? 'Dostupné u'
+    : locale === 'de' ? 'Verfügbar bei'
+    : locale === 'uk' ? 'Доступно у'
+    : 'Available with';
+
+  const bookLabel =
+    locale === 'cs' ? 'Zobrazit rozvrh'
+    : locale === 'de' ? 'Zeitplan anzeigen'
+    : locale === 'uk' ? 'Переглянути розклад'
+    : 'View schedule';
+
+  const pricingLabel =
+    locale === 'cs' ? 'Zobrazit ceník'
+    : locale === 'de' ? 'Preise anzeigen'
+    : locale === 'uk' ? 'Переглянути ціни'
+    : 'View pricing';
+
   return (
     <main className="service-page">
       <script
@@ -175,27 +194,98 @@ export default async function ServicePage({ params }: Props) {
         ]}
         locale={locale}
       />
-      <section className="service-hero">
+      <section style={{
+        padding: '56px 0 48px',
+        background: 'linear-gradient(180deg, rgba(28,20,32,0.95) 0%, rgba(14,10,14,0.85) 100%)',
+        borderBottom: '1px solid var(--color-line)',
+        borderTop: '3px solid var(--color-coral)',
+        position: 'relative',
+      }}>
         <div className="container">
-          <Link href="/divky" className="service-back">← {backLabel}</Link>
-          <div className="service-hero-card">
-            <div className="service-hero-icon">{icon}</div>
-            <div className="service-hero-body">
+          <div style={{
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 40,
+            flexWrap: 'wrap',
+          }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <span className={`service-hero-badge service-hero-badge-${svc.category}`}>{badge}</span>
-              <h1 className="service-hero-h1">{name}</h1>
-              {description && <p className="service-hero-desc">{description}</p>}
+              <h1 style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(36px, 5vw, 56px)',
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+                lineHeight: 1.05,
+                margin: '16px 0',
+              }}>{name}</h1>
+              {description && <p style={{
+                fontSize: 17,
+                color: 'var(--color-text-muted)',
+                lineHeight: 1.65,
+                maxWidth: 560,
+                marginBottom: 28,
+              }}>{description}</p>}
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                <Link href="/rozvrh" className="btn btn-pink btn-lg">{bookLabel}</Link>
+                <Link href="/cenik" className="btn btn-ghost btn-lg">{pricingLabel}</Link>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 24, flexShrink: 0 }}>
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                padding: '20px 28px',
+                background: 'var(--color-bg-card)',
+                border: '1px solid var(--color-line)',
+                borderRadius: 16,
+                minWidth: 100,
+              }}>
+                <span style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 32,
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                  color: 'var(--color-coral)',
+                }}>{allGirls.length}</span>
+                <span style={{
+                  fontSize: 12,
+                  color: 'var(--color-text-muted)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  fontWeight: 600,
+                  marginTop: 4,
+                }}>{companionsWord}</span>
+              </div>
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                padding: '20px 28px',
+                background: 'var(--color-bg-card)',
+                border: '1px solid var(--color-line)',
+                borderRadius: 16,
+                minWidth: 100,
+              }}>
+                <span style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 32,
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                  color: 'var(--color-coral)',
+                }}>{icon}</span>
+                <span style={{
+                  fontSize: 12,
+                  color: 'var(--color-text-muted)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  fontWeight: 600,
+                  marginTop: 4,
+                }}>{badge}</span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="service-girls section">
-        <div className="container">
-          <div className="section-head">
-            <div className="section-eyebrow">— {girlsLabel}</div>
-            <h2 className="section-h2">{allGirls.length} {companionsWord}</h2>
-          </div>
-          <GirlCardGrid girls={allGirls} priorityCount={4} />
         </div>
       </section>
 
@@ -210,11 +300,21 @@ export default async function ServicePage({ params }: Props) {
         </section>
       )}
 
+      <section className="service-girls section">
+        <div className="container">
+          <div className="section-head">
+            <div className="section-eyebrow">— {availLabel}</div>
+            <h2 className="section-h2">{allGirls.length} {companionsWord}</h2>
+          </div>
+          <GirlCardGrid girls={allGirls} priorityCount={4} />
+        </div>
+      </section>
+
       {related.length > 0 && (
         <section className="service-related section">
           <div className="container">
             <div className="section-head">
-              <h2 className="section-h2">{relatedLabel}</h2>
+              <div className="section-eyebrow">— {relatedLabel}</div>
             </div>
             <div className="service-related-row">
               {related.map((r) => {
@@ -233,6 +333,8 @@ export default async function ServicePage({ params }: Props) {
           </div>
         </section>
       )}
+
+      <BlogTeaser locale={locale} limit={3} />
     </main>
   );
 }
