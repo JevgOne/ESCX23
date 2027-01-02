@@ -809,10 +809,124 @@ export default async function StudioDashboardPage({ searchParams }: Props) {
   const sp = await searchParams;
   const user = await requireGirl();
   if (!user.girl_id) {
+    // Admin/manager overview — show all girls and today's summary
+    const now = getPragueDate();
+    const todayStr = formatDateParam(now);
+    const dow = now.getDay() === 0 ? 6 : now.getDay() - 1; // Mon=0
+    const nowTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    const [girlsRes, bookingsRes, shiftsRes] = await Promise.all([
+      db.execute(`SELECT id, name, slug, status FROM girls WHERE status IN ('active','inactive') ORDER BY name`),
+      db.execute({ sql: `SELECT b.id, b.girl_id, b.start_time, b.end_time, b.program_duration, b.status, b.total_price, g.name as girl_name FROM bookings b JOIN girls g ON g.id = b.girl_id WHERE b.date = ? AND b.status IN ('confirmed','in_progress','completed') ORDER BY b.start_time`, args: [todayStr] }),
+      db.execute({ sql: `SELECT gs.girl_id, gs.start_time, gs.end_time, g.name as girl_name, (SELECT url FROM girl_photos WHERE girl_id = g.id ORDER BY is_primary DESC, display_order ASC LIMIT 1) AS photo FROM girl_schedules gs JOIN girls g ON g.id = gs.girl_id WHERE gs.day_of_week = ? AND gs.is_active = 1 AND g.status IN ('active','inactive') AND (gs.effective_from IS NULL OR gs.effective_from <= ?) ORDER BY gs.start_time`, args: [dow, todayStr] }),
+    ]);
+
+    const totalBookings = bookingsRes.rows.length;
+    const completedBookings = bookingsRes.rows.filter(b => b.status === 'completed').length;
+    const totalRevenue = bookingsRes.rows.filter(b => b.status === 'completed').reduce((sum, b) => sum + Number(b.total_price ?? 0), 0);
+    const activeGirls = girlsRes.rows.filter(r => r.status === 'active').length;
+
     return (
-      <div style={{ padding: 20 }}>
-        <p style={{ color: 'var(--red)' }}>Ucet neni propojen s profilem.</p>
-      </div>
+      <>
+        <style dangerouslySetInnerHTML={{ __html: STYLES }} />
+        <div className="mh-page">
+          <div className="mh-topbar">
+            <div className="mh-greeting">Admin prehled</div>
+            <div className="mh-topbar-right">
+              <div style={{ fontSize: 12, color: 'var(--muted)' }}>{formatCzechDate(now)}</div>
+            </div>
+          </div>
+
+          <div className="mh-sheet">
+            {/* Stats */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: '12px 20px 20px' }}>
+              <div style={{ background: 'var(--bg-elev)', borderRadius: 14, padding: '14px 16px', border: '1px solid var(--line)' }}>
+                <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Aktivni divky</div>
+                <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--coral)', marginTop: 4 }}>{activeGirls}</div>
+              </div>
+              <div style={{ background: 'var(--bg-elev)', borderRadius: 14, padding: '14px 16px', border: '1px solid var(--line)' }}>
+                <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Smeny dnes</div>
+                <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--green)', marginTop: 4 }}>{shiftsRes.rows.length}</div>
+              </div>
+              <div style={{ background: 'var(--bg-elev)', borderRadius: 14, padding: '14px 16px', border: '1px solid var(--line)' }}>
+                <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Bookings dnes</div>
+                <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--blue)', marginTop: 4 }}>{completedBookings}/{totalBookings}</div>
+              </div>
+              <div style={{ background: 'var(--bg-elev)', borderRadius: 14, padding: '14px 16px', border: '1px solid var(--line)' }}>
+                <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>Trzba dnes</div>
+                <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--yellow)', marginTop: 4 }}>{totalRevenue > 0 ? `${(totalRevenue / 1000).toFixed(1)}k` : '0'}</div>
+              </div>
+            </div>
+
+            {/* Today's shifts */}
+            <div style={{ padding: '0 20px' }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>Dnesni smeny</div>
+              {shiftsRes.rows.length === 0 ? (
+                <div style={{ color: 'var(--dim)', fontSize: 13, padding: '12px 0' }}>Zadne smeny dnes</div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {shiftsRes.rows.map((s, i) => {
+                    const from = String(s.start_time ?? '').substring(0, 5);
+                    const to = String(s.end_time ?? '').substring(0, 5);
+                    const isNow = nowTime >= from && nowTime < to;
+                    return (
+                      <div key={i} style={{
+                        display: 'flex', alignItems: 'center', gap: 12,
+                        background: isNow ? 'rgba(74,222,128,0.08)' : 'var(--bg-elev)',
+                        border: isNow ? '1px solid rgba(74,222,128,0.25)' : '1px solid var(--line)',
+                        borderRadius: 12, padding: '10px 14px',
+                      }}>
+                        {s.photo ? (
+                          <img src={String(s.photo)} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} alt="" />
+                        ) : (
+                          <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: 'var(--muted)' }}>
+                            {String(s.girl_name ?? '').charAt(0)}
+                          </div>
+                        )}
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{String(s.girl_name)}</div>
+                          <div style={{ fontSize: 12, color: 'var(--muted)' }}>{from} – {to}</div>
+                        </div>
+                        {isNow && <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Pracuje</div>}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Today's bookings */}
+            {bookingsRes.rows.length > 0 && (
+              <div style={{ padding: '24px 20px 0' }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>Bookings dnes</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {bookingsRes.rows.map((b, i) => {
+                    const st = b.status as string;
+                    const statusColor = st === 'completed' ? 'var(--green)' : st === 'in_progress' ? 'var(--coral)' : 'var(--blue)';
+                    const statusLabel = st === 'completed' ? 'Hotovo' : st === 'in_progress' ? 'Probiha' : 'Ceka';
+                    return (
+                      <div key={i} style={{
+                        display: 'flex', alignItems: 'center', gap: 12,
+                        background: 'var(--bg-elev)', border: '1px solid var(--line)',
+                        borderRadius: 12, padding: '10px 14px',
+                      }}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{String(b.girl_name)}</div>
+                          <div style={{ fontSize: 12, color: 'var(--muted)' }}>{String(b.start_time ?? '').substring(0, 5)} – {String(b.end_time ?? '').substring(0, 5)} · {String(b.program_duration)} min</div>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{Number(b.total_price ?? 0).toLocaleString('cs-CZ')} Kc</div>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: statusColor, textTransform: 'uppercase' }}>{statusLabel}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </>
     );
   }
 
