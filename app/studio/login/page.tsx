@@ -3,6 +3,7 @@ import { loginGirl } from '@/lib/auth-actions';
 export const dynamic = 'force-dynamic';
 
 const LOGIN_STYLES = `
+  html, body { overflow-x: hidden; width: 100%; max-width: 100vw; }
   .login-shell {
     min-height: 100vh;
     min-height: 100dvh;

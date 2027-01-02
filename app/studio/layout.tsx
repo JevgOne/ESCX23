@@ -49,6 +49,11 @@ const STUDIO_STYLES = `
     --red: #ef4444;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 100vw;
+  }
   body {
     background: var(--bg);
     color: var(--text);
@@ -56,6 +61,13 @@ const STUDIO_STYLES = `
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
     min-height: 100dvh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .studio-shell {
     max-width: 430px;
