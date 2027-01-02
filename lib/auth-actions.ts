@@ -60,6 +60,11 @@ export async function loginGirl(formData: FormData) {
 
   resetLoginAttempts(ip);
   await setSession(user.id, user.role, remember);
+
+  // Admin/manager → booking system, girls → studio
+  if (user.role === 'admin' || user.role === 'manager') {
+    redirect('/booking/calendar');
+  }
   redirect('/studio/dashboard');
 }
 

@@ -224,7 +224,11 @@ export default async function StudioLayout({
   if (!user) {
     redirect('/studio/login');
   }
-  if (user.role !== 'girl' && user.role !== 'manager' && user.role !== 'admin') {
+  // Admin/manager → booking system
+  if (user.role === 'admin' || user.role === 'manager') {
+    redirect('/booking/calendar');
+  }
+  if (user.role !== 'girl') {
     redirect('/studio/login');
   }
 
