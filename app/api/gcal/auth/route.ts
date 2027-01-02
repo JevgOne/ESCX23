@@ -6,30 +6,10 @@ import { getGCalAuthUrl } from '@/lib/gcal';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const debug = url.searchParams.get('debug') === '1';
-
-  // Read cookie directly for diagnostics
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('escx23_session');
 
   const user = await getCurrentUser();
-
-  // Debug mode: always return JSON diagnostics
-  if (debug) {
-    const clientId = process.env.GOOGLE_CLIENT_ID?.replace(/\\n|\n/g, '').trim();
-    const redirectUri = (process.env.GOOGLE_REDIRECT_URI ?? '').replace(/\\n|\n/g, '').trim();
-    return NextResponse.json({
-      step: 'auth-check',
-      cookieExists: !!sessionCookie,
-      cookieValuePreview: sessionCookie?.value ? sessionCookie.value.substring(0, 20) + '...' : null,
-      user: user ? { id: user.id, role: user.role, email: user.email } : null,
-      clientIdSet: !!clientId,
-      clientIdPreview: clientId ? clientId.substring(0, 20) + '...' : null,
-      redirectUri: redirectUri || '(not set)',
-      sessionSecretSet: !!process.env.SESSION_SECRET,
-      allCookieNames: cookieStore.getAll().map(c => c.name),
-    });
-  }
 
   if (!user || (user.role !== 'admin' && user.role !== 'manager' && user.role !== 'operator')) {
     // Return JSON error instead of silent redirect — helps diagnose

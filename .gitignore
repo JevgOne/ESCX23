@@ -38,6 +38,8 @@ data/app.db-journal
 data/app.db-shm
 data/app.db-wal
 data/*.db
+dev.db
+database.db
 
 # TypeScript
 *.tsbuildinfo
@@ -53,6 +55,7 @@ pull-lovelygirls.mjs
 !mockups/**/*.png
 !public/**/*.png
 .env.production
+.env.prod
 .env.prod-real
 profile_ig_shots.mjs
 .env*.local
