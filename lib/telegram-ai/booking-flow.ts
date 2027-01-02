@@ -741,6 +741,31 @@ export async function handleConfirm(
   });
   const locationId = locRes.rows[0]?.location_id ? Number(locRes.rows[0].location_id) : null;
 
+  // Location-level stagger: no two bookings at the same location
+  // can start within BREAK_MINUTES of each other (clients must not meet)
+  if (locationId) {
+    const [ssh, ssm] = draft.startTime!.split(':').map(Number);
+    const stStartMin = ssh * 60 + ssm;
+    const stFromMin = Math.max(0, stStartMin - BREAK_MINUTES);
+    const stToMin = stStartMin + BREAK_MINUTES;
+    const stFrom = `${String(Math.floor(stFromMin / 60)).padStart(2, '0')}:${String(stFromMin % 60).padStart(2, '0')}`;
+    const stTo = `${String(Math.floor(stToMin / 60)).padStart(2, '0')}:${String(stToMin % 60).padStart(2, '0')}`;
+
+    const locConflict = await db.execute({
+      sql: `SELECT id FROM bookings_v2
+            WHERE location_id = ? AND date = ? AND girl_id != ?
+              AND status NOT IN ('expired', 'cancelled_client', 'cancelled_girl', 'declined')
+              AND start_time >= ? AND start_time < ?`,
+      args: [locationId, draft.date, draft.girlId, stFrom, stTo],
+    });
+
+    if (locConflict.rows.length > 0) {
+      await sendMessage(chatId, t(lang, 'flow.slot_taken'));
+      await expireDraft(sessionId);
+      return;
+    }
+  }
+
   // Create booking
   const bookingCode = generateBookingCode(draft.date);
 

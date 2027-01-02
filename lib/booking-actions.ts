@@ -536,6 +536,32 @@ export async function createBooking(input: CreateBookingInput): Promise<{ id: nu
   });
   const locationId = locRes.rows[0] ? Number(locRes.rows[0].location_id) : null;
 
+  // Location-level stagger: no two bookings at the same location
+  // can start within BREAK_MINUTES of each other (clients must not meet)
+  if (locationId) {
+    const startMin = h * 60 + m;
+    const staggerFromMin = Math.max(0, startMin - BREAK_MINUTES);
+    const staggerToMin = startMin + BREAK_MINUTES;
+    const staggerFrom = `${String(Math.floor(staggerFromMin / 60)).padStart(2, '0')}:${String(staggerFromMin % 60).padStart(2, '0')}`;
+    const staggerTo = `${String(Math.floor(staggerToMin / 60)).padStart(2, '0')}:${String(staggerToMin % 60).padStart(2, '0')}`;
+
+    const locationConflicts = await db.execute({
+      sql: `
+        SELECT b.id, g.name AS girl_name, b.start_time FROM bookings_v2 b
+        JOIN girls g ON g.id = b.girl_id
+        WHERE b.location_id = ? AND b.date = ? AND b.girl_id != ?
+          AND b.status NOT IN ('expired', 'cancelled_client', 'cancelled_girl', 'declined')
+          AND b.start_time >= ? AND b.start_time < ?
+      `,
+      args: [locationId, input.date, input.girlId, staggerFrom, staggerTo],
+    });
+
+    if (locationConflicts.rows.length > 0) {
+      const other = locationConflicts.rows[0];
+      return { error: `Kolize na pobocce — ${String(other.girl_name)} ma rezervaci v ${String(other.start_time).substring(0, 5)}. Mezi rezervacemi na stejne pobocce musi byt alespon ${BREAK_MINUTES} min rozestup.` };
+    }
+  }
+
   const result = await db.execute({
     sql: `
       INSERT INTO bookings_v2 (
