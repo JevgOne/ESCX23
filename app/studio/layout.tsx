@@ -49,24 +49,20 @@ const STUDIO_STYLES = `
     --red: #ef4444;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    overflow-x: hidden;
-    width: 100%;
-    max-width: 100vw;
+  html {
+    overflow: hidden;
+    height: 100%;
+    height: 100dvh;
   }
   body {
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
-    min-height: 100vh;
-    min-height: 100dvh;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    height: 100%;
+    overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: none;
     -webkit-overflow-scrolling: touch;
   }
   .studio-shell {
