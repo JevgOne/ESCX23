@@ -98,7 +98,11 @@ export default async function GirlCard({ girl, priority }: GirlCardProps) {
           <img className="girl-photo girl-photo-back" src={photoUrl(girl.secondaryPhoto, 293)} alt="" loading="lazy" aria-hidden="true" />
         )}
 
-        {girl.isVip ? (
+        {girl.ethnicity && BADGE_CONFIG[girl.ethnicity] ? (
+          <span className={`girl-tag-pill ${BADGE_CONFIG[girl.ethnicity].css}`}>
+            {BADGE_CONFIG[girl.ethnicity].label[locale] ?? BADGE_CONFIG[girl.ethnicity].label.en}
+          </span>
+        ) : girl.isVip ? (
           <span className="girl-tag-pill vip">★ VIP</span>
         ) : girl.badgeType && BADGE_CONFIG[girl.badgeType] ? (
           <span className={`girl-tag-pill ${BADGE_CONFIG[girl.badgeType].css}`}>
@@ -106,10 +110,6 @@ export default async function GirlCard({ girl, priority }: GirlCardProps) {
           </span>
         ) : girl.isNew ? (
           <span className="girl-tag-pill new">{NEW_LABEL[locale] ?? NEW_LABEL.en}</span>
-        ) : girl.ethnicity && BADGE_CONFIG[girl.ethnicity] ? (
-          <span className={`girl-tag-pill ${BADGE_CONFIG[girl.ethnicity].css}`}>
-            {BADGE_CONFIG[girl.ethnicity].label[locale] ?? BADGE_CONFIG[girl.ethnicity].label.en}
-          </span>
         ) : null}
         {girl.isPaused && (
           <span className="girl-paused-badge">{PAUSED_LABEL[locale] ?? PAUSED_LABEL.en}</span>
