@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     ],
     apple: '/apple-touch-icon.png',
   },
-  manifest: '/studio-manifest.json',
+  manifest: '/booking-manifest.json',
 };
 
 const SHELL_STYLES = `
