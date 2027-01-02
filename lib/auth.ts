@@ -185,7 +185,7 @@ export async function requireFullAdmin(): Promise<AuthUser> {
 
 export async function requireGirl(): Promise<AuthUser> {
   const user = await getCurrentUser();
-  if (!user || user.role !== 'girl') {
+  if (!user || (user.role !== 'girl' && user.role !== 'manager' && user.role !== 'admin')) {
     redirect('/studio/login');
   }
   return user;
