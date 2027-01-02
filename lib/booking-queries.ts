@@ -116,8 +116,8 @@ export async function getCalendarGirls(date: string): Promise<CalendarGirl[]> {
       photoUrl: r.photo_url ? String(r.photo_url) : null,
       shiftStart,
       shiftEnd,
-      locationName: gt === 'escort_only' ? 'Escort' : (r.location_name ? String(r.location_name) : null),
-      locationAddress: gt === 'escort_only' ? null : (r.location_address ? String(r.location_address) : null),
+      locationName: r.location_name ? String(r.location_name) : (gt === 'escort_only' ? 'Escort' : null),
+      locationAddress: r.location_address ? String(r.location_address) : null,
       isWorking: shiftStart !== null && shiftEnd !== null,
       girlType: gt,
     };
