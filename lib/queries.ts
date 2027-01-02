@@ -856,7 +856,7 @@ export async function getLocationBySlug(slug: string, locale = 'cs') {
   };
 }
 
-/** Girls assigned to a specific location (have any schedule entry there), with today's live status. */
+/** Girls with remaining shifts this week at a location, with today's live status. */
 export async function getGirlsAtLocation(locationId: number) {
   const today = pragueDateISO();
   const now = formatPragueTime();
@@ -870,6 +870,8 @@ export async function getGirlsAtLocation(locationId: number) {
         se.exception_type, se.start_time AS ex_from, se.end_time AS ex_to
       FROM girls g
       JOIN girl_schedules gs ON gs.girl_id = g.id AND gs.location_id = ? AND gs.is_active = 1
+        AND gs.day_of_week >= ?
+        AND (gs.effective_from IS NULL OR gs.effective_from <= ?)
       LEFT JOIN (
         SELECT girl_id, start_time, end_time, location_id,
                ROW_NUMBER() OVER (PARTITION BY girl_id ORDER BY effective_from DESC NULLS LAST) AS rn
@@ -881,7 +883,7 @@ export async function getGirlsAtLocation(locationId: number) {
       WHERE g.status IN ('active', 'inactive')
       ORDER BY g.name
     `,
-    args: [locationId, dayOfWeek, locationId, today, today],
+    args: [locationId, dayOfWeek, today, dayOfWeek, locationId, today, today],
   });
   return result.rows.map((r) => {
     let rawFrom = r.shift_from ? String(r.shift_from).substring(0, 5) : null;
