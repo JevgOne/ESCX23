@@ -54,7 +54,7 @@ export async function loginGirl(formData: FormData) {
 
   const user = await authenticate(email, password);
 
-  if (!user || user.role !== 'girl') {
+  if (!user || (user.role !== 'girl' && user.role !== 'manager' && user.role !== 'admin')) {
     redirect('/studio/login?error=invalid');
   }
 

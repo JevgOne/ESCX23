@@ -216,7 +216,7 @@ export default async function StudioLayout({
   if (!user) {
     redirect('/studio/login');
   }
-  if (user.role !== 'girl') {
+  if (user.role !== 'girl' && user.role !== 'manager' && user.role !== 'admin') {
     redirect('/studio/login');
   }
 
